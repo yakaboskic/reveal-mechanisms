@@ -34,6 +34,10 @@ def build(output=DEFAULT_OUT):
     output = Path(output); (output / 'sources').mkdir(parents=True, exist_ok=True)
     original = json.loads((BASE / 'scientific-account.json').read_text())
     document = deepcopy(original)
+    # The retained fixture was written in DAPPER 0.2 (`question`); the rebuilt one is 0.3.0-a1, framed by the gap.
+    for account in document['scientific_accounts']:
+        if 'question' in account:
+            account['framing'] = [account.pop('question')]
     presentation = json.loads((BASE / 'presentation.json').read_text())
     gap = original['knowledge_gaps'][0]
     # Keep the imported source file as reproducible evidence of the revision,

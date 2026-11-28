@@ -12,7 +12,7 @@ import time
 from .agent_execution import ExecutionRequest, MAX_EMIT_BATCH_EVENTS, MAX_EMIT_BATCH_BYTES, agent_budget_usd, authoring_stage, emit_batch_size
 from .auth import Problem, owned
 from .acceptance import assemble_account, claim_structure_record, object_envelope, object_projection, with_citations, release_root, LOCK, mint, prewarm, validate_paragraph_document
-from .evidence_package import DapperRuntime, canonical_json, decode, require, sha256
+from .evidence_package import DapperRuntime, canonical_json, decode, require, sha256, account_question
 from .evidence_schema import validate_package_shape, load_generated_schema
 from .evidence_budget import fit_input_budget
 from .reference_generation import KPN_MODEL, LEGACY_MODEL, MODELS
@@ -644,7 +644,7 @@ class Worker:
                     actor=doc['scientific_accounts'][0].get('was_attributed_to',[None])[0]
                     metadata=register(tx,owner,doc,{**frozen['attribution'],'person_id':actor},now(),runtime=runtime,
                         retained_citation_metadata=reused['citation_metadata'], retained_object_ids=retained_ids, writes=writes)
-                    account=doc['scientific_accounts'][0]; identity=account['id']; gap=next(g for g in doc['knowledge_gaps'] if g['id']==account['question'])
+                    account=doc['scientific_accounts'][0]; identity=account['id']; gap=next(g for g in doc['knowledge_gaps'] if g['id']==account_question(account))
                     outbox_key=digest([owner,identity,'default-paragraph'])
                     # A second document of an account accepted earlier in this commit reads its rows as written.
                     if writes.planned('outbox',outbox_key): writes.flush()

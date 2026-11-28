@@ -29,7 +29,10 @@ def schema_excerpt(release_root, lock_path, wanted=WANTED):
         part=yaml.safe_load(raw)
         for kind in definitions: definitions[kind].update(part.get(kind,{}) or {})
     defaults={}
-    for relative in ('schema/dapper.yaml','schema/claims.yaml'):
+    # DAPPER 0.3 splits its schema over modules that dapper.yaml imports: read every locked schema module, root first.
+    modules=sorted((relative for relative in lock['files'] if relative.startswith('schema/') and relative.endswith('.yaml')),
+                   key=lambda relative:(relative!='schema/dapper.yaml',relative))
+    for relative in modules:
         raw=(release_root/relative).read_bytes()
         require(sha256(raw)==lock['files'][relative], 'Authoring schema differs from locked release: '+relative)
         sources[relative]=sha256(raw)
@@ -58,7 +61,7 @@ def schema_excerpt(release_root, lock_path, wanted=WANTED):
     visit(defaults['default_range'])
     require(set(wanted)<=set(result['classes']), 'Missing authoring classes')
     return yaml.safe_dump({'format':CONTRACT_VERSION,'note':'Exact transitive definitions from the locked release, including inherited classes, slots, mixins, ranges, enums and reference semantics. This excerpt is not an installed validator.',
-        'release':{'tag':lock['tag'],'commit':lock['commit'],'lock_sha256':sha256(lock_raw),'source_sha256':sources},
+        'release':{'tag':lock.get('tag',lock.get('version')),'commit':lock['commit'],'lock_sha256':sha256(lock_raw),'source_sha256':sources},
         'external_dependencies':dependencies['dependencies'],**defaults,
         'prefixes':definitions['prefixes'],**result},sort_keys=True).encode()
 

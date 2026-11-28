@@ -7,6 +7,7 @@ from collections import Counter
 from copy import deepcopy
 
 from .auth import Problem
+from .evidence_package import account_question
 from .reference_generation import is_archived
 
 REFERENCE_STATES = ('current', 'archived', 'all')
@@ -25,7 +26,7 @@ def visible_accounts(tx, owner, *, attribution=False):
         # Count scientific identities, never attempts, paragraph jobs, text
         # matches, source aliases or two deliveries of the same account.
         if (not identity or row['data'].get('account_id') != identity or
-                account.get('question') != summary.get('knowledge_gap', {}).get('id')):
+                account_question(account) != summary.get('knowledge_gap', {}).get('id')):
             continue
         previous = unique.get(identity)
         if previous is None or summary['created_at'] < previous['created_at']:
@@ -75,7 +76,7 @@ def counts_by_gap(accounts):
     archived accounts are listed after it and counted apart."""
     current, archived = Counter(), Counter()
     for item in accounts:
-        (archived if is_archived(item) else current)[item['account']['question']] += 1
+        (archived if is_archived(item) else current)[account_question(item['account'])] += 1
     return current, archived
 
 

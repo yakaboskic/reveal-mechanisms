@@ -138,78 +138,38 @@ classes:
     is_a: HashableNode
     mixins:
     - PortalLinked
-    - AncestryContext
-    - TraitContext
-  AncestryContext:
-    description: Optional ancestry scope for genetic data and analyses.
-    mixin: true
-    slots:
-    - ancestry
-  CausalStep:
-    annotations:
-      dapper:source_standard: DISMECH CausalEdge
+    - Contextual
+  CausalVariable:
     attributes:
-      causal_link_type:
-        description: Directness of the step. Values are DISMECH's verbatim.
-        exact_mappings:
-        - dismech:causal_link_type
+      aspect:
+        description: What about the entity varies. For a disease or phenotype, PRESENCE
+          or SEVERITY. Omission means not stated.
         is_a: literal
         mixins:
         - hashable
-        range: CausalLinkTypeEnum
+        range: AspectEnum
+        slot_uri: dapper:aspect
       description:
+        description: The variable in words, including where it is measured or holds.
         is_a: literal
         mixins:
         - hashable
-      intermediate_mechanisms:
-        description: Known intervening mechanisms, required in spirit when `causal_link_type`
-          is INDIRECT_KNOWN_INTERMEDIATES.
-        exact_mappings:
-        - dismech:intermediate_mechanisms
-        is_a: literal
-        mixins:
-        - hashable
-        multivalued: true
-      step_index:
-        description: 0-based position in the chain. Carries the ordering explicitly
-          because RDF graphs are unordered.
-        is_a: literal
-        minimum_value: 0
-        mixins:
-        - hashable
-        range: integer
-      step_object:
-        description: Downstream end of this step. Corresponds to DISMECH `CausalEdge.target`.
-        exact_mappings:
-        - dismech:target
+        pattern: \S
+        required: true
+      entity:
+        description: Optional identifier of the entity the variable is about (gene,
+          process, cell type, phenotype, disease). Omit rather than invent one.
         is_a: relationship
         mixins:
         - hashable
         range: uriorcurie
-      step_subject:
-        description: Upstream end of this step (gene, variant, mechanism, phenotype,
-          ...).
-        is_a: relationship
-        mixins:
-        - hashable
-        range: uriorcurie
-      via_mechanism:
-        description: Mechanism node ids for this step (structured counterpart of the
-          above).
-        is_a: relationship
-        mixins:
-        - hashable
-        multivalued: true
-        range: uriorcurie
-    description: 'One ordered link in a mechanistic model''s causal chain: subject
-      -> object, with a directness classification and optional intermediates. Deliberately
-      shaped as DISMECH''s `CausalEdge` so a chain can be written into a DISMECH entry,
-      or read out of one, without translation.'
-    exact_mappings:
-    - dismech:CausalEdge
+        slot_uri: dapper:entity
+    description: 'Something that can take different values and so can be intervened
+      on: an entity together with the aspect of it that varies (CLCN5 + activity,
+      endosomal acidification + rate), or a named state that can be present or absent.
+      The relata of a CausalLink and the nodes of a CausalGraph. A bare gene or disease
+      identifier is not a variable; say which aspect varies.'
     is_a: HashableNode
-    mixins:
-    - DismechLinked
   Claim:
     annotations:
       dapper:source_standard: SEPIO LinkML Statement (conceptual alignment)
@@ -230,6 +190,16 @@ classes:
         mixins:
         - hashable
         range: EvidenceDirectionEnum
+      evidence_basis:
+        description: 'What the direction rests on relative to the proposition''s contexts:
+          in-context evidence, analogy, indirect evidence, or none (UNTESTED). Stated
+          by the assessor; the evidence items'' contexts let a reader check it. Omission
+          means not stated.'
+        is_a: literal
+        mixins:
+        - hashable
+        range: EvidenceBasisEnum
+        slot_uri: dapper:evidence_basis
       has_evidence:
         description: Evidence uses bearing on this claim's proposition. Each evidence
           item's target_proposition must match this proposition when supplied. Source
@@ -285,7 +255,6 @@ classes:
     is_a: HashableNode
     mixins:
     - ProvenancedResource
-    - DismechLinked
     see_also:
     - https://sepio-framework.github.io/sepio-linkml/Statement/
     slot_usage:
@@ -350,45 +319,70 @@ classes:
         slot_conditions:
           score_kind:
             equals_string: POSTERIOR_PROBABILITY
-  DismechLinked:
+  Collection:
+    abstract: true
+    aliases:
+    - collection
     attributes:
-      dismech_class:
-        description: CURIE of the DISMECH class this node corresponds to, e.g. `dismech:MechanisticHypothesis`.
-          Machine-readable restatement of the class-level `exact_mappings`, useful
-          when only an instance is in hand.
+      collection_key:
+        description: Stable short name shared by every version of the collection,
+          e.g. `pigean` or `cfde-inc`. The version's own id changes with its content;
+          this does not.
         is_a: literal
         mixins:
         - hashable
-        range: uriorcurie
-      dismech_disease_term:
-        description: The MONDO CURIE of the DISMECH disease this node attaches to
-          (DISMECH `Disease.disease_term` -> DiseaseDescriptor -> Term.id). This is
-          the stable, resolvable join key between the two models; prefer it over `dismech_entry_key`.
+        pattern: ^[a-z0-9][a-z0-9._-]*$
+      version:
+        description: Version label of this version of the collection, e.g. "2026.11.0"
+          or "v2".
+        is_a: literal
+        mixins:
+        - hashable
+        pattern: \S
+        slot_uri: schema:version
+      was_revision_of:
+        description: 'The previous version of the same collection: same class and
+          same collection_key. Omitted for the first version. Hashable, so versions
+          form a chain that cannot be rewritten.'
+        inlined: false
         is_a: relationship
         mixins:
         - hashable
-        range: uriorcurie
-      dismech_entry_key:
-        description: "The upstream DISMECH string key for this entry \u2014 `Disease.name`\
-          \ for a disease, `hypothesis_group_id` for a mechanistic hypothesis. DISMECH\
-          \ uses plain strings as identifiers, so this is NOT a CURIE and MUST NOT\
-          \ be written into `id`."
-        is_a: literal
-        mixins:
-        - hashable
-      dismech_source_url:
-        description: Deep link to the entry on https://dismech.monarchinitiative.org,
-          for human review.
-        is_a: literal
-        mixins:
-        - hashable
-        range: uri
-    description: "Mixin adding pointers from a DAPPER node to the DISMECH entry it\
-      \ corresponds to. Applied to any class that has a DISMECH counterpart. These\
-      \ are POINTERS, not copies \u2014 the curated content stays upstream in DISMECH\
-      \ and is fetched by following them. This keeps the two models harmonized without\
-      \ duplicating (and then drifting from) Monarch's data."
+        range: Collection
+        slot_uri: prov:wasRevisionOf
+    description: 'A Set whose members are other DAPPER records rather than biological
+      entities: the GeneSets of a GeneSetCollection or the Datasets of a ResultCollection.
+      Abstract; use a subclass. Adds optional versioning: collection_key names the
+      collection across versions, version labels this one, and was_revision_of points
+      to the previous version. Each version is its own immutable, content-addressed
+      record, so changing the membership makes a new version rather than editing an
+      old one.'
+    is_a: Set
+    slot_usage:
+      members:
+        description: DAPPER identifiers of the member records. Membership contributes
+          to the collection's identity; members do not point back in a hashed field,
+          so adding a record to a collection never changes the record's own id.
+  Context:
+    abstract: true
+    attributes:
+      context_type:
+        description: The concrete Context class, e.g. `AncestryContext`. Hashed with
+          the rest of the context, so different kinds never collide.
+        designates_type: true
+        range: string
+        required: true
+    description: 'A typed statement of the setting a record applies to, such as the
+      ancestry group a dataset represents or the trait an analysis targets. Abstract:
+      core says only that records can have contexts, and domain modules define the
+      kinds (biology.yaml: AncestryContext, TraitContext, TissueContext, CellTypeContext,
+      CellLineContext, OrganismContext). A value object without its own identifier;
+      it is part of the owning record''s identity.'
+  Contextual:
+    description: Lets a record state the typed Contexts it applies to.
     mixin: true
+    slots:
+    - contexts
   Edge:
     abstract: true
     class_uri: rdf:Statement
@@ -542,22 +536,37 @@ classes:
         mixins:
         - hashable
         range: EvidenceDirectionEnum
+      evidence_design:
+        description: How the evidence was obtained relative to the intervention a
+          causal target proposition is about. Omission means not classified.
+        is_a: literal
+        mixins:
+        - hashable
+        range: EvidenceDesignEnum
+        slot_uri: dapper:evidence_design
       evidence_source:
+        close_mappings:
+        - dismech:evidence_source
         description: Where the evidence was drawn from (database, deep-research run,
           ...).
-        exact_mappings:
-        - dismech:evidence_source
         is_a: literal
         mixins:
         - hashable
       explanation:
+        close_mappings:
+        - dismech:explanation
         description: Curator/agent rationale for how the passage or source claims
           bear on the target proposition.
-        exact_mappings:
-        - dismech:explanation
         is_a: literal
         mixins:
         - hashable
+      explanatory_model:
+        description: Optional explanatory model used in the interpretation.
+        inlined: false
+        is_a: relationship
+        mixins:
+        - hashable
+        range: ExplanatoryModel
       from_nanopub:
         description: The nanopublication this evidence is drawn from, when the evidence
           is itself a published, signed claim rather than a passage from a paper.
@@ -567,42 +576,49 @@ classes:
         mixins:
         - hashable
         range: uriorcurie
-      mechanistic_model:
-        description: Optional biological structure used in the interpretation.
+      measured_variables:
+        description: 'The variables this evidence itself set or measured: what was
+          intervened on or varied, and what was read out. For a causal target, evidence
+          naming the target''s own cause and effect bears on it directly (in its contexts,
+          or by analogy in others); evidence that names other variables (a sibling
+          gene, another readout) bears on it only indirectly. Add a CausalVariable
+          for a variable the model lacks.'
         inlined: false
         is_a: relationship
         mixins:
         - hashable
-        range: MechanisticModel
+        multivalued: true
+        range: CausalVariable
+        slot_uri: dapper:measured_variables
       reference:
+        close_mappings:
+        - dismech:reference
         description: "The publication this evidence comes from \u2014 a Publication\
           \ node id, or a `PMID:` CURIE."
-        exact_mappings:
-        - dismech:reference
         is_a: relationship
         mixins:
         - hashable
         range: uriorcurie
       reference_title:
-        description: Title of the referenced publication.
-        exact_mappings:
+        close_mappings:
         - dismech:reference_title
+        description: Title of the referenced publication.
         is_a: literal
         mixins:
         - hashable
       snippet:
-        description: Verbatim quoted passage supporting the claim.
-        exact_mappings:
+        close_mappings:
         - dismech:snippet
+        description: Verbatim quoted passage supporting the claim.
         is_a: literal
         mixins:
         - hashable
       source_claims:
         description: Source assessments used as evidence; not automatically accepted
-          as true.
+          as true. Optional since 0.3.0-a1, so evidence read directly from a result
+          file can ground in value_locators without a synthetic intermediate claim.
         inlined: false
         is_a: relationship
-        minimum_cardinality: 1
         mixins:
         - hashable
         multivalued: true
@@ -614,16 +630,32 @@ classes:
         mixins:
         - hashable
         range: Proposition
+      value_locators:
+        description: Exact file spans grounding this evidence at the result-file boundary;
+          the preferred grounding for evidence read directly from a result file. Added
+          in 0.3.0-a1.
+        inlined: false
+        is_a: relationship
+        mixins:
+        - hashable
+        multivalued: true
+        range: ValueLocator
+        slot_uri: dapper:value_locators
     close_mappings:
     - dismech:EvidenceItem
     description: Evidence used in an attributed assessment of a target proposition.
-      Can retain a publication passage or use source Claims, with a direction, rationale,
-      and assumptions. The target is a Proposition rather than the owning Claim, so
-      Claim -> EvidenceItem -> Proposition has no back-reference cycle. Reuse across
-      Claims requires the same target and interpretation.
+      Its `contexts` say where the evidence was obtained (organism, cell line, cell
+      type, tissue); when they differ from the target proposition's contexts, the
+      evidence bears on it by analogy. Can retain a publication passage, use source
+      Claims, or ground directly in result-file values via value_locators, with a
+      direction, rationale, and assumptions. At least one grounding (source_claims,
+      value_locators, reference, or snippet) should be present. The target is a Proposition
+      rather than the owning Claim, so Claim -> EvidenceItem -> Proposition has no
+      back-reference cycle. Reuse across Claims requires the same target and interpretation.
     is_a: HashableNode
     mixins:
     - ProvenancedResource
+    - Contextual
     rules:
     - postconditions:
         slot_conditions:
@@ -639,8 +671,27 @@ classes:
         slot_conditions:
           source_claims:
             required: true
+    - postconditions:
+        slot_conditions:
+          explanation:
+            required: true
+          target_proposition:
+            required: true
+      preconditions:
+        slot_conditions:
+          value_locators:
+            required: true
     see_also:
     - https://sepio-framework.github.io/sepio-linkml/EvidenceLine/
+  ExplanatoryModel:
+    abstract: true
+    description: 'Abstract base for explicit structure that a Proposition elaborates,
+      a ScientificAccount considers, or an EvidenceItem interprets through, e.g. a
+      causal chain. It is content, not an assessment: confidence, review status and
+      evidence live on Claim. The reasoning layer refers only to this class; domain
+      modules define the concrete kinds (mechanisms.yaml: MechanisticModel). Abstract,
+      so it never appears in an identifier.'
+    is_a: HashableNode
   File:
     aliases:
     - file
@@ -723,6 +774,40 @@ classes:
       registration or DRS service is required. C2M2File specializes this class with
       C2M2 identifiers and portal metadata.
     is_a: HashableNode
+  Framing:
+    abstract: true
+    attributes:
+      about_entities:
+        description: Identifiers of diseases, genes, mechanisms, phenotypes, or other
+          entities that this framing concerns. These supply entity context, not proposed
+          answers or evidence. Omit when unavailable; do not invent identifiers.
+        is_a: relationship
+        mixins:
+        - hashable
+        multivalued: true
+        range: uriorcurie
+      scope:
+        description: Biological or analytical setting that bounds this framing.
+        is_a: literal
+        mixins:
+        - hashable
+      text:
+        description: 'The framing in natural language: the question asked, the gap,
+          or how the account frames its hypothesis. Required for Question and KnowledgeGap.'
+        is_a: literal
+        mixins:
+        - hashable
+        pattern: \S
+    close_mappings:
+    - dismech:Discussion
+    description: 'What a ScientificAccount sets out to address: a Question, a KnowledgeGap,
+      or a Hypothesis. An account lists one or more framings in order. A framing carries
+      no truth assessment or confidence score, and accounts can share a framing while
+      answering it differently. DISMECH records the same idea as a Discussion with
+      a kind (OPEN_QUESTION, KNOWLEDGE_GAP, EMERGING_HYPOTHESIS, ...).'
+    is_a: HashableNode
+    mixins:
+    - ProvenancedResource
   GeneSet:
     aliases:
     - gene set
@@ -855,8 +940,6 @@ classes:
     slots:
     - has_gmt_file
   GeneSetCollection:
-    aliases:
-    - gene set library
     attributes:
       assay:
         description: Assay context shared by the member gene sets, if applicable.
@@ -902,9 +985,10 @@ classes:
         - hashable
     description: A collection of named GeneSet objects, commonly serialized as rows
       of a GMT file. Distinct from an individual gene set and from the physical file.
-      Members may be omitted when only a library-level manifest is available; when
-      supplied, members enumerates the complete collection.
-    is_a: Set
+      The collections one resource publishes are grouped by a GeneSetLibrary. Members
+      may be omitted when only a library-level manifest is available; when supplied,
+      members enumerates the complete collection.
+    is_a: Collection
     slot_usage:
       has_gmt_file:
         description: File serializing this collection as GMT rows. Use the local File
@@ -923,6 +1007,9 @@ classes:
       n_members:
         description: Number of member GeneSets; when supplied agrees with n_sets.
         minimum_value: 0
+      was_revision_of:
+        description: The previous version of this gene-set library (same collection_key).
+        range: GeneSetCollection
     slots:
     - has_gmt_file
   HashableNode:
@@ -934,14 +1021,24 @@ classes:
       \ over the slots marked `hashable`.\nThe digest covers hashable slots ONLY.\
       \ Timestamps, signatures, mirror observations, workspace locations, and back-references\
       \ are marked `unhashable` so that re-running, re-signing, mirroring, or re-hosting\
-      \ an artifact never changes what it is. See schema/identity/README.md for the\
-      \ DAPPER-ID-1 profile and schema/trusty-identifiers.md for why this is deliberately\
+      \ an artifact never changes what it is. See identity/README.md for the DAPPER-ID-1\
+      \ profile and docs/guides/trusty-identifiers.md for why this is deliberately\
       \ NOT a Trusty URI `RA` code."
     is_a: Node
   KnowledgeGap:
     attributes:
+      concerns:
+        description: Propositions whose truth is the missing knowledge, e.g. the one
+          untested CausalLink a mechanism depends on. The gap does not assess them.
+        inlined: false
+        is_a: relationship
+        mixins:
+        - hashable
+        multivalued: true
+        range: Proposition
+        slot_uri: dapper:concerns
       gap_description:
-        description: The specific missing knowledge motivating the inherited question.
+        description: The specific missing knowledge the gap identifies.
         is_a: literal
         mixins:
         - hashable
@@ -953,10 +1050,17 @@ classes:
         mixins:
         - hashable
         range: GapKindEnum
-    description: A Question identifying knowledge that is missing. Inherited text
-      expresses the inquiry; gap_description states what is not yet known. Recording
-      a gap does not assess a proposed answer or imply that work has resolved it.
-    is_a: Question
+    close_mappings:
+    - dismech:Discussion
+    description: Knowledge identified as missing. text expresses the inquiry the gap
+      raises; gap_description states what is not yet known. Recording a gap does not
+      assess a proposed answer or imply that work has resolved it. Corresponds to
+      a DISMECH Discussion of kind KNOWLEDGE_GAP (or HUMAN_MODEL_MISMATCH).
+    is_a: Framing
+    slot_usage:
+      text:
+        description: The inquiry the gap raises, in natural language.
+        required: true
   Mechanism:
     attributes:
       biological_process:
@@ -971,66 +1075,12 @@ classes:
         mixins:
         - hashable
     close_mappings:
-    - dismech:Pathophysiology
-    description: "A biological mechanism invoked by a causal step. Intentionally thin\
-      \ \u2014 DISMECH's `Mechanism` is `name` + `description`, and the rich pathophysiology\
-      \ (cell types, biological processes, pathways, locations) lives upstream in\
-      \ DISMECH's `Pathophysiology`. Point at it with `DismechLinked` rather than\
-      \ copying it here."
-    exact_mappings:
     - dismech:Mechanism
+    description: 'A biological mechanism that carries out a causal link. Intentionally
+      thin: a name, a description and an optional GO process. Richer pathophysiology
+      (cell types, pathways, locations) can be linked from an external resource with
+      a CorrespondsTo edge (e.g. CorrespondsToDismech) rather than copied here.'
     is_a: HashableNode
-    mixins:
-    - DismechLinked
-  MechanisticModel:
-    attributes:
-      applies_to_subtypes:
-        description: Disease subtypes to which this model applies.
-        is_a: literal
-        mixins:
-        - hashable
-        multivalued: true
-      description:
-        description: Description of the proposed biological structure.
-        is_a: literal
-        mixins:
-        - hashable
-        required: true
-      has_causal_step:
-        description: Causal steps, ordered by each step's step_index.
-        inlined: false
-        is_a: relationship
-        mixins:
-        - hashable
-        multivalued: true
-        range: CausalStep
-      object_entity:
-        description: Optional downstream entity in the mechanistic model.
-        is_a: relationship
-        mixins:
-        - hashable
-        range: uriorcurie
-      scope:
-        description: Biological conditions under which the model is proposed to apply.
-        is_a: literal
-        mixins:
-        - hashable
-      subject_entity:
-        description: Optional upstream entity in the mechanistic model.
-        is_a: relationship
-        mixins:
-        - hashable
-        range: uriorcurie
-    close_mappings:
-    - dismech:MechanisticHypothesis
-    description: Optional biological model elaborating one or more causal relationships.
-      Contains structure and scope, not an assessment, confidence, or review status.
-      A Proposition may reference this model and Claims assess that proposition. Its
-      use as a hypothesis belongs to a ScientificAccount.
-    is_a: HashableNode
-    mixins:
-    - ProvenancedResource
-    - DismechLinked
   Node:
     abstract: true
     description: Abstract base for all DAPPER entities (datasets, agents, awards,
@@ -1071,18 +1121,67 @@ classes:
       that every dig.geneset (CFDE provenance graph) node carries. Applied to Set,
       C2M2File, and Activity.
     mixin: true
-  Proposition:
-    annotations:
-      dapper:source_standard: SEPIO LinkML Proposition (conceptual alignment)
+  ProposedExperiment:
+    abstract: true
     attributes:
-      mechanistic_model:
-        description: Optional mechanistic structure elaborating this proposition's
-          content.
+      addresses_gaps:
+        description: KnowledgeGaps the experiment would close.
         inlined: false
         is_a: relationship
         mixins:
         - hashable
-        range: MechanisticModel
+        multivalued: true
+        range: KnowledgeGap
+        slot_uri: dapper:addresses_gaps
+      description:
+        description: The experiment in words; the protocol, controls and readouts.
+        is_a: literal
+        mixins:
+        - hashable
+        pattern: \S
+        required: true
+      evidence_design:
+        description: The design the experiment's evidence would have, usually EXPERIMENTAL_INTERVENTION,
+          or NATURAL_EXPERIMENT for one that uses an instrument such as genotype.
+        is_a: literal
+        mixins:
+        - hashable
+        range: EvidenceDesignEnum
+        slot_uri: dapper:evidence_design
+      tests:
+        description: Propositions whose truth the experiment would bear on, such as
+          a hypothesis and its alternative.
+        inlined: false
+        is_a: relationship
+        minimum_cardinality: 1
+        mixins:
+        - hashable
+        multivalued: true
+        range: Proposition
+        required: true
+        slot_uri: dapper:tests
+    description: 'An experiment that would bear on propositions, put forward rather
+      than performed: what it tests, which gaps it would close, and the system it
+      would run in (its `contexts`: organism, cell line, tissue). Content, not an
+      assessment. Abstract, like ExplanatoryModel, so the reasoning layer can refer
+      to it while scm.yaml defines the concrete kind (DiscriminatingExperiment, stated
+      with interventions and causal estimands).'
+    is_a: HashableNode
+    mixins:
+    - ProvenancedResource
+    - Contextual
+  Proposition:
+    annotations:
+      dapper:source_standard: SEPIO LinkML Proposition (conceptual alignment)
+    attributes:
+      explanatory_model:
+        description: Optional explanatory model (a causal graph, mechanistic model
+          or structural causal model) elaborating this proposition's content.
+        inlined: false
+        is_a: relationship
+        mixins:
+        - hashable
+        range: ExplanatoryModel
       negated:
         description: Whether the structured proposition is negated. Distinct from
           an assessment that disputes the unnegated proposition.
@@ -1097,8 +1196,8 @@ classes:
         - hashable
         range: uriorcurie
       proposition_kind:
-        description: Result or biological interpretation; independent of its role
-          as a hypothesis.
+        description: Result or biological interpretation; independent of whether a
+          Hypothesis frames it.
         is_a: literal
         mixins:
         - hashable
@@ -1110,10 +1209,21 @@ classes:
         mixins:
         - hashable
         range: uriorcurie
+      relation_kind:
+        description: Kind of dependence the content asserts (association, prediction,
+          measurement, constitution or causation). Renderings use causal language
+          only for CAUSATION. Omission means not classified.
+        is_a: literal
+        mixins:
+        - hashable
+        range: RelationKindEnum
+        slot_uri: dapper:relation_kind
       scope:
         description: Conditions that constrain the proposition's meaning (trait, population,
-          tissue, or fitted-factor context). Input provenance alone does not imply
-          that the conclusion is restricted to the input's biological context.
+          tissue, or fitted-factor context), in words. Use `contexts` for the typed
+          ones (ancestry, trait); for a causal proposition they are the range over
+          which the dependence is claimed to hold. Input provenance alone does not
+          imply that the conclusion is restricted to the input's biological context.
         is_a: literal
         mixins:
         - hashable
@@ -1136,6 +1246,8 @@ classes:
       subject-predicate-object form is optional. DAPPER identifiers address the representation,
       not a guarantee of semantic equivalence between paraphrases.
     is_a: HashableNode
+    mixins:
+    - Contextual
     rules:
     - postconditions:
         slot_conditions:
@@ -1329,35 +1441,6 @@ classes:
       bind identically to datasets and gene sets. Every `dapper:mirror_mutable: false`
       slot here is authoritative NIH provenance a mirror MUST NOT rewrite.'
     mixin: true
-  Question:
-    attributes:
-      about_entities:
-        description: Identifiers of diseases, genes, mechanisms, phenotypes, or other
-          entities that this inquiry concerns. These supply entity context, not proposed
-          answers or evidence. Omit when unavailable; do not invent identifiers.
-        is_a: relationship
-        mixins:
-        - hashable
-        multivalued: true
-        range: uriorcurie
-      scope:
-        description: Biological or analytical setting that bounds this inquiry.
-        is_a: literal
-        mixins:
-        - hashable
-      text:
-        description: The inquiry expressed in natural language.
-        is_a: literal
-        mixins:
-        - hashable
-        pattern: \S
-        required: true
-    description: An inquiry to be addressed, independent of a proposed answer or assessment.
-      It has no truth assessment or confidence score. Accounts can share the same
-      question and propose different hypotheses in response.
-    is_a: HashableNode
-    mixins:
-    - ProvenancedResource
   ScientificAccount:
     attributes:
       assumptions:
@@ -1401,52 +1484,58 @@ classes:
         - hashable
         pattern: \S
         required: true
-      hypothesis:
-        description: A proposition proposed for investigation in this account. This
-          role neither asserts it nor changes its identity; other accounts may use
-          the same proposition differently.
-        inlined: false
-        is_a: relationship
-        mixins:
-        - hashable
-        pattern: \S
-        range: Proposition
-      mechanistic_model:
-        description: Optional biological model being considered; distinct from the
+      explanatory_model:
+        description: Optional explanatory model being considered; distinct from the
           analytical method.
         inlined: false
         is_a: relationship
         mixins:
         - hashable
-        range: MechanisticModel
-      question:
-        description: The Question or KnowledgeGap motivating this account.
+        range: ExplanatoryModel
+      framing:
+        description: Ordered, distinct Questions, KnowledgeGaps and Hypotheses this
+          account addresses. An account may, for example, pose a question and propose
+          a hypothesis in response.
+        inlined: false
+        is_a: relationship
+        minimum_cardinality: 1
+        mixins:
+        - hashable
+        multivalued: true
+        pattern: \S
+        range: Framing
+        required: true
+      identified_gaps:
+        description: KnowledgeGaps this account identifies as a result, such as the
+          critical untested link of its model. Unlike `framing`, which says what the
+          account set out to address, these are findings; a later account can take
+          one as its framing.
         inlined: false
         is_a: relationship
         mixins:
         - hashable
-        pattern: \S
-        range: Question
+        multivalued: true
+        range: KnowledgeGap
+        slot_uri: dapper:identified_gaps
+      proposed_experiments:
+        description: Experiments this account proposes to test its propositions, such
+          as one that would discriminate its hypothesis from an alternative or close
+          an identified gap.
+        inlined: false
+        is_a: relationship
+        mixins:
+        - hashable
+        multivalued: true
+        range: ProposedExperiment
+        slot_uri: dapper:proposed_experiments
     description: An attributed scientific account organized as framing, context, claims,
       and optional closing. It is not a Claim and has no aggregate proposition or
-      score. A hypothesis is a Proposition's role in this account. Membership and
-      order do not imply causation or evidential support.
+      score. Its framing is one or more Questions, KnowledgeGaps or Hypotheses, in
+      order; a Hypothesis proposes an existing Proposition for investigation without
+      asserting it. Membership and order do not imply causation or evidential support.
     is_a: HashableNode
     mixins:
     - ProvenancedResource
-    rules:
-    - postconditions:
-        any_of:
-        - slot_conditions:
-            question:
-              required: true
-        - slot_conditions:
-            hypothesis:
-              required: true
-      preconditions:
-        slot_conditions:
-          context:
-            required: true
     slot_usage:
       was_attributed_to:
         minimum_cardinality: 1
@@ -1455,7 +1544,6 @@ classes:
         required: true
   Set:
     aliases:
-    - collection
     - member set
     attributes:
       description:
@@ -1501,16 +1589,12 @@ classes:
       \ a Set is a set of *things* (genes, proteins, variants). Members are referenced\
       \ via `prov:hadMember`. Set carries the same attribution/provenance/mirror slots\
       \ (ProvenancedResource) as Dataset, so a returned set is citable and its authoritative\
-      \ provenance is mirror-protected identically."
+      \ provenance is mirror-protected identically. A Set whose members are other\
+      \ DAPPER records (gene sets, datasets) is a Collection."
     is_a: HashableNode
     mixins:
     - ProvenancedResource
     - PortalLinked
-  TraitContext:
-    description: Optional trait scope for datasets and analyses.
-    mixin: true
-    slots:
-    - trait
   Used:
     aliases:
     - data input
@@ -1529,6 +1613,62 @@ classes:
     slot_usage:
       predicate:
         ifabsent: string(prov:used)
+  ValueLocator:
+    attributes:
+      byte_length:
+        description: Number of bytes in the serialized value.
+        is_a: literal
+        minimum_value: 1
+        mixins:
+        - hashable
+        range: integer
+        required: true
+      byte_start:
+        description: 0-based offset of the first byte of the serialized value.
+        is_a: literal
+        minimum_value: 0
+        mixins:
+        - hashable
+        range: integer
+        required: true
+      file:
+        description: The File whose bytes the span addresses.
+        inlined: false
+        is_a: relationship
+        mixins:
+        - hashable
+        range: File
+        required: true
+        slot_uri: dapper:file
+      media_type:
+        description: IANA media type the selector assumes, e.g. application/x-ndjson.
+        is_a: literal
+        mixins:
+        - hashable
+      selector:
+        description: Structured, human-readable address of the value within the file's
+          format, e.g. 'line=1; gene=CXCR2; key=combined' for NDJSON or a row/column
+          pair for TSV. Advisory; the byte span is authoritative.
+        is_a: literal
+        mixins:
+        - hashable
+      value_text:
+        description: The span's bytes decoded as UTF-8, exactly as serialized in the
+          file (e.g. '10.5', not '10.50'). Verification is byte equality, not numeric
+          equality.
+        is_a: literal
+        mixins:
+        - hashable
+        pattern: \S
+        required: true
+    description: 'A verifiable pointer to one serialized value inside a referenced
+      File: the exact byte span where the value appears, the value as read, and a
+      structured selector. Evidence can then ground directly in the result file that
+      provenance ends at: a verifier re-reads file[byte_start : byte_start + byte_length]
+      and compares it with value_text, and the File''s sha256 establishes which bytes
+      those are. The selector is for people and format-aware tools; the byte span
+      is the contract. Added in 0.3.0-a1.'
+    is_a: HashableNode
   WasDerivedFrom:
     description: "Entity (Dataset/Set/File) \u2192 source entity (Dataset/Set/File/DrsObject)."
     is_a: Edge
@@ -1551,66 +1691,34 @@ enums:
       controlled: null
       mixed: null
       public: null
-  AncestryEnum:
-    annotations:
-      dapper:ontology_version: HANCESTRO releases/2025-10-14
-    description: Source-reported ancestry grouping of a genetic dataset or analysis.
-      Initial codes follow DIG. Mixed denotes a combined analysis grouping, not individual
-      genetic admixture. Omit ancestry when unknown.
+  AspectEnum:
+    description: 'What about an entity a CausalVariable tracks: the kind of change
+      an intervention makes or an effect undergoes. Paired with EffectDirectionEnum
+      on a CausalLink, it says what changes and which way, in the spirit of Biolink''s
+      aspect and direction qualifiers.'
     permissible_values:
-      AA:
-        meaning: HANCESTRO:0016
-        title: African American / Afro-Caribbean
-      AF:
-        meaning: HANCESTRO:0010
-        title: African, unspecified
-      EA:
-        meaning: HANCESTRO:0009
-        title: East Asian
-      EU:
-        meaning: HANCESTRO:0005
-        title: European
-      GME:
-        meaning: HANCESTRO:0015
-        title: Middle Eastern / North African / Persian
-      HS:
-        close_mappings:
-        - HANCESTRO:0014
-        description: Source-reported grouping; participant classification method is
-          unspecified. Do not infer genetic admixture from this label alone.
-        title: Hispanic / Latin American, as reported
-      Mixed:
-        description: Analysis or data collection combining ancestry groups; component
-          groups may be unspecified. Does not assert individual admixture.
-        title: Multiple ancestry groups
-      SA:
-        meaning: HANCESTRO:0006
-        title: South Asian
-      SSAF:
-        meaning: HANCESTRO:0011
-        title: Sub-Saharan African
-    see_also:
-    - https://ebispot.github.io/hancestro/
-    - https://github.com/broadinstitute/dig-dug-portal/blob/859ebdf777d498dab583bb5d49b952ccf167e946/src/utils/formatters.js#L27-L48
-  CausalLinkTypeEnum:
-    annotations:
-      dapper:source_standard: DISMECH CausalLinkTypeEnum
-    description: Directness of a causal step. Values are copied VERBATIM from DISMECH's
-      `CausalLinkTypeEnum` (dismech:CausalLinkTypeEnum) so a DAPPER causal step round-trips
-      into a DISMECH `CausalEdge.causal_link_type` with no value translation. Do not
-      add or rename values here without changing them upstream first.
-    exact_mappings:
-    - dismech:CausalLinkTypeEnum
-    permissible_values:
-      DIRECT:
-        description: The subject acts directly on the object; no intermediates.
-      INDIRECT_KNOWN_INTERMEDIATES:
-        description: Indirect, and the intervening mechanisms are known and should
-          be listed in `intermediate_mechanisms`.
-      INDIRECT_UNKNOWN_INTERMEDIATES:
-        description: Indirect, but the intervening mechanisms are not known.
-      UNKNOWN:
-        description: Directness has not been determined.
+      ABUNDANCE:
+        description: Amount present (protein or metabolite level, cell count).
+      ACTIVITY:
+        description: Functional activity (catalytic, transport, signaling, binding).
+      EXPRESSION:
+        description: Transcript or gene-product expression level.
+      GENOTYPE:
+        description: 'Allele dosage at a genetic variant: the number of copies (0,
+          1 or 2) of a stated effect allele. Raising it means adding a copy of that
+          allele (genetics.yaml: GenotypeVariable).'
+      LOCALIZATION:
+        description: Where the entity is (subcellular compartment, tissue).
+      PRESENCE:
+        description: Whether a state, phenotype or disease is present.
+      RATE:
+        description: Rate or extent of a process.
+      SEVERITY:
+        description: Degree of a phenotype or disease when present.
+      STABILITY:
+        description: Stability or turnover (degradation rate, half-life).
+      STRUCTURE:
+        description: Structural integrity or morphology (of a molecule, cell or tissue).
   ClaimScoreKindEnum:
     description: Mathematical meaning of a reported value, independent of its magnitude.
     permissible_values:
@@ -1629,7 +1737,8 @@ enums:
       hypothesis type.
     permissible_values:
       alternative:
-        description: Regarded by the assessor as a competing explanation.
+        description: Regarded by the assessor as a competing explanation. Which hypothesis
+          it competes with is structure, recorded on the Hypothesis framing (`alternative_to`).
       canonical:
         description: Regarded by the assessor as the accepted explanation in the stated
           scope.
@@ -1658,6 +1767,47 @@ enums:
     permissible_values:
       l2: null
       none: null
+  EvidenceBasisEnum:
+    description: 'What a Claim''s direction rests on, relative to the proposition''s
+      own contexts: evidence obtained there, evidence from elsewhere, evidence about
+      neighbouring propositions only, or none. Independent of direction: a link shown
+      in another organism and a link contradicted in the target tissue differ in basis,
+      not only in sign. When evidence is mixed, the basis is the strongest among the
+      items that carry the claim''s direction (IN_CONTEXT, then BY_ANALOGY, then INDIRECT).'
+    permissible_values:
+      BY_ANALOGY:
+        description: 'Evidence on the proposition''s own variables, obtained only
+          in other contexts: another organism, a cell line, another cell type or tissue.
+          The same dependence, shown elsewhere; untested where it is claimed.'
+      INDIRECT:
+        description: Evidence on other variables only (a sibling gene or subunit,
+          a different readout, an upstream or downstream link, an association), from
+          which this proposition is inferred. Changing the variable makes evidence
+          indirect; changing only the context makes it an analogy.
+      IN_CONTEXT:
+        description: Evidence on the proposition's own variables (the same cause and
+          effect), obtained in its own contexts (its organism, tissue, cell type).
+      UNTESTED:
+        description: No evidence bearing on the proposition was found. Absence of
+          evidence, recorded as a finding; the direction is omitted or UNKNOWN, never
+          SUPPORTS, DISPUTES, MIXED or NEUTRAL.
+  EvidenceDesignEnum:
+    description: How close the evidence comes to the intervention that a causal proposition
+      is about. Describes the evidence, never the proposition.
+    permissible_values:
+      COMPUTATIONAL:
+        description: Output of a computational model or prediction method.
+      EXPERIMENTAL_INTERVENTION:
+        description: The cause was set by the investigator (knockout, knockdown, CRISPR
+          perturbation, drug exposure, randomized trial).
+      MECHANISTIC:
+        description: Evidence that a mechanism linking cause and effect exists and
+          operates, rather than evidence of the dependence itself.
+      NATURAL_EXPERIMENT:
+        description: Nature or circumstance set the cause, as-if at random (Mendelian
+          randomization, loss-of-function carriers, other quasi-experiments).
+      OBSERVATIONAL:
+        description: Co-variation observed without an intervention.
   EvidenceDirectionEnum:
     description: Direction of an assessment relative to its target proposition.
     permissible_values:
@@ -1670,9 +1820,14 @@ enums:
       SUPPORTS:
         description: The assessment favors the proposition.
       UNKNOWN:
-        description: The direction was explicitly recorded as unknown.
+        description: 'The direction was explicitly recorded as unknown: the evidence
+          bears on the proposition but leaves which way open, such as a link whose
+          sign the evidence does not settle.'
   GapKindEnum:
+    close_mappings:
+    - dismech:DiscussionKindEnum
     description: Kind of missing knowledge; independent of resolution or review status.
+      Values match the gap kinds of DISMECH's DiscussionKindEnum.
     permissible_values:
       HUMAN_MODEL_MISMATCH:
         description: An unresolved difference between human biology and an experimental
@@ -1704,6 +1859,31 @@ enums:
         description: A reference/annotation entity an activity used (dig.geneset "metadata
           input"); same prov:used predicate, distinguished by role.
         meaning: prov:used
+  RelationKindEnum:
+    description: What kind of dependence a proposition's content asserts, independent
+      of the evidence for it. Only CAUSATION carries the interventionist reading;
+      an association supported by a natural experiment is still an ASSOCIATION until
+      a proposition says more.
+    permissible_values:
+      ASSOCIATION:
+        description: Co-variation in a population or dataset, with no claim about
+          what an intervention would do.
+      CAUSATION:
+        close_mappings:
+        - RO:0002410
+        description: 'Interventionist dependence: in the proposition''s contexts,
+          some intervention on the subject would change the object. General (population-level)
+          unless the proposition says otherwise.'
+      CONSTITUTION:
+        description: 'Part-whole relevance: the subject is a component or activity
+          of the mechanism that makes up the object. Parts do not cause the wholes
+          they compose.'
+      MEASUREMENT:
+        description: One quantity reads out, indicates or measures another (a marker,
+          a factor readout, an assay of a state).
+      PREDICTION:
+        description: One quantity predicts another under a stated model; predictive
+          success alone is not causal or mechanistic content.
 external_dependencies:
   linkml:types:
     license: https://creativecommons.org/publicdomain/zero/1.0/
@@ -1719,19 +1899,29 @@ note: Exact transitive definitions from the locked release, including inherited 
   validator.
 prefixes:
   CL: http://purl.obolibrary.org/obo/CL_
+  CLO: http://purl.obolibrary.org/obo/CLO_
   DUO: http://purl.obolibrary.org/obo/DUO_
   DataCite: http://purl.org/spar/datacite/
+  EFO: http://identifiers.org/efo/
   FRAPO: http://purl.org/cerif/frapo/
+  GO: http://purl.obolibrary.org/obo/GO_
   HANCESTRO: http://purl.obolibrary.org/obo/HANCESTRO_
   HGNC: http://identifiers.org/hgnc/
+  HP: http://purl.obolibrary.org/obo/HP_
   KPN.TRAIT: https://broadinstitute.github.io/kpn-data-models/kpn.trait/
   MONDO: http://purl.obolibrary.org/obo/MONDO_
+  NCBITaxon: http://purl.obolibrary.org/obo/NCBITaxon_
   PMID: http://identifiers.org/pubmed/
+  RO: http://purl.obolibrary.org/obo/RO_
+  UBERON: http://purl.obolibrary.org/obo/UBERON_
+  biolink: https://w3id.org/biolink/vocab/
+  cellosaurus: https://www.cellosaurus.org/CVCL_
   dapper: https://broadinstitute.github.io/dapper/ns#
   dapper_class: https://broadinstitute.github.io/dapper/model/reference/classes/
   dapper_enum: https://broadinstitute.github.io/dapper/model/reference/enums/
   dapper_slot: https://broadinstitute.github.io/dapper/model/reference/slots/
   dapper_type: https://broadinstitute.github.io/dapper/model/reference/types/
+  dbSNP: http://identifiers.org/dbsnp/
   dcat: http://www.w3.org/ns/dcat#
   dcterms: http://purl.org/dc/terms/
   dctypes: http://purl.org/dc/dcmitype/
@@ -1756,24 +1946,39 @@ prefixes:
   spdx: http://spdx.org/rdf/terms#
   xsd: http://www.w3.org/2001/XMLSchema#
 release:
-  commit: e44a913619c4c9832df6aeaac6a80dbf691ba120
-  lock_sha256: 537dc0bcb7815ac6a266499d612e62dd0476f27f12417aef70a2706912308d40
+  commit: 92368e0dcf20ecc363b5a9e89c84ca6fc49fd9ef
+  lock_sha256: 1c9af2400d3091017b97cc2f16604add7baecb9913fd74c4fa61a79d43598849
   source_sha256:
-    schema/claims.yaml: 715e82f1b147e48b95781ddddef5a1bf6927edd79716fab2f28f7d5c136a7e6f
-    schema/dapper.yaml: 305fbd8f3a3ad01a7584892c1be2937b5a25a5741a8fef17851039ff8cf44e25
-  tag: 0.2.0
+    schema/biology.yaml: 321874bebe53035974c2f77efc7d52bebfb8c347883aa168567ae3c32baeec9b
+    schema/cell_programs.yaml: ffb01485dd682507ef09102651b7ecafdd77b4820d261bdabc1641488f4063b3
+    schema/cfde.yaml: 8ad3323600dffe8d96a5d0068a213d562586868d42d22aaa38dcb54f3d756fb8
+    schema/claims.yaml: c69f7ab71a11d97fbc9221a515e1ecccac46e608a3aaf8442260d2c9a5774f82
+    schema/core.yaml: a61ada209dba8637a37e1ec6d732e689459fcc46afead4464e0e12337cfc5a7f
+    schema/dapper.yaml: cbe66896ba5c4cd630972b996d16009a3632d7efac818c6d98ec80c0b11fea39
+    schema/dismech.yaml: 9a1ef6bb94eeee680baaf11f3a135053beca25b59df36cc9947c8b5232289cb0
+    schema/genesets.yaml: b7b907ff87d34ce00c512cbb2ca5a7910ff60c6a5d362fd8e961a2b2ac1d0724
+    schema/genetics.yaml: 36e08c018925b783b15255745dedd0c7b9135d7a45ff32f5c160cae0a3d65af9
+    schema/mechanisms.yaml: ed749355597f957b57aed0cd9a9285f062f207feba78fc09a119945057685941
+    schema/nanopub.yaml: 37e92e11eeeb7f2bc75b47700bf2d6e6a7b527128af8a023b72925279af5ddc9
+    schema/replay.yaml: c0beffade3dd29e51d7cad57cc6e7d0e411f3755f75e0e90b6cba733dcac2ac9
+    schema/scm.yaml: b35667ccdf03be2b8f90749ce994205a2d2428fa6f01b1fed14c446476c09217
+  tag: 0.3.0-a1
 slots:
-  ancestry:
-    description: Source-reported population grouping represented by a Dataset or targeted
-      by an Activity. Omit when unknown or not applicable. This records analysis scope,
-      not individual ancestry proportions or the participant classification method.
+  contexts:
+    description: 'Typed settings a record applies to: what a Dataset represents or
+      an Activity targets, where a Proposition is claimed to hold, or where an EvidenceItem''s
+      evidence was obtained. Kinds are defined in biology.yaml (ancestry, trait, tissue,
+      cell type, cell line, organism). At most one context of each kind. Contexts
+      are part of identity, including their order, so list them sorted by context_type.
+      Omit when none applies.'
+    inlined: true
+    inlined_as_list: true
     is_a: literal
     mixins:
     - hashable
-    multivalued: false
-    range: AncestryEnum
-    required: false
-    slot_uri: dapper:ancestry
+    multivalued: true
+    range: Context
+    slot_uri: dapper:contexts
   has_embedding:
     description: 'Embedding records computed from this node (one per embedding model
       or text template). Available on every Node. Unhashable: attaching, replacing,
@@ -1851,23 +2056,6 @@ slots:
     description: The subject node of an Edge (its `id`/CURIE).
     range: uriorcurie
     slot_uri: rdf:subject
-  trait:
-    broad_mappings:
-    - schema:about
-    description: Identifier of the trait measured by a Dataset or targeted by an Activity.
-      Prefer a stable catalog CURIE, such as KPN.TRAIT:0000096 for atrial fibrillation,
-      over a source abbreviation such as AF. External trait definitions remain in
-      their catalog; no local trait node is required.
-    id_prefixes:
-    - KPN.TRAIT
-    is_a: relationship
-    mixins:
-    - hashable
-    multivalued: false
-    pattern: ^[A-Za-z][A-Za-z0-9._-]*:\S+$
-    range: uriorcurie
-    required: false
-    slot_uri: dapper:trait
   unhashable:
     description: 'Marks a slot as excluded from the digest: temporal, environmental,
       signature, mirror-observed, or a back-reference derivable from a forward edge.
@@ -1916,20 +2104,6 @@ types:
       or type xsd:string. If you are authoring schemas in LinkML YAML, the type is
       referenced with the lower case "string".
     uri: xsd:string
-  uri:
-    base: URI
-    close_mappings:
-    - schema:URL
-    comments:
-    - in RDF serializations a slot with range of uri is treated as a literal or type
-      xsd:anyURI unless it is an identifier or a reference to an identifier, in which
-      case it is translated directly to a node
-    conforms_to: https://www.ietf.org/rfc/rfc3987.txt
-    description: a complete URI
-    notes: If you are authoring schemas in LinkML YAML, the type is referenced with
-      the lower case "uri".
-    repr: str
-    uri: xsd:anyURI
   uriorcurie:
     base: URIorCURIE
     description: a URI or a CURIE

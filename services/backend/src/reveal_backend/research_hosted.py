@@ -5,7 +5,7 @@ from pathlib import Path
 from .auth import owned
 from .repository import digest, now, uid
 from .research_work import ResearchWorkService, deadline, issue_grant
-from .evidence_package import canonical_json, decode, require, sha256
+from .evidence_package import canonical_json, decode, require, sha256, account_question
 from . import user_inputs
 
 
@@ -97,7 +97,7 @@ def captured_context(repository, job, result, seed_path, output):
     for identity in existing:
         document = next(c['dapper_context'] for c in reused['contexts'] if c['selection']['object_id'] == identity)
         account = next(a for a in document['scientific_accounts'] if a['id'] == identity)
-        require(account['question'] == seed['selection']['knowledge_gap_id'], 'Reused account answers another question')
+        require(account_question(account) == seed['selection']['knowledge_gap_id'], 'Reused account answers another question')
         path = Path(output)/('reused-'+digest(identity)+'.json'); path.write_bytes(canonical_json(document))
         validate_scientific_account(path, dapper_root=release_root(), release_lock=LOCK, evidence_package=target)
     return target, reused, existing

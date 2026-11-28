@@ -34,7 +34,7 @@ def _finding(check, where, rule, message, **details):
             'rule': rule, 'message': message, **details}
 
 
-def preflight_document(document, *, dapper_root, release_lock, timeout=12):
+def preflight_document(document, *, dapper_root, release_lock, timeout=30):
     """Validate exact authored shapes in a fresh, hash-verified interpreter.
 
     Omitted runtime attribution and absent referenced bodies are deferred.
@@ -106,7 +106,8 @@ def _preflight(document, dapper_root, release_lock):
     from document_prefixes import transform_identifiers
     sv = load_schema(paths['schema'])
     vocabulary = Vocabulary.build(sv, yaml.safe_load(paths['profiles'].read_text()))
-    validator = build_validator(paths['schema'])
+    from reveal_backend.dapper_release import merged_validator
+    validator = merged_validator(paths['schema'])
     findings, nodes = [], 0
     groups = {**vocabulary.node_groups, **vocabulary.edge_groups}
     if not isinstance(document, dict):

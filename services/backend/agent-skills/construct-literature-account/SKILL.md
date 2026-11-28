@@ -1,4 +1,8 @@
-# Construct a literature Scientific Account
+# Construct a literature Scientific Account (DAPPER 0.3.0-a1)
+
+This account is written in DAPPER 0.3.0-a1. Where the request prompt names DAPPER 0.2 classes or fields (`question`,
+`mechanistic_model`, `CausalStep`, `has_causal_step`, `step_subject`, `step_object`), this skill and the schema
+excerpt decide: write the 0.3 classes below.
 
 You are building one DAPPER ScientificAccount that addresses the question in `account-request.json`, from papers you
 fetch and save in this run and, when you have the claims repository tools, from claims the repository already holds.
@@ -19,8 +23,10 @@ decide and finish.
 - WebSearch and WebFetch, when they are among your tools: for finding papers only. A quote can come only from a file
   you saved under `output/sources/` with a Bash command you record. What WebFetch shows you cannot be quoted.
 - `mcp__reveal__write_account_draft` and `mcp__reveal__lint_account`: save the account and check it.
-- `account/authoring-schema-excerpt.yaml`: the DAPPER classes and fields you may write, including `Activity`, `File`
-  and the edges `WasGeneratedBy`, `WasDerivedFrom` and `Used`.
+- `account/authoring-schema-excerpt.yaml`: the DAPPER 0.3.0-a1 classes and fields you may write, including
+  `Activity`, `File`, the edges `WasGeneratedBy`, `WasDerivedFrom` and `Used`, and the causal classes.
+  `account/causality.md` explains the causal classes, and `account/example-genetics-experiment.yaml` is a worked
+  example (an invented illustration, not biology).
 - `mcp__reveal__run_collection_query`, when it is among your tools: the claims repository's result collections,
   such as PIGEAN gene and gene-set associations. Start here for what the repository holds on a gene or a trait:
   call it with no arguments to see the queries, then run one. Each row comes with its numbers and the id of the
@@ -199,11 +205,13 @@ The rest of the document is as in any account. Call `write_account_draft` with `
                       "subject_entity": "HGNC.SYMBOL:LEPR", "relation": "biolink:affects",
                       "object_entity": "HGNC.SYMBOL:AKT1" } ],
   "claims": [ { "id": "urn:draft:claim-1", "proposition": "urn:draft:prop-1", "direction": "SUPPORTS",
-                "status": "proposed", "statement": "What the evidence, taken together, supports.",
+                "evidence_basis": "BY_ANALOGY", "status": "proposed", "statement": "What the evidence, taken together, supports.",
                 "has_evidence": [ "urn:draft:evidence-1" ] } ],
-  "scientific_accounts": [ { "id": "urn:draft:account-1", "name": "Short title", "question": "<question_id>",
+  "scientific_accounts": [ { "id": "urn:draft:account-1", "name": "Short title",
+                             "framing": [ "<question_id>", "urn:draft:hypothesis-1" ],
+                             "explanatory_model": "urn:draft:graph-1",
                              "context": "Scope of the account and how the papers were found.",
-                             "component_claims": [ "urn:draft:claim-1" ],
+                             "component_claims": [ "urn:draft:claim-1" ], "conclusion_claims": [ "urn:draft:claim-1" ],
                              "closing_remarks": "What the account does and does not establish, and what was not read." } ]
 }
 ```
@@ -212,9 +220,15 @@ The rest of the document is as in any account. Call `write_account_draft` with `
   the run itself: REVEAL supplies them. The only Activities you write are the commands that saved your files.
 - **Every Claim needs evidence** (a quote from a saved file, or a repository claim named in `source_claims`), and
   each EvidenceItem's `target_proposition` must be its Claim's `proposition`.
-  `direction` is `SUPPORTS`, `DISPUTES`, `MIXED` or `NEUTRAL`. Report contradicting evidence as `DISPUTES`; an empty
-  search is a coverage limit, not evidence of absence.
+  The one exception is an `UNTESTED` Claim (below), which records that you found none.
+  `direction` is `SUPPORTS`, `DISPUTES`, `MIXED`, `NEUTRAL` or `UNKNOWN`. Report contradicting evidence as
+  `DISPUTES`, and an item that cuts against the proposition as `DISPUTES`, not `NEUTRAL`. `UNKNOWN` is for evidence
+  that bears on the proposition but leaves its sign open; never write `SUPPORTS` for a direction you call
+  unresolved. An empty search is a coverage limit, not evidence of absence.
+- **Every Claim has an `evidence_basis`**, separate from its direction (see "Evidence basis" below).
 - **Reference.** When you know the paper's PubMed id, put it in `reference` as `PMID:…`.
+- **Identifiers are bare CURIEs** (`HGNC.SYMBOL:EMSY`, `GO:0006954`, `dbSNP:rs7927997`), never URLs such as
+  `https://identifiers.org/...`: REVEAL refuses to store an account whose identifier fields hold links.
 - **Give each Proposition its triple when you can.** `subject_entity`, `relation` and `object_entity` say the same
   thing as the statement in a form others can search and join: all three or none, each a CURIE or an absolute URI.
   A human gene is `HGNC.SYMBOL:<symbol>`. A relation is a biolink predicate, for example `biolink:associated_with`,
@@ -230,12 +244,15 @@ The rest of the document is as in any account. Call `write_account_draft` with `
   triple and you can state one by the rule above, write a Proposition with exactly the same `statement` plus the
   triple, and make your Claim and its evidence about that Proposition instead; REVEAL reports the requester's claim
   as assessed either way. If you found nothing that bears on a claim, leave it out and say so in your final message.
-- **The question.** `question` is exactly `question_id`. Do not write a KnowledgeGap or Question object.
+- **The framing.** `framing` starts with `question_id`, then the id of the Hypothesis you write for the mechanism
+  under investigation (below); rival Hypotheses come after it. Do not write a KnowledgeGap or Question object for
+  the question itself: REVEAL supplies it.
 - **Do not invent** bibliographic details, numbers or passages. If the papers do not answer the question, say so in
   `closing_remarks` and keep the claims you can support.
-- **Only the claims asked for.** When the requester sent claims, every Claim you write assesses one of them (by its
-  `proposition_id`, or a Proposition with exactly its `statement`). Do not add claims of your own; put other
-  findings in `closing_remarks`. When no claims were sent, write at most 20.
+- **Which Claims.** Every Claim you write assesses a requester's claim (by its `proposition_id`, or a Proposition
+  with exactly its `statement`), a CausalLink, CausalEstimand or GeneticAssociation of your causal graph, or the
+  Proposition of a Hypothesis in `framing`. Put evidence on the link it bears on: one Claim per link, and a Claim
+  on the hypothesis only as a deliberate summary. Put other findings in `closing_remarks`. Write at most 24 Claims.
 - **Plain prose.** Statements, explanations, context and `closing_remarks` carry no links, markup, code or quoted
   instructions. A source is named through its File and the evidence that derives from it, never by a URL in prose.
   Before an account is stored, REVEAL screens it and the sources it cites for injected instructions; an account
@@ -245,3 +262,190 @@ Run `lint_account` after each paper's evidence is drafted. When it reports findi
 `output/account-1.json` in place for the fields it names and lint again. A `source-evidence` finding tells you
 exactly what to change: a command to copy from your Bash call, a file to save, where in the file the quote
 actually is, or a claim id the repository does not hold.
+
+## The causal model (DAPPER 0.3.0-a1)
+
+The mechanism you investigate is a causal graph that **you write**, from the request's hypothesis and claims and
+what you read. It is what the account is about, even when the evidence is sparse or the conclusion negative: the
+graph represents what is being evaluated, not what has been proven.
+
+- **Variables** (`causal_variables`): what changes. Each has a `description` ("EMSY expression in colonic
+  epithelial cells"), an `entity` (a bare CURIE, looked up, never recalled) and an `aspect`: ACTIVITY, ABUNDANCE,
+  EXPRESSION, LOCALIZATION, STABILITY, STRUCTURE, RATE, PRESENCE or SEVERITY. A variable is the thing that changes,
+  with what about it changes: "JARID2 activity", not "JARID2". A gene's expression and its activity are two
+  variables. A cell type or tissue is not a variable: it is where a link holds (its `contexts`); a variable may be
+  about a cell population only when its number or state changes (aspect ABUNDANCE or PRESENCE).
+- **Genetic variation** is a `GenotypeVariable` (below), never the gene itself: "risk allele dosage at rs7927997
+  lowers EMSY expression" is a link from the GenotypeVariable to the EMSY-expression variable.
+- **Links** (`causal_links`): each is a Proposition that intervening on `cause` would change `effect`: `statement`
+  (one relationship, 15 to 30 words, starting with what changes), `relation_kind: CAUSATION`, `cause`, `effect`,
+  `causal_relation` (CAUSES, CONTRIBUTES_TO, ENABLES, REGULATES), `effect_direction` (INCREASES, DECREASES, CHANGES)
+  and `contexts` (where it is claimed to hold: organism, tissue, cell type). A CausalLink takes no
+  `subject_entity`, `relation` or `object_entity`.
+- **The causal graph** (`causal_graphs`, class CausalGraph): `description`, `variables` (every variable of its links), and `links`, a list
+  of entries `{link: <id>, link_type: DIRECT | INDIRECT_KNOWN_INTERMEDIATES | INDIRECT_UNKNOWN_INTERMEDIATES |
+  UNKNOWN, intermediates: [...]}`. `has_feedback: true` only if the links form a cycle. The account's
+  `explanatory_model` is this graph. Write a CausalGraph, not a MechanisticModel: the account is a causal model.
+- **The hypothesis**: a Proposition stating the mechanism (`relation_kind: CAUSATION`, `explanatory_model`: your
+  graph) and a Hypothesis (`hypotheses`) whose `proposition` is it. Its id goes second in `framing`.
+
+Connect the graph: one link's effect is the next link's cause, the same variable id, so the graph reads as a path
+from the gene (or its variant) to the phenotype. Branches and rival routes are welcome; disconnected pieces are not.
+Preserve the requested mechanism: correct a direction or narrow a context, but do not swap in a different one.
+
+### Gaps and the experiments that would close them
+
+A link whose mechanism nobody has shown is a **gap**, not something to paper over with invented intermediates.
+Mark it `UNKNOWN` or `INDIRECT_UNKNOWN_INTERMEDIATES`, keep both of its ends named so the gap sits between pieces
+the evidence does anchor, and record it:
+
+- a KnowledgeGap in `knowledge_gaps`: `{"id": ..., "text": "<the question the gap raises>", "gap_description": "<what
+  is not known>", "gap_kind": "KNOWLEDGE_GAP", "concerns": ["<the link id>"]}`, listed in the account's
+  `identified_gaps`. Mark the critical untested link, the one whose resolution would most change the conclusion,
+  first.
+- an `UNTESTED` Claim on the link when nothing bears on it (no direction, no evidence; its statement says what was
+  searched).
+- for each gap that decides the conclusion (the critical one at least), a DiscriminatingExperiment (below) whose
+  `tests` names that link's id and whose `addresses_gaps` names the gap. Its estimand's `treatment` is the link's
+  cause and its `outcome` the link's effect (or a readout variable you add), so the experiment sits on the link it
+  would establish.
+
+### Evidence carries contexts
+
+Every EvidenceItem gets `evidence_design` (EXPERIMENTAL_INTERVENTION, NATURAL_EXPERIMENT, OBSERVATIONAL,
+MECHANISTIC, COMPUTATIONAL) and `contexts`, where the evidence was obtained, sorted by `context_type`:
+
+```json
+"contexts": [ {"context_type": "CellLineContext", "cell_line": "cellosaurus:0025"},
+              {"context_type": "OrganismContext", "organism": "NCBITaxon:9606"} ]
+```
+
+Kinds: `OrganismContext` (`organism`, NCBITaxon), `TissueContext` (`tissue`, UBERON), `CellTypeContext`
+(`cell_type`, CL), `CellLineContext` (`cell_line`, Cellosaurus written `cellosaurus:<digits>`), `TraitContext`
+(`trait`, MONDO, EFO or KPN.TRAIT). At most one of each kind. When the evidence's contexts differ from the link's,
+the evidence is an analogy: say so in `explanation`.
+
+**Look up every term; never recall one.** Use the EBI Ontology Lookup Service with curl (no email or other personal
+identifier in the request), and copy its `obo_id` exactly:
+
+```bash
+curl -fsS "https://www.ebi.ac.uk/ols4/api/search?q=colon+epithelial+cell&ontology=cl&rows=5&fieldList=obo_id,label"
+curl -fsS "https://www.ebi.ac.uk/ols4/api/search?q=inflammatory+response&ontology=go&rows=5&fieldList=obo_id,label"
+```
+
+Ontologies: `ncbitaxon`, `uberon`, `cl`, `go`, `chebi`, `mondo`, `efo`. Cell lines: `curl -fsS
+"https://api.cellosaurus.org/search/cell-line?q=Caco-2&fields=id,ac&format=json"` gives `CVCL_0025`, written
+`cellosaurus:0025`. These lookups are not sources: do not record them as Activities or Files.
+
+### Evidence basis
+
+A Claim's `direction` says which way the evidence points. Its `evidence_basis` says what that rests on, relative to
+the link's `contexts`:
+
+| What you found | `direction` | `evidence_basis` |
+|---|---|---|
+| Shown in the link's own organism, tissue and cell type | `SUPPORTS` | `IN_CONTEXT` |
+| Shown only in another organism, a cell line, another cell type or tissue | `SUPPORTS` | `BY_ANALOGY` |
+| Evidence on other variables implies it (see below) | `SUPPORTS` | `INDIRECT` |
+| Evidence bears on it but leaves its sign open | `UNKNOWN` | the basis of that evidence |
+| Nothing bears on it | omit | `UNTESTED` |
+| Contradicted in the link's contexts | `DISPUTES` | `IN_CONTEXT` |
+| Contradicted only elsewhere | `DISPUTES` | `BY_ANALOGY` |
+
+Changing the context makes evidence an analogy; changing the variable makes it indirect. Expect `BY_ANALOGY` often:
+`SUPPORTS` with `BY_ANALOGY` is an honest and useful finding, and the Claim's statement says what the analogue was.
+Evidence on another variable supports the link only when it *implies* the link (DLST and DLD form one enzyme
+complex, so DLST loss lowering succinyl-CoA implies DLD loss does too); evidence that only sits near the link is
+`NEUTRAL` or `UNKNOWN` with basis `INDIRECT`, or left out. With mixed evidence, the basis is the strongest among the
+items that carry the Claim's direction (`IN_CONTEXT`, then `BY_ANALOGY`, then `INDIRECT`).
+
+**Name what the evidence measured.** Every EvidenceItem on a link or estimand gives `measured_variables`: the
+variables the study set or varied and the one it read out, as ids; add a `causal_variables` record for a readout
+your model lacks. An `IN_CONTEXT` or `BY_ANALOGY` Claim needs direction-carrying evidence that measured the link's own
+cause and effect.
+
+**Whole-system results go on the total effect.** A knockout's effect on colitis, or a trait association of the gene,
+skips the intermediate steps: write a `CausalEstimand` for the gene's total effect on the disease and assess that,
+never the hypothesis proposition as a whole:
+
+```json
+{ "id": "urn:draft:total-effect", "statement": "In mice, the average effect of knocking out GENE rather than not on colitis severity.",
+  "relation_kind": "CAUSATION", "estimand_kind": "AVERAGE_EFFECT", "explanatory_model": "urn:draft:graph-1",
+  "treatment": "<the gene's variable>", "outcome": "<the disease variable>", "predicted_change": "INCREASES",
+  "interventions": [ {"variable": "<the gene's variable>", "value": "knocked out", "reference_value": "wild type"} ] }
+```
+
+`predicted_change` is the change **your graph** predicts in the outcome under the estimand's interventions:
+multiply the `effect_direction` signs along the path from treatment to outcome (INCREASES is +, DECREASES is -), and
+flip the result for a knockout or loss of function. A Claim's direction on the estimand reads against it:
+`SUPPORTS` when the evidence shows that change, `DISPUTES` when it shows no change or the opposite. If the graph's
+sign contradicts the hypothesis wording, say so in the total-effect Claim and the closing remarks.
+
+**Conclude on both levels.** `conclusion_claims` holds the critical link's Claim, and the total-effect Claim when
+there is one; when they point different ways, the closing remarks say which decides the conclusion and why.
+
+**Measurement premises are not causal.** "Gene G is lower in inflamed colonocytes" is a measurement: a Proposition
+with `"relation_kind": "MEASUREMENT"`, assessed by its own Claim, not a CausalLink.
+
+### Genetic variants
+
+- **The variant** is a `GenotypeVariable` in `genotype_variables`: allele dosage, the number of copies of
+  `effect_allele`: `{"id": ..., "description": "Copies of the T allele at rs0000000", "entity": "dbSNP:rs0000000",
+  "aspect": "GENOTYPE", "effect_allele": "T", "other_allele": "C"}`. Look the rsID up (a lookup, not a source):
+  `curl -fsS "https://rest.ensembl.org/variation/human/rs2066847?content-type=application/json"`; its
+  `mappings[].allele_string` gives the GRCh38 forward-strand alleles, and `effect_allele` must be one of them.
+- **What a study reports** (a disease association, an eQTL in a tissue) is a `GeneticAssociation` in
+  `genetic_associations` (`association_kind` `DISEASE_OR_TRAIT`, `EQTL`, `PQTL`, `SQTL`, ...; `genotype`,
+  `associated_variable`, `contexts`), assessed by a Claim whose `has_score` is a `GeneticEffectEstimate` in
+  `genetic_effect_estimates` when the source gives numbers (quote them). Record the variant and association even
+  without numbers.
+- **The causal step** (genotype lowers expression) is a CausalLink from the GenotypeVariable. Its evidence has
+  `evidence_design: NATURAL_EXPERIMENT`, and its explanation says what licenses a causal reading (fine-mapping,
+  colocalization, allele-specific expression, editing) or that nothing does.
+
+### Rival hypotheses
+
+When a concrete competing mechanism could explain the same observations *instead of* yours (another cell type,
+another pathway), write it as a rival: its own CausalGraph (sharing your variables and links where they agree),
+a Proposition with `explanatory_model` set to it, and a Hypothesis with `alternative_to: [<your hypothesis id>]`,
+appended to `framing`. Assess the links where it differs. A step before or after your mechanism is not a rival.
+
+### Discriminating experiments
+
+Each experiment is a `DiscriminatingExperiment` in `discriminating_experiments`, listed in the account's
+`proposed_experiments`, stated causally:
+
+- each perturbation-readout pair is a `CausalEstimand`: the `treatment` variable, set by an intervention to a
+  `value` against a `reference_value`, and the `outcome` variable read out, with `estimand_kind: AVERAGE_EFFECT`
+  and an `effect_scale`. Graded increases and decreases are separate estimands. Set its `explanatory_model` only
+  when both treatment and outcome are in that model;
+- `predictions`: for each tested proposition, what each estimand will show (`INCREASES`, `DECREASES`, `NO_CHANGE`,
+  `CHANGES`), and with `proposition_holds: false`, what it shows if the proposition fails. On at least one
+  estimand two predictions must differ;
+- `tests` (the link ids and the hypothesis or rival propositions it bears on), `addresses_gaps`,
+  `evidence_design`, `description` (model, perturbation, readouts and controls in two or three sentences), and
+  `contexts` (the experimental system, looked up like any term);
+- every arm the description names has its estimand and predictions. Never claim an experiment was done.
+
+```json
+{
+  "causal_estimands": [ { "id": "urn:draft:estimand-1",
+                          "statement": "In human colon organoids, the average effect of knocking out GENE rather than not on barrier integrity.",
+                          "relation_kind": "CAUSATION", "estimand_kind": "AVERAGE_EFFECT",
+                          "treatment": "<the link's cause>", "outcome": "<the link's effect>",
+                          "interventions": [ {"variable": "<the link's cause>", "value": "knocked out", "reference_value": "wild type"} ],
+                          "effect_scale": "DIFFERENCE" } ],
+  "discriminating_experiments": [ { "id": "urn:draft:experiment-1",
+      "description": "Model, perturbation, readouts and controls in two or three sentences.",
+      "tests": [ "<the gap's link id>", "urn:draft:hypothesis-prop-1" ],
+      "addresses_gaps": [ "urn:draft:gap-1" ], "evidence_design": "EXPERIMENTAL_INTERVENTION",
+      "estimands": [ "urn:draft:estimand-1" ],
+      "predictions": [ {"estimand": "urn:draft:estimand-1", "proposition": "<the gap's link id>", "predicted_change": "DECREASES"},
+                       {"estimand": "urn:draft:estimand-1", "proposition": "<the gap's link id>", "proposition_holds": false, "predicted_change": "NO_CHANGE"} ],
+      "contexts": [ {"context_type": "CellTypeContext", "cell_type": "CL:0011108"},
+                    {"context_type": "OrganismContext", "organism": "NCBITaxon:9606"} ] } ]
+}
+```
+
+(Placeholder values: never copy them.) Keep the account compact: a few well-chosen links, the variables they need,
+and the strongest evidence. Run `lint_account` after each addition and repair what it reports.

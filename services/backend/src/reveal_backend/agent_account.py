@@ -44,13 +44,7 @@ def account_release(account):
     """(release root, lock) of the DAPPER release an account job authored in: the pinned 0.2.0 checkout, or a vendored
     release (vendor/dapper-0.3.0-a1). The gate hydrates, mints and lints the account with it."""
     from .acceptance import LOCK, release_root
-    from .box_agent import ACCOUNT_DAPPER_LOCKS, LEGACY_ACCOUNT_DAPPER
-    from .evidence_package import decode
-    version = account_dapper_version(account)
-    if version == LEGACY_ACCOUNT_DAPPER:
-        return release_root(), LOCK
-    lock = LOCK.parent / ACCOUNT_DAPPER_LOCKS[version]
-    return LOCK.parents[3] / decode(lock.read_bytes())['path'], lock
+    return release_root(), LOCK
 
 
 def authoring_version():
@@ -58,6 +52,7 @@ def authoring_version():
     from .box_agent import ACCOUNT_DAPPER_LOCKS
     from .runtime_config import setting
     version = setting('REVEAL_ACCOUNT_DAPPER_VERSION', '0.3.0-a1')
+    # Every account is authored in the one pinned release (agent-runtime/dapper-release.json).
     if version not in ACCOUNT_DAPPER_LOCKS:
         raise AgentInputError(f'REVEAL_ACCOUNT_DAPPER_VERSION {version!r} is not one of ' + ', '.join(ACCOUNT_DAPPER_LOCKS))
     return version
@@ -98,7 +93,7 @@ def build(question, claims, dapper=None):
     return {'question': question,
             'claims': [{'statement': node['statement'], 'proposition_id': node['id'], **{slot: node[slot] for slot in TRIPLE_SLOTS if slot in node}}
                        for node in propositions],
-            'package': package, **({'dapper_version': version} if version != '0.2.0' else {})}
+            'package': package, 'dapper_version': version}
 
 
 # Record kinds. The account is kept with the job that made it, readable by the job's owner only; it is not entered in

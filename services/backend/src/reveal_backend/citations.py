@@ -22,8 +22,12 @@ ASSETS = ROOT / 'services/backend/csl'
 
 @lru_cache(maxsize=1)
 def validator():
-    root = Path(setting('REVEAL_DAPPER_ROOT', str(ROOT / '.runtime/dapper')))
-    path = root / 'schema/citation_metadata.py'
+    from .acceptance import release_root
+    root = release_root()
+    # DAPPER 0.2.0 kept the checker under schema/; 0.3 keeps it in tools/ (it reads citations/citation-record.schema.json).
+    path = next(candidate for candidate in (root / 'schema/citation_metadata.py', root / 'tools/citation_metadata.py')
+                if candidate.is_file()) if (root / 'tools/citation_metadata.py').is_file() or (root / 'schema/citation_metadata.py').is_file() \
+        else root / 'tools/citation_metadata.py'
     module = ModuleType('reveal_citation_metadata')
     module.__file__ = str(path)
     # The trusted release is immutable; compile in memory without __pycache__.

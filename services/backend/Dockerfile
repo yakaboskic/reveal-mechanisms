@@ -21,8 +21,7 @@ COPY services/backend/agent-runtime /app/services/backend/agent-runtime
 COPY services/backend/agent-skills /app/services/backend/agent-skills
 COPY services/backend/csl /app/services/backend/csl
 COPY services/backend/vendor /app/services/backend/vendor
-COPY data/dapper/2026-09-24-v8 /app/data/dapper/2026-09-24-v8
-COPY data/dapper/0.2.0 /app/data/dapper/0.2.0
+COPY data/dapper/0.3.0-a1 /app/data/dapper/0.3.0-a1
 COPY data/gene-identity/hgnc-2026-10-06 /app/data/gene-identity/hgnc-2026-10-06
 COPY data/dismech-gaps/2026-09-24 /app/data/dismech-gaps/2026-09-24
 COPY data/cfde-genesets/2026-09-24/manifest.json data/cfde-genesets/2026-09-24/activity.json /app/data/cfde-genesets/2026-09-24/

@@ -20,7 +20,7 @@ def draft03(run, proposition_id, gap_id):
     and an experiment that would close it."""
     document = run.draft(proposition_id, gap_id)
     account = document['scientific_accounts'][0]
-    del account['question']
+    account.pop('framing', None)
     account.update(framing=[gap_id, 'urn:draft:hypothesis-1'], explanatory_model='urn:draft:graph-1',
                    component_claims=['urn:draft:claim-1', 'urn:draft:claim-2'], conclusion_claims=['urn:draft:claim-2'],
                    identified_gaps=['urn:draft:gap-1'], proposed_experiments=['urn:draft:experiment-1'])
@@ -77,7 +77,7 @@ class Dapper03AccountJobTests(unittest.TestCase):
         from reveal_backend import account_deposit, agent_account, box_agent, box_remote
         from reveal_backend.box_mcp import Ledger
         import test_source_evidence as run
-        lock = Path(account_deposit.__file__).resolve().parents[2] / 'agent-runtime/dapper-release-0.3.0-a1.json'
+        lock = Path(account_deposit.__file__).resolve().parents[2] / 'agent-runtime/dapper-release.json'
         claim_text = 'Loss of hepatocyte LEPR reduces hepatic insulin signalling.'
         with patch.dict(os.environ, {'REVEAL_ACCOUNT_DAPPER_VERSION': VERSION}):
             account = agent_account.build('Does loss of LEPR signalling cause hepatic insulin resistance?',

@@ -46,7 +46,7 @@ def package(biolink=True, traits=True):
 class Account:
     """A synthetic account document built one Claim at a time."""
     def __init__(self):
-        self.doc = {'scientific_accounts': [{'id': 'urn:test:account', 'question': GAP, 'component_claims': []}],
+        self.doc = {'scientific_accounts': [{'id': 'urn:test:account', 'framing': [GAP], 'component_claims': []}],
                     'propositions': [], 'claims': [], 'evidence_items': [], 'claim_scores': []}
 
     def claim(self, name, statement, triple=None, kind='RESULT', scores=(), derived=(FILE,), cites=()):

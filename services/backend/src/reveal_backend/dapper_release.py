@@ -41,8 +41,9 @@ def provenance_key(root, lock_bytes, lock):
     paths = [git_dir / name for name in ('HEAD', 'packed-refs', 'config', 'index', 'shallow', 'info/exclude')]
     paths += [git_dir / 'refs/tags' / lock['tag'], root / '.gitignore', root / '.gitattributes']
     if head.startswith(b'ref: '): paths.append(git_dir / head[5:].strip().decode('utf-8', 'replace'))
-    entries = tuple(sorted((str(p.relative_to(root)), _stat(p)) for p in (root / 'schema').rglob('*')))
-    return sha256(lock_bytes), head, tuple(_stat(p) for p in paths), _stat(root / 'schema'), entries
+    directories = release_directories(root)
+    entries = tuple(sorted((str(p.relative_to(root)), _stat(p)) for directory in directories for p in (root / directory).rglob('*')))
+    return sha256(lock_bytes), head, tuple(_stat(p) for p in paths), tuple(_stat(root / d) for d in directories), entries
 
 
 # A vendored release (DAPPER 0.3.0-a1, the release scientific_account jobs author in) is a directory of files pinned by
@@ -50,6 +51,28 @@ def provenance_key(root, lock_bytes, lock):
 # directory under the project root. Its lock lists every code and schema file under the directory.
 VENDORED = 'vendored'
 RUNTIME_SUFFIXES = ('.py', '.yaml', '.yml', '.json', '.pyc')
+
+
+def release_directories(root):
+    """The directories of a release checkout that hold its code and schema: schema/ in 0.2.0; schema/, identity/,
+    lint/, tools/ and converter/ in 0.3."""
+    root = Path(root)
+    if (root / 'schema/lint').is_dir():
+        return ['schema']
+    return [name for name in ('schema', 'identity', 'lint', 'tools', 'converter', 'citations') if (root / name).is_dir()]
+
+
+def merged_validator(schema_path):
+    """The validator DAPPER's lint_provenance.build_validator makes (closed: an unknown field is an error), built from
+    the schema with its imports merged. linkml generates a JSON Schema per class from the schema it is given; from a
+    path it reloads every imported module for each class, which in DAPPER 0.3 (a dozen modules) takes several seconds
+    per document. The findings are the same."""
+    from linkml.validator import Validator
+    from linkml.validator.plugins import JsonschemaValidationPlugin
+    from linkml_runtime.utils.schemaview import SchemaView
+    view = SchemaView(str(schema_path))
+    view.merge_imports()
+    return Validator(view.schema, validation_plugins=[JsonschemaValidationPlugin(closed=True)])
 
 
 def runtime_paths(root):
@@ -92,8 +115,9 @@ def verify_release(root, lock_path):
         require(git(root, 'rev-parse', 'refs/tags/' + lock['tag']) == lock['tag_object'], 'DAPPER release tag object differs')
         require(git(root, 'rev-parse', 'refs/tags/' + lock['tag'] + '^{commit}') == lock['commit'], 'DAPPER tag resolves to a different commit')
         require(git(root, 'remote', 'get-url', 'origin') == lock['repository'], 'DAPPER repository differs from release lock')
-        require(not git(root, 'status', '--porcelain', '--untracked-files=all', '--', 'schema'), 'DAPPER schema checkout has local changes')
-    actual = {str(p.relative_to(root)) for p in (root / 'schema').rglob('*')
+        require(not git(root, 'status', '--porcelain', '--untracked-files=all', '--', *release_directories(root)),
+                'DAPPER schema checkout has local changes')
+    actual = {str(p.relative_to(root)) for directory in release_directories(root) for p in (root / directory).rglob('*')
               if p.is_file() and p.suffix in ('.py', '.yaml', '.yml', '.json', '.pyc')}
     require(actual == set(lock['files']), 'DAPPER runtime file set differs from release lock')
     for relative, expected in lock['files'].items():

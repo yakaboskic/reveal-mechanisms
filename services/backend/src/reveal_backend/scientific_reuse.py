@@ -10,7 +10,7 @@ import re
 
 from .auth import Problem
 from .repository import digest, now, uid
-from .evidence_package import canonical_json, sha256
+from .evidence_package import canonical_json, sha256, account_question
 
 GROUPS = {'proposition': 'propositions', 'claim': 'claims', 'account': 'scientific_accounts',
           'Proposition': 'propositions', 'Claim': 'claims', 'ScientificAccount': 'scientific_accounts'}
@@ -394,7 +394,7 @@ def create_receipt(tx, owner, research_request_id, selections, idempotency_key):
         expected = 'scientific_accounts' if purpose == 'existing_account' else 'propositions' if purpose == 'proposition' else 'claims'
         if root[0] != expected:
             _fail('INVALID_REUSE_SELECTION', 'Reuse purpose does not match the selected object class.', 422)
-        if purpose == 'existing_account' and root[1].get('question') != gap:
+        if purpose == 'existing_account' and account_question(root[1]) != gap:
             _fail('REUSE_QUESTION_MISMATCH', 'The existing account must answer this exact selected question.', 409)
         context['purpose'] = purpose
         context['closure_sha256'] = sha256(canonical_json(context['dapper_context']))

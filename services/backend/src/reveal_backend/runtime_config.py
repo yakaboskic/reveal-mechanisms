@@ -6,7 +6,9 @@ import os
 import threading
 
 ROOT = Path(__file__).resolve().parents[4]
-CURRENT_DAPPER_SNAPSHOT = ROOT / 'data/dapper/0.2.0'
+# The DAPPER snapshot evidence packages, catalogues and reference releases are minted with in process: DAPPER 0.3.0-a1,
+# built from vendor/dapper-0.3.0-a1 by scripts/build_dapper_snapshot.py.
+CURRENT_DAPPER_SNAPSHOT = ROOT / 'data/dapper/0.3.0-a1'
 
 
 def dapper_snapshot_for_pin(pin, *, root=ROOT):
@@ -16,7 +18,7 @@ def dapper_snapshot_for_pin(pin, *, root=ROOT):
     wanted = pin.get('snapshot_sha256')
     if wanted not in lock['compatible_input_snapshots']:
         raise ValueError('Package DAPPER snapshot is not approved for the current release')
-    for relative in ('data/dapper/0.2.0', 'data/dapper/2026-09-24-v8'):
+    for relative in ('data/dapper/0.3.0-a1',):
         directory = root / relative
         manifest = directory / 'snapshot.json'
         if not manifest.is_file(): continue

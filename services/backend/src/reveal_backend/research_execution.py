@@ -10,7 +10,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from .auth import Problem, owned, require_owned
 from .repository import digest, now
-from .evidence_package import canonical_json, sha256
+from .evidence_package import canonical_json, sha256, account_question
 from .runtime_config import ROOT, artifacts_root, reference_mysql_connection, setting
 from .research_work import authorize_commit, public_base
 from .runtime_metrics import measure
@@ -423,7 +423,7 @@ def validate_submission(service, operation):
             context = next(c for c in reused['contexts'] if c['selection']['object_id'] == identity)
             document = context['dapper_context']
             account = next(a for a in document['scientific_accounts'] if a['id'] == identity)
-            if account['question'] != frozen['question_id']: raise Problem(422, 'QUESTION_MISMATCH', 'Existing account answers another question.')
+            if account_question(account) != frozen['question_id']: raise Problem(422, 'QUESTION_MISMATCH', 'Existing account answers another question.')
             path = root/('reused-'+digest(identity)+'.json'); path.write_bytes(canonical_json(document))
             from .acceptance import release_root, LOCK
             reports.append(validate_scientific_account(path, dapper_root=release_root(), release_lock=LOCK, evidence_package=package_path))
@@ -486,7 +486,7 @@ def commit_accounts(service, tx, operation, prepared):
             runtime={'model_id': None, 'harness_version': None}, retained_citation_metadata=reused['citation_metadata'], retained_object_ids=retained_ids,
             writes=writes)
         state = {'status': 'not_requested', 'job_id': None, 'paragraph_id': None}
-        gap = next(g for g in doc['knowledge_gaps'] if g['id'] == account['question'])
+        gap = next(g for g in doc['knowledge_gaps'] if g['id'] == account_question(account))
         previous = writes.get('account', digest([owner, identity]))
         if not previous:
             envelope = object_envelope(doc, identity, metadata, access); envelope['research_statement'] = state

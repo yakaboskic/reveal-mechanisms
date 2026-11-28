@@ -35,7 +35,7 @@ def test_skeleton_defers_only_omitted_attribution_and_dependency_bodies(draft):
     # One account, seven Claims (six atomic families and a gap-relevance synthesis), their Propositions and
     # EvidenceItems, and seven ClaimScores; the server-declared prefixes are the only non-node key.
     assert report['counts'] == {'nodes': 29, 'errors': 0, 'warnings': 0}
-    assert report['dapper_release']['tag'] == '0.2.0'
+    assert report['dapper_release']['tag'] == '0.3.0-a1'
     assert report['document_sha256'] == hashlib.sha256(before).hexdigest()
     assert canonical_json(draft) == before
     assert set(draft) == {'prefixes', 'scientific_accounts', 'propositions', 'claims', 'evidence_items', 'claim_scores'}
@@ -70,7 +70,7 @@ def test_invented_fields_and_bare_relations_have_compact_exact_diagnostics(draft
     claim['subject_proposition'] = claim.pop('proposition')
     claim.update(assessment=private, scope=private)
     draft['evidence_items'][0]['source_ref'] = {'pointer': '/private'}
-    draft['scientific_accounts'][0]['required_question'] = draft['scientific_accounts'][0].pop('question')
+    draft['scientific_accounts'][0]['required_question'] = draft['scientific_accounts'][0].pop('framing')[0]
     draft['scientific_accounts'][0]['context'] = private
     draft['propositions'][0]['relation'] = 'associated_with'
     report = preflight(draft)

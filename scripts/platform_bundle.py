@@ -21,7 +21,7 @@ DIRECTORIES = (
     # The DAPPER releases a deposited account is minted with (0.2.1-a1) and converted to, or authored in (0.3.0-a1);
     # the image build verifies both (account_deposit.verify_vendor).
     'services/backend/vendor/',
-    'api/', 'schema/', 'docs/', 'data/dapper/2026-09-24-v8/', 'data/dapper/0.2.0/',
+    'api/', 'schema/', 'docs/', 'data/dapper/0.3.0-a1/',
     'data/dismech-gaps/2026-09-24/', 'data/gene-identity/hgnc-2026-10-06/',
 )
 RUNTIME_SCRIPTS = (
@@ -39,10 +39,9 @@ FILES = ('.dockerignore', 'services/backend/Dockerfile', 'services/backend/pypro
 PROMPT_GUARD = '.deployment-assets/prompt-guard-2-22m'
 PROMPT_GUARD_LOCK = 'services/backend/agent-runtime/prompt-guard-release.json'
 PROMPT_GUARD_DISABLED = 'CLASSIFIER-DISABLED'
-REQUIRED = (*FILES, 'services/backend/agent-runtime/dapper-release.json',
-    'services/backend/agent-runtime/dapper-release-0.3.0-a1.json', PROMPT_GUARD_LOCK,
+REQUIRED = (*FILES, 'services/backend/agent-runtime/dapper-release.json', PROMPT_GUARD_LOCK,
     'services/backend/vendor/dapper-0.2.1-a1/VENDOR.json', 'services/backend/vendor/dapper-0.3.0-a1/VENDOR.json',
-    'data/dapper/0.2.0/snapshot.json', 'data/dapper/2026-09-24-v8/snapshot.json',
+    'data/dapper/0.3.0-a1/snapshot.json',
     'data/gene-identity/hgnc-2026-10-06/manifest.json',
     'data/gene-identity/hgnc-2026-10-06/hgnc_complete_set.tsv.gz',
     'data/gene-identity/hgnc-2026-10-06/withdrawn.tsv.gz',
@@ -97,6 +96,9 @@ def fetch_dockerfile(original):
     if not base.startswith('FROM ') or not base.endswith(' AS runtime'):
         raise RuntimeError('Backend Dockerfile runtime stage changed; review the platform exporter')
     image = base.removeprefix('FROM ').removesuffix(' AS runtime')
+    # The pinned DAPPER release is vendored (agent-runtime/dapper-release.json, source: vendored): the asset stage
+    # copies that directory and verifies it, rather than cloning a tag.
+    vendored = json.loads((ROOT / 'services/backend/agent-runtime/dapper-release.json').read_text())['path']
     stage = f'''FROM {image} AS assets
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1
 RUN apt-get update && apt-get install -y --no-install-recommends git curl ca-certificates && rm -rf /var/lib/apt/lists/*
@@ -105,6 +107,7 @@ WORKDIR /source
 COPY scripts/platform_assets.py scripts/local_sources.py scripts/local_setup.py scripts/local_deployment.py /source/scripts/
 COPY services/backend/src/reveal_backend/__init__.py services/backend/src/reveal_backend/dapper_release.py services/backend/src/reveal_backend/evidence_package.py /source/services/backend/src/reveal_backend/
 COPY services/backend/agent-runtime/dapper-release.json /source/services/backend/agent-runtime/dapper-release.json
+COPY {vendored} /source/{vendored}
 COPY data/dismech-gaps/2026-09-24/manifest.json data/dismech-gaps/2026-09-24/source-files.json /source/data/dismech-gaps/2026-09-24/
 RUN python scripts/platform_assets.py --output /assets
 

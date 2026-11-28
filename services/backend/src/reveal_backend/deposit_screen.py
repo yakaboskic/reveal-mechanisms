@@ -570,11 +570,14 @@ def schema_prefixes():
     global _SCHEMA_PREFIXES
     if _SCHEMA_PREFIXES is None:
         import yaml
-        path = CURRENT_DAPPER_SNAPSHOT / 'snapshot/schema/dapper.yaml'
-        try:
-            declared = yaml.safe_load(path.read_text()).get('prefixes', {})
-        except (OSError, AttributeError):
-            declared = {}
+        # DAPPER 0.3 declares prefixes across the modules dapper.yaml imports (core.yaml holds MONDO, GO, ...).
+        declared = {}
+        for path in sorted((CURRENT_DAPPER_SNAPSHOT / 'snapshot/schema').glob('*.yaml'), key=lambda path: path.name != 'dapper.yaml'):
+            try:
+                for key, value in (yaml.safe_load(path.read_text()).get('prefixes') or {}).items():
+                    declared.setdefault(key, value)
+            except (OSError, AttributeError):
+                continue
         _SCHEMA_PREFIXES = {key: (value['prefix_reference'] if isinstance(value, dict) else value)
                             for key, value in declared.items()}
     return _SCHEMA_PREFIXES

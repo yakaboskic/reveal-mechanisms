@@ -95,7 +95,7 @@ class ProgressiveAcceptanceTests(unittest.TestCase):
         draft = deepcopy(self.science.draft)
         draft['prefixes'] = seed['prefixes']
         draft['knowledge_gaps'] = deepcopy(seed['dapper_context']['knowledge_gaps'])
-        draft['scientific_accounts'][0]['question'] = seed['selection']['knowledge_gap_id']
+        draft['scientific_accounts'][0]['framing'] = [seed['selection']['knowledge_gap_id']]
         draft['mechanisms'] = deepcopy(seed['dapper_context']['mechanisms'])
         draft['propositions'][0]['object_entity'] = draft['mechanisms'][0]['id']
         draft['files'] = [deepcopy(node) for node in seed['dapper_context']['files'] if node['id'] == source_id]
