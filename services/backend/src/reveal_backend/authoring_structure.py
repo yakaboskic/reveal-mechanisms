@@ -96,17 +96,17 @@ def _schema_finding(error, where):
 
 
 def _preflight(document, dapper_root, release_lock):
-    from reveal_backend.dapper_release import verify_release
+    from reveal_backend.dapper_release import runtime_paths, verify_release
     release = verify_release(dapper_root, release_lock)
-    schema_root = Path(dapper_root).resolve() / 'schema'
-    sys.path[:0] = [str(schema_root / 'lint'), str(schema_root / 'identity'), str(schema_root)]
+    paths = runtime_paths(dapper_root)
+    sys.path[:0] = [str(entry) for entry in paths['path']]
     import yaml
     from lint_provenance import Vocabulary, build_validator, META_KEYS
     from dapper_identity import load_schema
     from document_prefixes import transform_identifiers
-    sv = load_schema(schema_root / 'dapper.yaml')
-    vocabulary = Vocabulary.build(sv, yaml.safe_load((schema_root / 'lint/profiles.yaml').read_text()))
-    validator = build_validator(schema_root / 'dapper.yaml')
+    sv = load_schema(paths['schema'])
+    vocabulary = Vocabulary.build(sv, yaml.safe_load(paths['profiles'].read_text()))
+    validator = build_validator(paths['schema'])
     findings, nodes = [], 0
     groups = {**vocabulary.node_groups, **vocabulary.edge_groups}
     if not isinstance(document, dict):

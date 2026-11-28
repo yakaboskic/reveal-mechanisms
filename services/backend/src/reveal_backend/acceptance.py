@@ -95,6 +95,12 @@ def build_validation_context(seed, *, contexts=(), source_artifacts=None):
 
 def release_root(): return Path(setting('REVEAL_DAPPER_ROOT',str(ROOT/'.runtime/dapper')))
 
+def _paths_argument(root):
+    """runtime_paths(root) as the JSON argument a DAPPER subprocess program reads: either release layout."""
+    from .dapper_release import runtime_paths
+    paths=runtime_paths(root)
+    return json.dumps({'schema':str(paths['schema']),'profiles':str(paths['profiles']),'path':[str(entry) for entry in paths['path']]})
+
 @lru_cache(maxsize=1)
 def public_runtime():
     from .evidence_package import DapperRuntime
@@ -109,13 +115,13 @@ def mint(document,path):
         return decode(path.read_bytes())
     program='''import json,sys
 from pathlib import Path
-root=Path(sys.argv[1]); sys.path[:0]=[str(root/'schema/identity'),str(root/'schema')]
+paths=json.loads(sys.argv[1]); sys.path[:0]=paths['path']
 from dapper_identity import assign_ids,load_schema
 path=Path(sys.argv[2]); document=json.loads(path.read_text())
-assign_ids(document,load_schema(root/'schema/dapper.yaml'))
+assign_ids(document,load_schema(paths['schema']))
 path.write_text(json.dumps(document,sort_keys=True,ensure_ascii=False,separators=(',',':'))+'\\n')
 '''
-    result=subprocess.run([sys.executable,'-I','-B','-c',program,str(root),str(path)],capture_output=True,text=True,timeout=120)
+    result=subprocess.run([sys.executable,'-I','-B','-c',program,_paths_argument(root),str(path)],capture_output=True,text=True,timeout=120)
     require(result.returncode==0,'Trusted DAPPER identity assembly failed: '+result.stderr[-1500:])
     return decode(path.read_bytes())
 
@@ -152,17 +158,16 @@ def _reference_fields(root, lock_sha256, commit=None):
         return fields
     program='''import json,sys,yaml
 from pathlib import Path
-schema=Path(sys.argv[1])/'schema'
-sys.path[:0]=[str(schema/'lint'),str(schema/'identity'),str(schema)]
+paths=json.loads(sys.argv[1]); sys.path[:0]=paths['path']
 from dapper_identity import load_schema
 from lint_provenance import Vocabulary
-sv=load_schema(schema/'dapper.yaml')
-vocab=Vocabulary.build(sv,yaml.safe_load((schema/'lint/profiles.yaml').read_text()))
+sv=load_schema(paths['schema'])
+vocab=Vocabulary.build(sv,yaml.safe_load(Path(paths['profiles']).read_text()))
 fields={group:sorted(vocab.relationship_slots.get(cls,{})) for group,cls in vocab.node_groups.items()}
 fields.update({group:['subject','object'] for group in vocab.edge_groups})
 print(json.dumps(fields))
 '''
-    result=subprocess.run([sys.executable,'-I','-B','-c',program,root],capture_output=True,text=True,timeout=120)
+    result=subprocess.run([sys.executable,'-I','-B','-c',program,_paths_argument(root)],capture_output=True,text=True,timeout=120)
     require(result.returncode==0,'Trusted reference schema could not be loaded: '+result.stderr[-1500:])
     return decode(result.stdout.encode())
 

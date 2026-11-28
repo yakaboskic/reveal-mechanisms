@@ -245,14 +245,15 @@ def _lint(document_path, dapper_root, lock_path, package_path, mode, strict, led
         document, unbound = bind_sources(document, decode(Path(package_path).read_bytes(), 'yaml' if Path(package_path).suffix in ('.yaml', '.yml') else 'json'),
                                          package_path, ledger_path or None)
     if preloaded is None:
-        schema_root = Path(dapper_root).resolve() / 'schema'
-        sys.path[:0] = [str(schema_root / 'lint'), str(schema_root / 'identity'), str(schema_root)]
+        from reveal_backend.dapper_release import runtime_paths
+        paths = runtime_paths(dapper_root)
+        sys.path[:0] = [str(entry) for entry in paths['path']]
         import yaml
         from lint_provenance import Vocabulary, build_validator, lint
         from dapper_identity import DOC_GROUPS, load_schema
-        sv = load_schema(schema_root / 'dapper.yaml')
-        vocabulary = Vocabulary.build(sv, yaml.safe_load((schema_root / 'lint/profiles.yaml').read_text()))
-        validator = build_validator(schema_root / 'dapper.yaml')
+        sv = load_schema(paths['schema'])
+        vocabulary = Vocabulary.build(sv, yaml.safe_load(paths['profiles'].read_text()))
+        validator = build_validator(paths['schema'])
     else:
         sv, vocabulary, validator, lint, DOC_GROUPS = preloaded
     # Validate the exact parsed bytes; do not reread a file the agent may edit mid-check.
