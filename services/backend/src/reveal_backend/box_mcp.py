@@ -282,12 +282,26 @@ ACCOUNT_DRAFT_DESCRIPTION = ('Save the account. Write plural arrays scientific_a
                              'the saved draft file and lint again; resend the whole document only to add objects. No acceptance or '
                              'minting occurs.')
 
+# A DAPPER 0.3.0-a1 account job's draft tool: the same record of sources, and the account's causal model.
+ACCOUNT_DRAFT_DESCRIPTION_03 = ('Save the account, written in DAPPER 0.3.0-a1 as account/SKILL.md shows. Write plural arrays '
+                                'scientific_accounts (one account: framing starts with question_id, then your Hypothesis; '
+                                'explanatory_model names your CausalGraph), hypotheses, propositions, causal_variables (each '
+                                'names its entity as a bare CURIE and the aspect that varies), causal_links (cause and effect are '
+                                'variables), causal_graphs (links and variables), claims, evidence_items, and, where you have '
+                                'them, knowledge_gaps, causal_estimands and discriminating_experiments; and the record of your '
+                                'sources: activities, files, was_generated_by_edges and was_derived_from_edges. Each EvidenceItem '
+                                'quotes one File verbatim in snippet and names it in was_derived_from. Do not write sha256, sizes or '
+                                'offsets: REVEAL measures them. The structure is checked before anything is saved, and the trusted '
+                                'question, requester Propositions and run attribution are supplied automatically. Run lint_account '
+                                'next. To repair findings, Edit only the reported fields in the saved draft file and lint again; '
+                                'resend the whole document only to add objects. No acceptance or minting occurs.')
+
 
 class ScopedTools:
     def __init__(self, selected_graphs, ledger, client=None, max_calls=30, lint=None, write_draft=None,
                  read_timeout=35, max_parallel_reads=2, literature=None, write_outcome=None, research=None, max_research_calls=80, read_evidence=None,
                  max_searches=3, max_reads=4, soft_budget=False, claims=None, draft_files=None,
-                 capture_descriptor=True):
+                 capture_descriptor=True, account_dapper='0.2.0'):
         """Research runs keep the fixed allowances: three searches, four reads, and a spent call budget is a denied call.
 
         A general agent job passes its own call limit. soft_budget makes a spent call budget an ordinary tool error the
@@ -316,6 +330,7 @@ class ScopedTools:
             raise ValueError('Literature limits are out of bounds')
         self.max_searches, self.max_reads, self.soft_budget = max_searches, max_reads, soft_budget
         self.capture_descriptor = capture_descriptor
+        self.account_dapper = account_dapper
         self.tool_calls = 0
         self.authoring_calls = 0
         self.call_lock = threading.Lock()
@@ -424,11 +439,23 @@ class ScopedTools:
                                    'description': text}
                 edge = {'subject': text, 'predicate': text, 'object': text}
                 fields['was_generated_by_edges'] = fields['was_derived_from_edges'] = fields['used_edges'] = edge
+            if self.draft_files and self.account_dapper != '0.2.0':
+                fields['scientific_accounts'] = {'id': text, 'framing': refs, 'explanatory_model': text, 'context': text,
+                    'assumptions': refs, 'component_claims': refs, 'conclusion_claims': refs, 'identified_gaps': refs,
+                    'proposed_experiments': refs, 'closing_remarks': text}
+                fields['hypotheses'] = {'id': text, 'proposition': text, 'alternative_to': refs}
+                fields['causal_variables'] = {'id': text, 'description': text, 'aspect': text,
+                    'entity': {'type': 'string', 'description': 'A bare CURIE (HGNC.SYMBOL:EMSY, GO:0006954, dbSNP:rs7927997), never a URL.'}}
+                fields['causal_links'] = {'id': text, 'statement': text, 'relation_kind': text, 'cause': text, 'effect': text,
+                    'causal_relation': text, 'effect_direction': text}
+                fields['causal_graphs'] = {'id': text, 'description': text, 'variables': refs,
+                    'links': {'type': 'array', 'items': {'type': 'object', 'properties': {'link': text, 'link_type': text, 'intermediates': refs}}}}
+                fields['claims']['evidence_basis'] = text
             document_schema = {'type': 'object', 'properties': {
                 group: {'type': 'array', 'items': {'type': 'object', 'properties': properties}}
                 for group, properties in fields.items()}, 'required': ['scientific_accounts']}
             document_schema['properties']['scientific_accounts'].update(minItems=1, maxItems=1)
-            tools.append({'name': 'write_account_draft', 'description': DRAFT_DESCRIPTION if self.capture_descriptor else ACCOUNT_DRAFT_DESCRIPTION if self.draft_files else QUOTE_DRAFT_DESCRIPTION, 'inputSchema': {'type': 'object', 'properties': {'filename': {'type': 'string', 'enum': list(self.draft_files or ('account-1.json', 'account-2.json', 'account-3.json'))}, 'document': document_schema}, 'required': ['filename', 'document'], 'additionalProperties': False}})
+            tools.append({'name': 'write_account_draft', 'description': DRAFT_DESCRIPTION if self.capture_descriptor else (ACCOUNT_DRAFT_DESCRIPTION if self.account_dapper == '0.2.0' else ACCOUNT_DRAFT_DESCRIPTION_03) if self.draft_files else QUOTE_DRAFT_DESCRIPTION, 'inputSchema': {'type': 'object', 'properties': {'filename': {'type': 'string', 'enum': list(self.draft_files or ('account-1.json', 'account-2.json', 'account-3.json'))}, 'document': document_schema}, 'required': ['filename', 'document'], 'additionalProperties': False}})
         if self.write_outcome:
             tools.append({'name': 'write_outcome', 'description': 'Save a structured insufficient-evidence outcome to the canonical writable output directory. Follow the skill format; this does not accept scientific claims.',
                           'inputSchema': {'type': 'object', 'properties': {'outcome': {'type': 'object'}}, 'required': ['outcome'], 'additionalProperties': False}})

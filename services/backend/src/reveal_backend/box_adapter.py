@@ -205,6 +205,13 @@ def make_bundle(project_root: Path, request: ExecutionRequest):
                 'docs/evidence-package.md', 'docs/scientific-account-construction.md', 'docs/pigean-claim-model.md',
                 'docs/dapper-integration.md', 'docs/agent-evidence-integration.md', 'docs/scientific-account-linting.md',
                 'docs/evidence-claim-structure.md']
+    # A DAPPER 0.3.0-a1 account job's kit and the vendored release it authors in (box_remote.account_workspace).
+    relative += ['services/backend/agent-runtime/dapper-release-0.3.0-a1.json',
+                 'services/backend/agent-skills/construct-literature-account-0.3/SKILL.md',
+                 *('services/backend/agent-runtime/account-0.3.0-a1/' + name
+                   for name in ('authoring-schema-excerpt.yaml', 'causality.md', 'example-genetics-experiment.yaml'))]
+    vendored = json.loads((project_root / 'services/backend/agent-runtime/dapper-release-0.3.0-a1.json').read_bytes())
+    relative += [vendored['path'] + '/' + name for name in sorted(vendored['files'])]
     for name in relative:
         files['bundle/' + name] = (project_root / name).read_bytes()
     if request.input_path.stat().st_size > 8_000_000:

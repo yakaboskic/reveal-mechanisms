@@ -64,6 +64,11 @@ def verify_vendor():
         if recorded['version'] != version:
             raise RuntimeError(f'Vendored DAPPER {recorded["version"]} is not the {version} this module uses')
         found[version] = recorded
+    # The release a 0.3.0-a1 account job authors in is this copy too, pinned by its release lock: they must agree.
+    from .dapper_release import verify_release
+    lock = Path(__file__).resolve().parents[2] / 'agent-runtime/dapper-release-0.3.0-a1.json'
+    if verify_release(DEPOSIT_VENDOR, lock)['commit'] != found[DAPPER_VERSION]['commit']:
+        raise RuntimeError(f'The DAPPER {DAPPER_VERSION} release lock and the vendored copy name different commits')
     return found
 
 
@@ -75,11 +80,10 @@ class DepositError(ValueError):
 _MINT = r'''
 import json, re, sys
 from pathlib import Path
-schema = Path(sys.argv[1])
-sys.path[:0] = [str(schema / 'identity'), str(schema)]
+sys.path[:0] = [sys.argv[1]]
 import dapper_identity as identity
-view = identity.load_schema(schema / 'dapper.yaml')
-document = json.loads(Path(sys.argv[2]).read_bytes())
+view = identity.load_schema(sys.argv[2])
+document = json.loads(Path(sys.argv[3]).read_bytes())
 edges = {re.sub(r'(?<!^)(?=[A-Z])', '_', name).lower() + '_edges': name for name, cls in view.all_classes().items()
          if name != 'Edge' and not cls.abstract and not cls.mixin and 'Edge' in view.class_ancestors(name)}
 unknown = sorted(key for key in document if key not in identity.DOC_GROUPS and key not in edges)
@@ -99,14 +103,21 @@ print(json.dumps({'document': document, 'mapping': mapping, 'unresolved': unreso
 '''
 
 
-def _mint_once(document):
+# The release each authoring version is minted with: (identity code directory, schema). A 0.2.0 account is minted
+# with 0.2.1-a1 (the same ids) and converted; a 0.3.0-a1 account is minted with the release it was written in.
+MINT_RELEASES = {MINT_VERSION: (VENDOR / 'schema/identity', VENDOR / 'schema/dapper.yaml'),
+                 DAPPER_VERSION: (DEPOSIT_VENDOR / 'identity', DEPOSIT_VENDOR / 'schema/dapper.yaml')}
+
+
+def _mint_once(document, version=MINT_VERSION):
+    identity, schema = MINT_RELEASES[version]
     with tempfile.TemporaryDirectory(prefix='reveal-deposit-') as directory:
         path = Path(directory) / 'document.json'
         path.write_text(json.dumps(document, ensure_ascii=False))
-        done = subprocess.run([sys.executable, '-I', '-B', '-c', _MINT, str(VENDOR / 'schema'), str(path)],
+        done = subprocess.run([sys.executable, '-I', '-B', '-c', _MINT, str(identity), str(schema), str(path)],
                               capture_output=True, text=True, timeout=120)
     if done.returncode != 0:
-        raise DepositError('DAPPER ' + MINT_VERSION + ' could not mint the account: ' + done.stderr.strip()[-600:])
+        raise DepositError('DAPPER ' + version + ' could not mint the account: ' + done.stderr.strip()[-600:])
     result = json.loads(done.stdout)
     if 'error' in result:
         raise DepositError('The account is ' + result['error'])
@@ -137,13 +148,13 @@ def _collapse(document):
     return changed
 
 
-def mint(document, repository_claims=()):
-    """(document minted with the vendored DAPPER 0.2.1-a1, {old id: new id}). Every id is verified after minting,
-    each object appears once, and every dapper reference must resolve inside the document, except the
-    `repository_claims`: Claims the claims repository holds, which the account names without containing."""
+def mint(document, repository_claims=(), version=MINT_VERSION):
+    """(document minted with the vendored DAPPER `version` (0.2.1-a1 or 0.3.0-a1), {old id: new id}). Every id is
+    verified after minting, each object appears once, and every dapper reference must resolve inside the document,
+    except the `repository_claims`: Claims the claims repository holds, which the account names without containing."""
     mapping = None
     for _ in range(6):  # each pass can only merge; a document of a few levels settles in two or three
-        result = _mint_once(document)
+        result = _mint_once(document, version)
         mapping = result['mapping'] if mapping is None else {old: result['mapping'].get(new, new) for old, new in mapping.items()}
         document = result['document']
         if not _collapse(document):
@@ -179,6 +190,41 @@ except migrate.Refusal as refusal:
     print(json.dumps({'refused': refusal.problems})); raise SystemExit(0)
 print(json.dumps({'document': document, 'ids': ids, 'notes': notes, 'version': migrate.current_version()}))
 '''
+
+
+# A document written in 0.3.0-a1 is not converted; its content is checked as the converter checks what it converts:
+# every id verifies and the scientific checks pass (a repository Claim named in source_claims excepted).
+_CHECK = r'''
+import json, sys
+from pathlib import Path
+vendor = Path(sys.argv[1])
+sys.path[:0] = [str(vendor / 'identity'), str(vendor / 'tools')]
+import dapper_identity as identity
+import scientific_claims
+request = json.loads(Path(sys.argv[2]).read_bytes())
+external = {f"{claim} must resolve to Claim; found no local record" for claim in request['repository_claims']}
+document = request['document']
+view = identity.load_schema(vendor / 'schema/dapper.yaml')
+problems = list(identity.verify(document, view))
+problems += [f"{where}: {problem}" for where, problem in scientific_claims.check_scientific_content(scientific_claims.index_document(document))
+             if not (where.endswith('.source_claims') and problem in external)]
+print(json.dumps({'problems': problems}))
+'''
+
+
+def check(document, repository_claims=()):
+    """Raise DepositError listing every problem DAPPER 0.3.0-a1 finds in a document written and minted in it."""
+    with tempfile.TemporaryDirectory(prefix='reveal-check-') as directory:
+        path = Path(directory) / 'request.json'
+        path.write_text(json.dumps({'document': document, 'repository_claims': sorted(repository_claims)}, ensure_ascii=False))
+        done = subprocess.run([sys.executable, '-I', '-B', '-c', _CHECK, str(DEPOSIT_VENDOR), str(path)],
+                              capture_output=True, text=True, timeout=300)
+    if done.returncode != 0:
+        raise DepositError(f'DAPPER {DAPPER_VERSION} could not check the account: ' + done.stderr.strip()[-600:])
+    problems = json.loads(done.stdout)['problems']
+    if problems:
+        raise DepositError(f'DAPPER {DAPPER_VERSION} refuses the account ({len(problems)} problem'
+                           f'{"s" if len(problems) != 1 else ""}): ' + '; '.join(problems)[:1200])
 
 
 @lru_cache(maxsize=1)
@@ -242,12 +288,19 @@ def _reattribute(document, identities, agent):
             for slot, value in node.items():
                 if slot == 'id':
                     continue
-                node[slot] = list(dict.fromkeys(swap(item) for item in value)) if isinstance(value, list) else swap(value)
+                if isinstance(value, list) and all(isinstance(item, str) for item in value):
+                    node[slot] = list(dict.fromkeys(swap(item) for item in value))
+                elif isinstance(value, list):
+                    # Inline values (a 0.3 graph's link entries, contexts, interventions, predictions) name no agent.
+                    node[slot] = [swap(item) for item in value]
+                else:
+                    node[slot] = swap(value)
         document[key] = kept
     document['organizations'] = [*document.get('organizations', []), agent]
 
 
-def deposit_document(account_document, sources_root, calls, ledger_root, *, attribute_requester=False, repository_claims=()):
+def deposit_document(account_document, sources_root, calls, ledger_root, *, attribute_requester=False, repository_claims=(),
+                     authored='0.2.0'):
     """(the account in its deposit form, a summary) from an accepted account document, the folder its sources were
     saved in (the run's output/) and the run's tool ledger (`calls`, request paths relative to `ledger_root`).
 
@@ -341,13 +394,19 @@ def deposit_document(account_document, sources_root, calls, ledger_root, *, attr
     from .box_claims import repository_references
     cited, misplaced = repository_references(document)
     allowed = set(repository_claims) & set(cited) - set(misplaced)
-    minted, mapping = mint(document, allowed)
-    minted, converted, notes = convert(minted, allowed)
-    mapping = {old: converted.get(new, new) for old, new in mapping.items()}
+    if authored == DAPPER_VERSION:
+        # Written in the release the repository stores: minted with it and checked, not converted.
+        minted, mapping = mint(document, allowed, DAPPER_VERSION)
+        check(minted, allowed)
+        notes = []
+    else:
+        minted, mapping = mint(document, allowed)
+        minted, converted, notes = convert(minted, allowed)
+        mapping = {old: converted.get(new, new) for old, new in mapping.items()}
     minted = layout(minted)
     account = minted['scientific_accounts'][0]
     files = binding['files']
-    summary = {'account_id': account['id'], 'dapper_version': DAPPER_VERSION, 'conversion_notes': notes,
+    summary = {'account_id': account['id'], 'dapper_version': DAPPER_VERSION, 'authored_in': authored, 'conversion_notes': notes,
                'objects': sum(len(rows) for key, rows in minted.items() if not key.endswith('_edges')),
                'edges': sum(len(rows) for key, rows in minted.items() if key.endswith('_edges')),
                'claims': len(minted.get('claims', [])), 'value_locators': len(minted.get('value_locators', [])),

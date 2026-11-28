@@ -213,6 +213,12 @@ def lint_in_helper(document, *, dapper_root, release_lock, evidence_package=None
         return runtime_failure(exc, mode)
 
 
+def frames_gap(account, gap):
+    """The account addresses the selected KnowledgeGap: DAPPER 0.2's `question`, or first in 0.3's `framing`."""
+    framing = account.get('framing') if isinstance(account, dict) else None
+    return isinstance(account, dict) and (account.get('question') == gap or (isinstance(framing, list) and framing[:1] == [gap]))
+
+
 def validate_scientific_account(document, *, dapper_root, release_lock, evidence_package, ledger_path=None, strict=False):
     """Backend gate: rerun the same linter on actual output, in final mode.
 
@@ -293,8 +299,9 @@ def _lint(document_path, dapper_root, lock_path, package_path, mode, strict, led
             if not isinstance(account, dict):
                 continue
             identity = account.get('id', 'scientific_accounts')
-            if account.get('question') != expected_gap:
-                error('selected-gap', identity, 'Account.question must reference the exact selected DisMech KnowledgeGap')
+            if not frames_gap(account, expected_gap):
+                error('selected-gap', identity, ('Account.framing must start with' if 'question' not in account else 'Account.question must reference')
+                      + ' the exact selected KnowledgeGap (question_id in account-request.json)')
             if nodes.get(expected_gap, (None,))[0] != 'KnowledgeGap':
                 error('selected-gap', identity, 'Hydrate the selected KnowledgeGap in this account document')
             if not isinstance(account.get('closing_remarks'), str) or not account['closing_remarks'].strip():

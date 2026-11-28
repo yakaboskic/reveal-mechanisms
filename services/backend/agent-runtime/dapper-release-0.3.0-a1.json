@@ -27,5 +27,9 @@
     "schema/scm.yaml": "b35667ccdf03be2b8f90749ce994205a2d2428fa6f01b1fed14c446476c09217",
     "tools/document_prefixes.py": "7711c52ab352432fee45178a67ec0b3f3e4b259ecb7bf1ef202383524ca65f98",
     "tools/scientific_claims.py": "3e21b849e72b5a0c1954bc5163af37faadbda151f130c243ec282e641252215a"
-  }
+  },
+  "compatible_input_snapshots": [
+    "801fb347c54c036c15345d132d302171fc6cd74c1f75a03a5c59c937f5ed7d11",
+    "bdbbc8d7583754a868a3bc22d7c976e21bccedd5ce24b600c2b43972e5b31a23"
+  ]
 }

@@ -18,8 +18,8 @@ ROOT = Path(__file__).resolve().parents[1]
 DIRECTORIES = (
     'services/backend/src/', 'services/backend/agent-runtime/',
     'services/backend/agent-skills/', 'services/backend/csl/',
-    # The DAPPER releases a deposited account is minted with (0.2.1-a1) and converted to (0.3.0-a1); the image build
-    # verifies both (account_deposit.verify_vendor).
+    # The DAPPER releases a deposited account is minted with (0.2.1-a1) and converted to, or authored in (0.3.0-a1);
+    # the image build verifies both (account_deposit.verify_vendor).
     'services/backend/vendor/',
     'api/', 'schema/', 'docs/', 'data/dapper/2026-09-24-v8/', 'data/dapper/0.2.0/',
     'data/dismech-gaps/2026-09-24/', 'data/gene-identity/hgnc-2026-10-06/',
@@ -39,7 +39,8 @@ FILES = ('.dockerignore', 'services/backend/Dockerfile', 'services/backend/pypro
 PROMPT_GUARD = '.deployment-assets/prompt-guard-2-22m'
 PROMPT_GUARD_LOCK = 'services/backend/agent-runtime/prompt-guard-release.json'
 PROMPT_GUARD_DISABLED = 'CLASSIFIER-DISABLED'
-REQUIRED = (*FILES, 'services/backend/agent-runtime/dapper-release.json', PROMPT_GUARD_LOCK,
+REQUIRED = (*FILES, 'services/backend/agent-runtime/dapper-release.json',
+    'services/backend/agent-runtime/dapper-release-0.3.0-a1.json', PROMPT_GUARD_LOCK,
     'services/backend/vendor/dapper-0.2.1-a1/VENDOR.json', 'services/backend/vendor/dapper-0.3.0-a1/VENDOR.json',
     'data/dapper/0.2.0/snapshot.json', 'data/dapper/2026-09-24-v8/snapshot.json',
     'data/gene-identity/hgnc-2026-10-06/manifest.json',

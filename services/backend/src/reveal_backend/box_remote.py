@@ -334,7 +334,7 @@ def lint_tool(filename, ledger, claims=None):
             raise DraftValidationError('Account is not valid JSON/YAML; repair its document syntax') from None
         timing.require_remaining(0.1)
         structure = preflight_document(document, dapper_root=runtime['dapper_root'],
-            release_lock=BASE / 'bundle/services/backend/agent-runtime/dapper-release.json',
+            release_lock=runtime.get('dapper_lock') or BASE / 'bundle/services/backend/agent-runtime/dapper-release.json',
             timeout=min(12, deadline - time.monotonic()))
         if not structure['valid']:
             timing.phase('diagnostic_report')
@@ -375,7 +375,7 @@ def lint_tool(filename, ledger, claims=None):
         if remaining <= 0:
             raise DraftValidationError('Draft lint deadline reached during evidence materialization; retry this call to resume verified progress')
         report = lint_scientific_account(frozen, dapper_root=runtime['dapper_root'],
-                                         release_lock=BASE / 'bundle/services/backend/agent-runtime/dapper-release.json',
+                                         release_lock=runtime.get('dapper_lock') or BASE / 'bundle/services/backend/agent-runtime/dapper-release.json',
                                          evidence_package=evidence_path, ledger_path=ledger_path, mode='draft', timeout=remaining)
         checks = {finding.get('check') for finding in report.get('findings', []) if finding.get('severity') == 'error'}
         if account_job:
@@ -392,6 +392,10 @@ def lint_tool(filename, ledger, claims=None):
 ACCOUNT_SKILL = 'services/backend/agent-skills/construct-literature-account/SKILL.md'
 ACCOUNT_SKILL_PATH = 'account/SKILL.md'
 ACCOUNT_REQUEST_FILENAME = 'account-request.json'
+# A DAPPER 0.3.0-a1 account job's kit: its skill, and the schema excerpt and references it reads under account/.
+ACCOUNT_SKILL_03 = 'services/backend/agent-skills/construct-literature-account-0.3/SKILL.md'
+ACCOUNT_KIT_03 = 'services/backend/agent-runtime/account-0.3.0-a1'
+ACCOUNT_KIT_03_FILES = ('authoring-schema-excerpt.yaml', 'causality.md', 'example-genetics-experiment.yaml')
 
 
 def account_workspace(work, project, lock, agent_input, runtime):
@@ -401,28 +405,40 @@ def account_workspace(work, project, lock, agent_input, runtime):
     account excerpt: the research classes plus Activity and the provenance edges its record of sources uses).
     The package comes from the frozen input, so the run lints against exactly what was frozen when the job was queued."""
     from .authoring_contract import ACCOUNT_EXCERPT, pinned_schema
+    from .box_agent import ACCOUNT_DAPPER_LOCKS, LEGACY_ACCOUNT_DAPPER, account_dapper_version
     from .dapper_release import clone_release
     root = BASE / 'workspace'
     root.mkdir()
-    release = clone_release(root / 'dapper', lock)
     account = agent_input['account']
+    # The release the account is authored in: the pinned 0.2.0 tag, cloned, or a vendored release (0.3.0-a1), copied
+    # from the bundle. The draft and lint tools check against it (runtime dapper_root and dapper_lock).
+    version = account_dapper_version(account)
+    lock = project / 'services/backend/agent-runtime' / ACCOUNT_DAPPER_LOCKS[version]
+    release = clone_release(root / 'dapper', lock)
     package = root / 'evidence-package.json'
     package.write_bytes(canonical(account['package']))
     folder = work / 'account'
     folder.mkdir()
-    shutil.copyfile(project / ACCOUNT_SKILL, work / ACCOUNT_SKILL_PATH)
-    (folder / 'authoring-schema-excerpt.yaml').write_bytes(pinned_schema(project, ACCOUNT_EXCERPT))
+    kit = []
+    if version == LEGACY_ACCOUNT_DAPPER:
+        shutil.copyfile(project / ACCOUNT_SKILL, work / ACCOUNT_SKILL_PATH)
+        (folder / 'authoring-schema-excerpt.yaml').write_bytes(pinned_schema(project, ACCOUNT_EXCERPT))
+    else:
+        shutil.copyfile(project / ACCOUNT_SKILL_03, work / ACCOUNT_SKILL_PATH)
+        for name in ACCOUNT_KIT_03_FILES:
+            shutil.copyfile(project / ACCOUNT_KIT_03 / name, folder / name)
+        kit = [folder / name for name in ACCOUNT_KIT_03_FILES if name != 'authoring-schema-excerpt.yaml']
     request_view = {'question': account['question'], 'question_id': account['package']['selection']['knowledge_gap_id'],
-                    'claims': account['claims'], 'limits': runtime['agent']['limits'],
-                    'deliverable': 'One DAPPER ScientificAccount saved as output/account-1.json. Follow ' + ACCOUNT_SKILL_PATH + '.'}
+                    'claims': account['claims'], 'limits': runtime['agent']['limits'], 'dapper_version': version,
+                    'deliverable': 'One DAPPER ' + version + ' ScientificAccount saved as output/account-1.json. Follow ' + ACCOUNT_SKILL_PATH + '.'}
     (work / ACCOUNT_REQUEST_FILENAME).write_text(json.dumps(request_view, ensure_ascii=False, indent=2) + '\n')
-    runtime.update({'dapper': release, 'dapper_root': str(root / 'dapper'), 'evidence_package': str(package),
-                    'deliverable': 'scientific_account',
+    runtime.update({'dapper': release, 'dapper_root': str(root / 'dapper'), 'dapper_lock': str(lock), 'account_dapper': version,
+                    'evidence_package': str(package), 'deliverable': 'scientific_account',
                     # The installed versions of the programs the account's Activities run (curl, pdftotext, xmllint),
                     # so each recorded fetch and conversion can be explained and rerun with the same tools.
                     'source_tools': source_tool_versions()})
     runtime['derived_input_views'] = {str(path.relative_to(work)): hashlib.sha256(path.read_bytes()).hexdigest()
-                                      for path in (work / ACCOUNT_SKILL_PATH, folder / 'authoring-schema-excerpt.yaml', work / ACCOUNT_REQUEST_FILENAME)}
+                                      for path in (work / ACCOUNT_SKILL_PATH, folder / 'authoring-schema-excerpt.yaml', *kit, work / ACCOUNT_REQUEST_FILENAME)}
 
 
 TRIPLE_CHECK = 'proposition-triple'
@@ -518,7 +534,7 @@ def source_feedback(report, document, problems):
             **({'counts': counts} if isinstance(counts, dict) else {})}
 
 
-def agent_tools(selected_graphs, ledger, settings, lint=None, write_draft=None, claims_client=None):
+def agent_tools(selected_graphs, ledger, settings, lint=None, write_draft=None, claims_client=None, account_dapper='0.2.0'):
     """The scoped REVEAL tools of a general agent job, bounded by the job's own frozen limits. A spent allowance
     is a tool error the agent can finish after, never a failed job. A scientific_account job also gets the draft and
     lint tools a research run authors with. No agent job gets paper tools: the agent fetches papers with its own
@@ -530,7 +546,7 @@ def agent_tools(selected_graphs, ledger, settings, lint=None, write_draft=None, 
         claims = (claims_client or ClaimsClient)(settings['claims_url'])
     return ScopedTools(selected_graphs, ledger, max_calls=limits['tool_calls'], soft_budget=True, claims=claims,
                        draft_files=('account-1.json',), capture_descriptor=False,
-                       lint=lint, write_draft=write_draft)
+                       lint=lint, write_draft=write_draft, account_dapper=account_dapper)
 
 
 def structured_output_arguments(agent_input):
@@ -775,7 +791,7 @@ def write_draft_tool(filename, document):
         from .authoring_structure import preflight_document, diagnostic_response
         timing.require_remaining(0.1)
         structure = preflight_document(document, dapper_root=runtime['dapper_root'],
-            release_lock=BASE / 'bundle/services/backend/agent-runtime/dapper-release.json',
+            release_lock=runtime.get('dapper_lock') or BASE / 'bundle/services/backend/agent-runtime/dapper-release.json',
             timeout=min(12, deadline - time.monotonic()))
         if not structure['valid']:
             timing.phase('diagnostic_report')
@@ -914,7 +930,8 @@ def main():
             accounting = runtime.get('deliverable') == 'scientific_account'
             tools = agent_tools(request['selected_graphs'], ledger, runtime['agent'],
                                 lint=(lambda filename: lint_tool(filename, ledger)) if accounting else None,   # resolves repository claims itself
-                                write_draft=write_draft_tool if accounting else None)
+                                write_draft=write_draft_tool if accounting else None,
+                                account_dapper=runtime.get('account_dapper', '0.2.0'))
         else:
             tools = ScopedTools(request['selected_graphs'], ledger, lint=(lambda filename: lint_tool(filename, ledger)) if request['kind'] == 'research' else None,
                                 write_draft=write_draft_tool if request['kind'] == 'research' else None,

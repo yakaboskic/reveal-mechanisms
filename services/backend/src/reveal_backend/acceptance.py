@@ -106,8 +106,8 @@ def public_runtime():
     from .evidence_package import DapperRuntime
     return DapperRuntime(CURRENT_DAPPER_SNAPSHOT)
 
-def mint(document,path):
-    root=release_root(); release=verify_release(root,LOCK)
+def mint(document,path,root=None,lock=None):
+    root=Path(root) if root else release_root(); lock=lock or LOCK; release=verify_release(root,lock)
     path.write_bytes(canonical_json(document))
     if dapper_helper.enabled():
         ok,detail=dapper_helper.request(root,release,'mint',{'path':os.path.abspath(path)},120)
@@ -172,9 +172,9 @@ print(json.dumps(fields))
     return decode(result.stdout.encode())
 
 
-def hydrate_inputs(document,trusted,edges=(),prefixes=None):
+def hydrate_inputs(document,trusted,edges=(),prefixes=None,root=None,lock=None):
     """Hydrate exact schema-declared references, never IDs mentioned in prose, and the trusted prefixes the document uses."""
-    root=release_root(); release=verify_release(root,LOCK)
+    root=Path(root) if root else release_root(); lock=lock or LOCK; release=verify_release(root,lock)
     fields=_reference_fields(str(root.resolve()),release['lock_sha256'],release.get('commit'))
     for _ in range(len(trusted)+1):
         present={node['id'] for rows in document.values() if isinstance(rows,list)
@@ -197,14 +197,16 @@ def hydrate_inputs(document,trusted,edges=(),prefixes=None):
     return declare_trusted_prefixes(document,prefixes) if prefixes else document
 
 
-def assemble_account(raw_path,package_path,output_path,attribution,job,attempt,execution,ledger_path=None,*,source_record=False):
+def assemble_account(raw_path,package_path,output_path,attribution,job,attempt,execution,ledger_path=None,*,source_record=False,
+                     dapper_root=None,release_lock=None):
     """(the minted, attributed account, its final lint report). source_record=True is an account job's: the authored
     Activities that wrote its saved source files stay, with the Files and provenance edges the document already keeps;
     every other authored Activity is replaced by REVEAL's record of the run, as for a research account."""
     raw=Path(raw_path).read_bytes(); require(len(raw)<=4_000_000,'Account output exceeds byte limit')
     doc=decode(raw,'yaml' if Path(raw_path).suffix in ('.yaml','.yml') else 'json'); package=decode(Path(package_path).read_bytes())
     require(len(doc.get('scientific_accounts',[]))==1,'Each output must contain exactly one ScientificAccount')
-    require(doc['scientific_accounts'][0].get('question')==package['selection']['knowledge_gap_id'],'Agent changed the selected KnowledgeGap')
+    from .scientific_account_lint import frames_gap
+    require(frames_gap(doc['scientific_accounts'][0],package['selection']['knowledge_gap_id']),'Agent changed the selected KnowledgeGap')
     trusted={n['id']:(group,n) for group,rows in package['dapper_context'].items() if isinstance(rows,list) for n in rows if isinstance(n,dict) and 'id' in n}
     for group,rows in doc.items():
         if isinstance(rows,list):
@@ -218,7 +220,8 @@ def assemble_account(raw_path,package_path,output_path,attribution,job,attempt,e
     from .scientific_account_lint import AccountValidationError
     doc,unbound=bind_sources(doc,package,package_path,ledger_path)
     if unbound: raise AccountValidationError({'report_version':'reveal.account-lint/1','mode':'final','valid':False,'findings':unbound})
-    doc=hydrate_inputs(doc,trusted,retained_edges,trusted_prefixes(package))
+    root=Path(dapper_root) if dapper_root else release_root(); lock=release_lock or LOCK
+    doc=hydrate_inputs(doc,trusted,retained_edges,trusted_prefixes(package),root,lock)
     # Operational attribution comes from the frozen submitting principal and
     # actual worker, never an agent-authored Person or runtime declaration.
     actor_id='urn:reveal:actor:'+digest(['scientific-actor',attribution['user_id']])
@@ -243,7 +246,7 @@ def assemble_account(raw_path,package_path,output_path,attribution,job,attempt,e
             if node['id'] not in trusted: node['was_generated_by']=activity_id; node['was_attributed_to']=[actor_id]
     sources=sorted({ref for item in doc.get('evidence_items',[]) for ref in item.get('was_derived_from',[]) if ref in trusted})
     doc.setdefault('used_edges',[]).extend({'subject':activity_id,'predicate':'prov:used','object':ref} for ref in sources)
-    document=mint(doc,output_path)
+    document=mint(doc,output_path,root,lock)
     # An authored reference may converge on an already retained scientific
     # identity (for example the same Proposition or submitting Person). Keep
     # one exact payload; never merge different observations under one identity.
@@ -260,7 +263,7 @@ def assemble_account(raw_path,package_path,output_path,attribution,job,attempt,e
             if node not in unique: unique.append(node)
         document[group] = unique
     Path(output_path).write_bytes(canonical_json(document))
-    report=validate_scientific_account(output_path,dapper_root=release_root(),release_lock=LOCK,
+    report=validate_scientific_account(output_path,dapper_root=root,release_lock=lock,
         evidence_package=package_path,ledger_path=ledger_path)
     return document,report
 

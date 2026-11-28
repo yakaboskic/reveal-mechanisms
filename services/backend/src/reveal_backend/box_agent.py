@@ -319,6 +319,18 @@ def schema_of(value):
     return value.get('output_schema')
 
 
+# The DAPPER release a scientific_account job authors its account in, frozen with the job (account.dapper_version).
+# A job frozen without one authored in 0.2.0 and is converted to 0.3 at deposit; a 0.3.0-a1 job authors, lints and is
+# minted in the vendored 0.3.0-a1 release and deposited as written. Each names its release lock in agent-runtime/.
+ACCOUNT_DAPPER_LOCKS = {'0.2.0': 'dapper-release.json', '0.3.0-a1': 'dapper-release-0.3.0-a1.json'}
+LEGACY_ACCOUNT_DAPPER = '0.2.0'
+
+
+def account_dapper_version(account):
+    """The DAPPER release an account job's frozen account block was authored in."""
+    return (account or {}).get('dapper_version', LEGACY_ACCOUNT_DAPPER)
+
+
 def validate_account(value):
     """The account block of a frozen input: absent for an answer job; for an account job, the question, the
     caller's claims as fixed Propositions, and the minimal evidence package the account tools lint against. Checked
@@ -328,8 +340,9 @@ def validate_account(value):
     if deliverable == 'answer':
         require(account is None, 'Only a scientific_account job carries an account')
         return
-    require(isinstance(account, dict) and set(account) - {'attribute_requester'} == {'question', 'claims', 'package'}
-            and type(account.get('attribute_requester', False)) is bool, 'Invalid account block')
+    require(isinstance(account, dict) and set(account) - {'attribute_requester', 'dapper_version'} == {'question', 'claims', 'package'}
+            and type(account.get('attribute_requester', False)) is bool
+            and account.get('dapper_version', LEGACY_ACCOUNT_DAPPER) in ACCOUNT_DAPPER_LOCKS, 'Invalid account block')
     question, claims, package = account['question'], account['claims'], account['package']
     text(question, 'question', MAX_QUESTION_CHARS, required=True)
     require(isinstance(claims, list) and len(claims) <= MAX_ACCOUNT_CLAIMS and all(
