@@ -222,7 +222,9 @@ def search(tx, owner, kind, query='', filters=None, limit=20, offset=0, *, _publ
             identity = node.get('id')
             if source['allowed_ids'] is not None and identity not in source['allowed_ids']:
                 continue
-            if any(node.get('id' if key == 'object_id' else key) != value for key, value in filters.items()):
+            # The `question` filter is the KnowledgeGap an account addresses: 0.3's first framing entry.
+            if any((account_question(node) if key == 'question' else node.get('id' if key == 'object_id' else key)) != value
+                   for key, value in filters.items()):
                 continue
             text = ' '.join(str(node.get(field, '')) for field in ('name', 'statement', 'text', 'closing_remarks', 'context')).casefold()
             if not all(term in text for term in terms):

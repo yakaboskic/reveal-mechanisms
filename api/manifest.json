@@ -1,10 +1,10 @@
 {
-  "openapi_sha256": "d49cc9d21eb8b15a7ea41cf768dcac385606bfe09c6073822c76cf85f1b3ac5a",
-  "schema_sha256": "305fbd8f3a3ad01a7584892c1be2937b5a25a5741a8fef17851039ff8cf44e25",
-  "dapper_snapshot_sha256": "bdbbc8d7583754a868a3bc22d7c976e21bccedd5ce24b600c2b43972e5b31a23",
+  "openapi_sha256": "cef741682d586c7ae132a21d1264ea263c4d9c7c099a9a3cff50daa17b491e05",
+  "schema_sha256": "cbe66896ba5c4cd630972b996d16009a3632d7efac818c6d98ec80c0b11fea39",
+  "dapper_snapshot_sha256": "253de6ce480bf7ce7714daae416b0ae368d2186ea7453b912b03bc4ef727640b",
   "paths": 84,
   "operations": 98,
-  "component_schemas": 478,
+  "component_schemas": 568,
   "request_exchanges": 123,
   "version": "0.2.0-draft",
   "examples_are_contract_fixtures": true

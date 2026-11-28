@@ -38,7 +38,7 @@ test("public reading rejects private and cross-gap results before exposing a pag
   assert.equal(mergeGapAccounts(id, "workspace", [], [privateRow]).length, 1);
   for (const target of ["account", "knowledge_gap"] as const) {
     const wrong = account();
-    if (target === "account") wrong.account.question = "dapper:KnowledgeGap." + "x".repeat(32);
+    if (target === "account") wrong.account.framing = ["dapper:KnowledgeGap." + "x".repeat(32)];
     else wrong.knowledge_gap.id = "dapper:KnowledgeGap." + "x".repeat(32);
     assert.throws(() => mergeGapAccounts(id, "public", [account()], [wrong]), /matched to this knowledge gap/);
   }

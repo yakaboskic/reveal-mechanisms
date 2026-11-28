@@ -20,6 +20,7 @@ import { publicSourceHref } from "@/lib/provenance-view";
 import { traitPageHref } from "@/lib/factor-links";
 import { OrganizationBadge } from "./OrganizationBadge";
 import "./scientific.css";
+import { accountGap } from "@/lib/account-gap";
 
 type Document = Schema<"DapperDocument">;
 type Claim = Schema<"DapperClaim">;
@@ -115,13 +116,14 @@ export function AccountView({ id, embedded = false }: { id: string; embedded?: b
   useEffect(() => { if (result && view.tab === "Conclusions" && view.expanded && !returnFocus.current) { returnFocus.current = true; requestAnimationFrame(() => document.getElementById(`claim-toggle-${view.expanded}`)?.focus({ preventScroll: true })); } }, [result, view.tab, view.expanded]);
   if (!result) return <AccountLoading key={id} embedded={embedded} error={error} onRetry={reload} />;
   if (!account) return <AccountLoading key={id} embedded={embedded} error="The saved document did not contain the requested account." onRetry={reload} />;
-  const gap = result.document.knowledge_gaps?.find(item => item.id === account.question) || result.document.questions?.find(item => item.id === account.question);
+  const gapId = accountGap(account);
+  const gap = result.document.knowledge_gaps?.find(item => item.id === gapId) || result.document.questions?.find(item => item.id === gapId);
   const mechanisms = result.document.mechanisms || [];
-  const model = result.document.mechanistic_models?.find(item => item.id === account.mechanistic_model);
+  const model = [...(result.document.causal_graphs || []), ...(result.document.mechanistic_models || [])].find(item => item.id === account.explanatory_model);
   const claimsBody = `claims-${id}`, filtersId = `filters-${id}`;
   return <section className={`scientific account-study ${embedded ? "embedded" : ""}`} aria-label="Scientific account">
-    {!embedded && <><AccountNavigation /><header className="account-gap"><p className="gap-source">{gap ? `${gap.id.startsWith("dapper:KnowledgeGap.") ? "Knowledge gap" : "Question"}${gap.scope ? ` · ${gap.scope}` : ""}` : "Scientific account"}</p><div className="account-gap-heading"><h1>{gap?.text || account.name || "Scientific account"}</h1><AccountPublication key={id} id={id} publication={result.publication} onRefresh={retry} /></div>{!!mechanisms.length && <div className="account-mechanisms" aria-label="Mechanism records">{mechanisms.map(mechanism => <MechanismLink key={mechanism.id} className="account-mechanism" id={mechanism.id} from={accountHref(id)} title={mechanism.id}>{mechanism.name || "Mechanism record"}</MechanismLink>)}</div>}{model && <Link className="account-mechanism" href={objectHref(model.id)}>{model.name || "Mechanistic model"}</Link>}</header></>}
-    {result.archive && <ReferenceArchiveBanner archive={result.archive} subject="scientific account" gapId={result.archive.gap?.id || account.question} settings={requestSettings(result.archive)} />}
+    {!embedded && <><AccountNavigation /><header className="account-gap"><p className="gap-source">{gap ? `${gap.id.startsWith("dapper:KnowledgeGap.") ? "Knowledge gap" : "Question"}${gap.scope ? ` · ${gap.scope}` : ""}` : "Scientific account"}</p><div className="account-gap-heading"><h1>{gap?.text || account.name || "Scientific account"}</h1><AccountPublication key={id} id={id} publication={result.publication} onRefresh={retry} /></div>{!!mechanisms.length && <div className="account-mechanisms" aria-label="Mechanism records">{mechanisms.map(mechanism => <MechanismLink key={mechanism.id} className="account-mechanism" id={mechanism.id} from={accountHref(id)} title={mechanism.id}>{mechanism.name || "Mechanism record"}</MechanismLink>)}</div>}{model && <Link className="account-mechanism" href={objectHref(model.id)}>{model.name || "Causal graph"}</Link>}</header></>}
+    {result.archive && <ReferenceArchiveBanner archive={result.archive} subject="scientific account" gapId={result.archive.gap?.id || gapId} settings={requestSettings(result.archive)} />}
     <AccountRefreshError error={error} onRetry={retry} />
     {embedded && <div className="account-embedded-tools"><AccountPublication key={id} id={id} publication={result.publication} onRefresh={retry} /></div>}
     <Tabs labels={["Overview", "Conclusions", "Research Statement", "Data lineage"]} pending={["queued", "running", "cancel_requested"].includes(result.research_statement.status) ? "Research Statement" : undefined} value={view.tab} onChange={tab => update({ tab })} />

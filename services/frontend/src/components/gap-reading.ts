@@ -1,4 +1,5 @@
 import type { Schema } from "../lib/client";
+import { accountGap } from "@/lib/account-gap";
 
 /** Next decodes route parameters; tolerate one explicit encoded path value too. */
 export function gapPageId(value: string): string | null {
@@ -15,7 +16,7 @@ export function mergeGapAccounts(gapId: string, scope: "public" | "workspace",
   previous: Schema<"AccountSummary">[], incoming: Schema<"AccountSummary">[]) {
   const items = new Map<string, Schema<"AccountSummary">>();
   for (const item of [...previous, ...incoming]) {
-    if (item.knowledge_gap.id !== gapId || item.account.question !== gapId) {
+    if (item.knowledge_gap.id !== gapId || accountGap(item.account) !== gapId) {
       throw new Error("The returned accounts could not be matched to this knowledge gap. Please retry.");
     }
     if (scope === "public" && item.publication.visibility !== "public") {

@@ -21,7 +21,8 @@ sys.path.insert(0, str(ROOT / 'services/backend/src'))
 from reveal_backend.runtime_config import CURRENT_DAPPER_SNAPSHOT
 PIN_DIR = CURRENT_DAPPER_SNAPSHOT
 DAPPER = PIN_DIR / 'snapshot/schema'
-sys.path[:0] = [str(DAPPER / 'identity'), str(DAPPER / 'lint'), str(DAPPER)]
+from reveal_backend.dapper_release import runtime_paths
+sys.path[:0] = [str(entry) for entry in runtime_paths(PIN_DIR / 'snapshot')['path']]   # 0.3: identity/, lint/, tools/
 from dapper_identity import DOC_GROUPS, assign_ids, compute_id, load_schema, verify
 from lint_provenance import Vocabulary
 from scientific_claims import assemble_cited_text
@@ -111,11 +112,11 @@ def import_dapper():
         if name in DOC_GROUPS.values():
             schema['properties']['id'] = did(name)
         add('Dapper' + name, schema)
-    vocab = Vocabulary.build(SV, yaml.safe_load((DAPPER / 'lint/profiles.yaml').read_text()))
+    vocab = Vocabulary.build(SV, yaml.safe_load((PIN_DIR / 'snapshot/lint/profiles.yaml').read_text()))
     groups = {**DOC_GROUPS, **vocab.edge_groups}
     add('DapperDocument', obj({group: array(ref('Dapper' + cls)) for group, cls in groups.items()}, [],
         minProperties=1, description='DAPPER grouped-node/edge document. Wire records use compact DAPPER IDs and absolute external entity URIs. References, digest validity, and closure are checked by the backend. Per-account validation requires exactly one account.'))
-    citation = json.loads((DAPPER / 'citations/citation-record.schema.json').read_text())
+    citation = json.loads((PIN_DIR / 'snapshot/citations/citation-record.schema.json').read_text())
     defs = citation.pop('$defs')
     citation.pop('$schema', None)
     names = {k: 'Citation' + ''.join(p.title() for p in k.split('_')) for k in defs}
@@ -198,7 +199,7 @@ def make_fixtures():
         'context': question['scope'], 'was_generated_by': assembly['id'], 'was_attributed_to': [person['id']]}
     c2 = {'id': 'urn:example:finding', 'proposition': p2['id'], 'statement': p2['statement'], 'direction': 'SUPPORTS',
         'was_generated_by': assembly['id'], 'was_attributed_to': [person['id']], 'has_evidence': [evidence['id']]}
-    account = {'id': 'urn:example:account', 'question': question['id'], 'context': question['scope'], 'component_claims': [c2['id']],
+    account = {'id': 'urn:example:account', 'framing': [question['id']], 'context': question['scope'], 'component_claims': [c2['id']],
         'closing_remarks': 'A stored graph connection alone does not establish a disease mechanism.',
         'was_generated_by': assembly['id'], 'was_attributed_to': [person['id']]}
     doc = {'files': [file, inquiry_file], 'gene_sets': [geneset], 'persons': [person], 'activities': [encoding, source_activity, assembly, inquiry_activity],

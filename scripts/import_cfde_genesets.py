@@ -105,8 +105,8 @@ def freeze_dapper(source, output):
     sys.path.insert(0, str(ROOT / 'services/backend/src'))
     from reveal_backend.dapper_release import verify_release
     release = verify_release(source, ROOT / 'services/backend/agent-runtime/dapper-release.json')
-    paths = sorted((source / 'schema').glob('*.yaml')) + [
-        source / 'schema/identity/dapper_identity.py', source / 'schema/identity/test_vectors.json']
+    identity = source / ('schema/identity' if (source / 'schema/identity').is_dir() else 'identity')   # 0.2.0 or 0.3 layout
+    paths = sorted((source / 'schema').glob('*.yaml')) + [identity / 'dapper_identity.py', identity / 'test_vectors.json']
     if (source / 'LICENSE').exists():
         paths.append(source / 'LICENSE')
     files = {}
@@ -129,6 +129,7 @@ def freeze_dapper(source, output):
 def identity_module(snapshot):
     sys.dont_write_bytecode = True
     path = snapshot / 'schema/identity/dapper_identity.py'
+    if not path.is_file(): path = snapshot / 'identity/dapper_identity.py'   # DAPPER 0.3 layout
     spec = importlib.util.spec_from_file_location('reveal_pinned_dapper_identity', path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)

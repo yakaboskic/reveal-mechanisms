@@ -33,7 +33,7 @@ test("public discovery refuses private records, job metadata and inconsistent ga
     (row: Schema<"AccountSummary">) => { row.publication.has_unpublished_changes = true; },
     (row: Schema<"AccountSummary">) => { row.job_id = "private-job"; },
     (row: Schema<"AccountSummary">) => { row.research_statement.job_id = "private-paragraph-job"; },
-    (row: Schema<"AccountSummary">) => { row.account.question = "another-gap"; },
+    (row: Schema<"AccountSummary">) => { row.account.framing = ["another-gap"]; },
   ]) {
     const invalid = account(); change(invalid);
     assert.throws(() => mergePublicAccounts([account()], [invalid]), /could not be verified/);

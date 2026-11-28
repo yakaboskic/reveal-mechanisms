@@ -41,11 +41,30 @@ def summarize_outcome(record):
     return item
 
 
+def as_dapper_03(b, doc, paragraph):
+    """The approved design fixture was minted in DAPPER 0.2 (`question`). Frame its account by the gap instead, as DAPPER
+    0.3.0-a1 does, re-mint it, and carry the changed ids into the paragraph that cites it."""
+    doc, paragraph = deepcopy(doc), deepcopy(paragraph)
+    for document in (doc, paragraph):
+        for account in document.get('scientific_accounts', []):
+            if 'question' in account:
+                account['framing'] = [account.pop('question')]
+    mapping = b.assign_ids(doc, b.SV)
+    def rewrite(value):
+        if isinstance(value, dict): return {key: rewrite(child) for key, child in value.items()}
+        if isinstance(value, list): return [rewrite(child) for child in value]
+        return mapping.get(value, value) if isinstance(value, str) else value
+    paragraph = rewrite(paragraph)
+    b.assign_ids(paragraph, b.SV)
+    return doc, paragraph
+
+
 def fixtures(b, f):
     """Use the same multi-claim CAD fixture as the approved HTML design."""
     p = b.ROOT / 'design/data/cad-account'
     doc = json.loads((p / 'scientific-account.json').read_text())
     paragraph = json.loads((p / 'paragraph.json').read_text())
+    doc, paragraph = as_dapper_03(b, doc, paragraph)
     presentation = json.loads((p / 'presentation.json').read_text())
     source = presentation['gap_source']
     with gzip.open(b.ROOT / 'data/dismech-gaps/2026-09-24/gap-attachments.jsonl.gz', 'rt') as stream:
