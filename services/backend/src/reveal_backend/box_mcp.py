@@ -406,7 +406,7 @@ class ScopedTools:
             text = {'type': 'string'}
             refs = {'type': 'array', 'items': text}
             fields = {
-                'scientific_accounts': {'id': text, 'question': text, 'hypothesis': text, 'context': text,
+                'scientific_accounts': {'id': text, 'framing': refs, 'context': text,
                     'component_claims': refs, 'closing_remarks': text},
                 'propositions': {'id': text, 'statement': text, 'scope': text, 'proposition_kind': text,
                     'subject_entity': text, 'relation': {'type': 'string', 'description': 'An absolute predicate URI or declared CURIE; omit the entire triple for a narrative Proposition.'}, 'object_entity': text},

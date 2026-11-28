@@ -111,14 +111,14 @@ class ScientificAccountLintTests(unittest.TestCase):
         cls.package_path = fixtures.EvidencePackageTests.root / 'capture/package/evidence-package.json'
         # A local test release uses the vendored schema; no network or sibling checkout is required.
         cls.origin = cls.root / 'origin'
-        shutil.copytree(CURRENT_DAPPER_SNAPSHOT / 'snapshot/schema', cls.origin / 'schema')
+        shutil.copytree(CURRENT_DAPPER_SNAPSHOT / 'snapshot', cls.origin)
         for cache in cls.origin.rglob('__pycache__'): shutil.rmtree(cache)
         def git(*args):
             return subprocess.check_output(['git', '-C', str(cls.origin), *args], text=True, stderr=subprocess.DEVNULL).strip()
-        git('init'); git('add', 'schema')
+        git('init'); git('add', '.')
         git('-c', 'user.name=REVEAL test', '-c', 'user.email=test@example.invalid', 'commit', '-m', 'Local linter test fixture')
         git('-c', 'user.name=REVEAL test', '-c', 'user.email=test@example.invalid', 'tag', '-a', 'test-a1', '-m', 'Local test release')
-        files = {str(p.relative_to(cls.origin)): sha256(p.read_bytes()) for p in (cls.origin / 'schema').rglob('*')
+        files = {str(p.relative_to(cls.origin)): sha256(p.read_bytes()) for p in cls.origin.rglob('*') if '.git' not in p.parts
                  if p.is_file() and p.suffix in ('.py', '.yaml', '.yml', '.json')}
         lock = {'lock_version': 'reveal.dapper-release/1', 'repository': str(cls.origin), 'tag': 'test-a1',
                 'tag_object': git('rev-parse', 'refs/tags/test-a1'), 'commit': git('rev-parse', 'HEAD'), 'files': files,
@@ -142,7 +142,7 @@ class ScientificAccountLintTests(unittest.TestCase):
             'claims': [{'id': 'urn:test:claim', 'proposition': 'urn:test:proposition', 'statement': 'Test assessment using the captured loading.',
                         'direction': 'SUPPORTS', 'status': 'proposed', 'has_evidence': ['urn:test:evidence'],
                         'was_generated_by': 'urn:test:activity', 'was_attributed_to': ['urn:test:person']}],
-            'scientific_accounts': [{'id': 'urn:test:account', 'name': 'Offline account validation fixture', 'question': gap['id'],
+            'scientific_accounts': [{'id': 'urn:test:account', 'name': 'Offline account validation fixture', 'framing': [gap['id']],
                                      'context': 'Offline test of account structure with one source-backed interpretation.',
                                      'component_claims': ['urn:test:claim'], 'closing_remarks': 'This test account models a partial interpretation, not a resolved causal gap.',
                                      'was_generated_by': 'urn:test:activity', 'was_attributed_to': ['urn:test:person']}],
@@ -155,11 +155,11 @@ class ScientificAccountLintTests(unittest.TestCase):
     def mint(cls, path):
         program = """import json,sys
 from pathlib import Path
-schema=Path(sys.argv[1])/'schema'
-sys.path[:0]=[str(schema/'identity'),str(schema)]
+root=Path(sys.argv[1])
+sys.path[:0]=[str(root/'identity')]
 from dapper_identity import assign_ids,load_schema
 p=Path(sys.argv[2]); doc=json.loads(p.read_bytes())
-assign_ids(doc,load_schema(schema/'dapper.yaml'))
+assign_ids(doc,load_schema(root/'schema/dapper.yaml'))
 p.write_text(json.dumps(doc))
 """
         subprocess.run([sys.executable, '-I', '-B', '-c', program, str(cls.release), str(path)], check=True, capture_output=True)
@@ -204,7 +204,7 @@ p.write_text(json.dumps(doc))
                     document = deepcopy(self.draft)
                     document['prefixes'] = package['prefixes']
                     document['knowledge_gaps'] = [deepcopy(trusted[package['selection']['knowledge_gap_id']][1])]
-                    document['scientific_accounts'][0]['question'] = package['selection']['knowledge_gap_id']
+                    document['scientific_accounts'][0]['framing'] = [package['selection']['knowledge_gap_id']]
                     document['mechanisms'] = [deepcopy(mechanism)]
                     document['propositions'][0]['object_entity'] = mechanism_id
                     document['files'] = [deepcopy(trusted[source['dapper_file_id']][1])]
@@ -320,8 +320,6 @@ p.write_text(json.dumps(doc))
                 if expected:
                     self.assertIn(expected, {item['check'] for item in draft['findings']})
 
-    # A job frozen before 0.3 authoring: authored in 0.2, minted with 0.2.1-a1 and converted at deposit.
-    @patch.dict(os.environ, {'REVEAL_ACCOUNT_DAPPER_VERSION': '0.2.0'})
     def test_account_job_saves_its_sources_lints_assembles_and_deposits_located_quotes(self):
         """A scientific_account agent job end to end, offline: the agent fetched one paper as XML and one as a PDF it
         converted with pdftotext, recorded each step as an Activity and each saved file as a File, and quotes the files.
@@ -573,8 +571,6 @@ p.write_text(json.dumps(doc))
                 agent_account.accept(base / 'changed', {'id': 'account-job'}, 1, account, requester, captured, output)
             self.assertEqual([item['where'] for item in changed.exception.report['findings']], ['urn:draft:evidence-2'])
 
-    # A job frozen before 0.3 authoring: authored in 0.2, minted with 0.2.1-a1 and converted at deposit.
-    @patch.dict(os.environ, {'REVEAL_ACCOUNT_DAPPER_VERSION': '0.2.0'})
     def test_account_job_builds_on_a_repository_claim_by_id_without_containing_it(self):
         """A Claim the claims repository holds is evidence by reference: an EvidenceItem names it in source_claims,
         REVEAL resolves it in the repository while the agent drafts and again at the gate, and the deposit form
@@ -786,7 +782,7 @@ p.write_text(json.dumps(doc))
     def test_reveal_rejects_wrong_gap_modified_trusted_input_and_no_synthesis(self):
         for case, check in [('gap', 'selected-gap'), ('trusted', 'trusted-input'), ('synthesis', 'account-synthesis')]:
             document = deepcopy(self.valid)
-            if case == 'gap': document['scientific_accounts'][0]['question'] = document['mechanisms'][0]['id']
+            if case == 'gap': document['scientific_accounts'][0]['framing'] = [document['mechanisms'][0]['id']]
             elif case == 'trusted': document['knowledge_gaps'][0]['text'] = 'Changed source gap'
             else: document['scientific_accounts'][0]['closing_remarks'] = ' '
             with self.subTest(case=case):

@@ -386,11 +386,13 @@
           "context": "Synthetic authoring example; every observation is fictional and ineligible for research citation. Evidence need: observations linking the selected factor, its genes and gene sets, its own trait and other linked traits to the selected gap. One atomic Claim per evidence family, then one gap-relevance synthesis citing them. Known GeneSet provenance reaches the synthetic capture File; original experimental construction is unspecified.",
           "id": "urn:reveal:local:synthetic-work:relationships:account-1",
           "name": "Synthetic atomic and synthesis claim example",
-          "question": "dapper:KnowledgeGap._391dOOJOcvb-82gpRPLrv0nJ54whN7J",
           "was_attributed_to": [
             "dapper:Organization.teZZO9iDwu3xY-n3bjnZZwTqWKaKKEFd"
           ],
-          "was_generated_by": "dapper:Activity.Zi3nCdqS0AsWex3BQfMEDuo8nLN905iF"
+          "was_generated_by": "dapper:Activity.Zi3nCdqS0AsWex3BQfMEDuo8nLN905iF",
+          "framing": [
+            "dapper:KnowledgeGap._391dOOJOcvb-82gpRPLrv0nJ54whN7J"
+          ]
         }
       ],
       "used_edges": [

@@ -1,6 +1,6 @@
 {
   "notice": "DEVELOPMENT FIXTURE: invented KG assertions, not a live scientific result.",
-  "contractSha256": "d49cc9d21eb8b15a7ea41cf768dcac385606bfe09c6073822c76cf85f1b3ac5a",
+  "contractSha256": "cef741682d586c7ae132a21d1264ea263c4d9c7c099a9a3cff50daa17b491e05",
   "gaps": {
     "items": [
       {
@@ -114,9 +114,8 @@
     "items": [
       {
         "account": {
-          "id": "dapper:ScientificAccount.vp5Cf6LUg2TEzZLLzwLnQWiT9HtnMshd",
+          "id": "dapper:ScientificAccount.2NHiPvUfp0IFaE-8HIfyML9C7lwbuoCI",
           "name": "Genes and gene programs in a shared CAD-in-T2D mechanism",
-          "question": "dapper:KnowledgeGap.zNV20nhHamt-a4CeAktQQPoAivOJe6xk",
           "context": "A CAD-in-T2D evidence slice used to investigate the selected broader CAD gap. This authored design packet combines captured CFDE observations with explicitly illustrative KG membership assertions. No live agent ran.",
           "component_claims": [
             "dapper:Claim.TsqJgibQNjkHLCocO-AIKxiPUgi3o5km",
@@ -143,6 +142,9 @@
           "was_generated_by": "dapper:Activity.2QI1hHVOadL8MgOzm6YlDnmbXL2LerAz",
           "was_attributed_to": [
             "dapper:Person.WOE2xLQBfUB3k6J6OJh0OigMZNbJs6he"
+          ],
+          "framing": [
+            "dapper:KnowledgeGap.zNV20nhHamt-a4CeAktQQPoAivOJe6xk"
           ]
         },
         "knowledge_gap": {
@@ -161,7 +163,7 @@
         "research_statement": {
           "status": "succeeded",
           "job_id": "55555555-5555-4555-8555-555555555555",
-          "paragraph_id": "dapper:Paragraph.uSYa1LdXNPuwlSgsCz3oZ7IfrVoztroD"
+          "paragraph_id": "dapper:Paragraph.5KiFpEQVwr0xBSc44XxurEQsHe7Ot0j-"
         },
         "publication": {
           "visibility": "private",
@@ -388,10 +390,10 @@
     ]
   },
   "account": {
-    "root_id": "dapper:ScientificAccount.vp5Cf6LUg2TEzZLLzwLnQWiT9HtnMshd",
+    "root_id": "dapper:ScientificAccount.2NHiPvUfp0IFaE-8HIfyML9C7lwbuoCI",
     "schema": {
-      "schema_sha256": "305fbd8f3a3ad01a7584892c1be2937b5a25a5741a8fef17851039ff8cf44e25",
-      "dependency_snapshot_sha256": "bdbbc8d7583754a868a3bc22d7c976e21bccedd5ce24b600c2b43972e5b31a23",
+      "schema_sha256": "cbe66896ba5c4cd630972b996d16009a3632d7efac818c6d98ec80c0b11fea39",
+      "dependency_snapshot_sha256": "253de6ce480bf7ce7714daae416b0ae368d2186ea7453b912b03bc4ef727640b",
       "identity_profile": "DAPPER-ID-1"
     },
     "document": {
@@ -1049,9 +1051,8 @@
       ],
       "scientific_accounts": [
         {
-          "id": "dapper:ScientificAccount.vp5Cf6LUg2TEzZLLzwLnQWiT9HtnMshd",
+          "id": "dapper:ScientificAccount.2NHiPvUfp0IFaE-8HIfyML9C7lwbuoCI",
           "name": "Genes and gene programs in a shared CAD-in-T2D mechanism",
-          "question": "dapper:KnowledgeGap.zNV20nhHamt-a4CeAktQQPoAivOJe6xk",
           "context": "A CAD-in-T2D evidence slice used to investigate the selected broader CAD gap. This authored design packet combines captured CFDE observations with explicitly illustrative KG membership assertions. No live agent ran.",
           "component_claims": [
             "dapper:Claim.TsqJgibQNjkHLCocO-AIKxiPUgi3o5km",
@@ -1078,6 +1079,9 @@
           "was_generated_by": "dapper:Activity.2QI1hHVOadL8MgOzm6YlDnmbXL2LerAz",
           "was_attributed_to": [
             "dapper:Person.WOE2xLQBfUB3k6J6OJh0OigMZNbJs6he"
+          ],
+          "framing": [
+            "dapper:KnowledgeGap.zNV20nhHamt-a4CeAktQQPoAivOJe6xk"
           ]
         }
       ],
@@ -1239,8 +1243,8 @@
         "payload_sha256": "f136cdb026eb7352a38460b365c280ada224f9fbbe82a70fc68273f78c1e01d0"
       },
       {
-        "object_id": "dapper:ScientificAccount.vp5Cf6LUg2TEzZLLzwLnQWiT9HtnMshd",
-        "payload_sha256": "88bd1c48e3d2fac63773d5bca7a64d06c92608cc8a8346b1e4b1384ca3d03b85"
+        "object_id": "dapper:ScientificAccount.2NHiPvUfp0IFaE-8HIfyML9C7lwbuoCI",
+        "payload_sha256": "d336f08da447dc02d18474361faf7b4efab4606f40ee7247c501be3a6c3ae4a5"
       },
       {
         "object_id": "dapper:KnowledgeGap.zNV20nhHamt-a4CeAktQQPoAivOJe6xk",
@@ -2006,7 +2010,7 @@
     "research_statement": {
       "status": "succeeded",
       "job_id": "55555555-5555-4555-8555-555555555555",
-      "paragraph_id": "dapper:Paragraph.uSYa1LdXNPuwlSgsCz3oZ7IfrVoztroD"
+      "paragraph_id": "dapper:Paragraph.5KiFpEQVwr0xBSc44XxurEQsHe7Ot0j-"
     },
     "data_sources": {
       "status": "incomplete",
@@ -2215,8 +2219,8 @@
   "claim": {
     "root_id": "dapper:Claim.TsqJgibQNjkHLCocO-AIKxiPUgi3o5km",
     "schema": {
-      "schema_sha256": "305fbd8f3a3ad01a7584892c1be2937b5a25a5741a8fef17851039ff8cf44e25",
-      "dependency_snapshot_sha256": "bdbbc8d7583754a868a3bc22d7c976e21bccedd5ce24b600c2b43972e5b31a23",
+      "schema_sha256": "cbe66896ba5c4cd630972b996d16009a3632d7efac818c6d98ec80c0b11fea39",
+      "dependency_snapshot_sha256": "253de6ce480bf7ce7714daae416b0ae368d2186ea7453b912b03bc4ef727640b",
       "identity_profile": "DAPPER-ID-1"
     },
     "document": {
@@ -2874,9 +2878,8 @@
       ],
       "scientific_accounts": [
         {
-          "id": "dapper:ScientificAccount.vp5Cf6LUg2TEzZLLzwLnQWiT9HtnMshd",
+          "id": "dapper:ScientificAccount.2NHiPvUfp0IFaE-8HIfyML9C7lwbuoCI",
           "name": "Genes and gene programs in a shared CAD-in-T2D mechanism",
-          "question": "dapper:KnowledgeGap.zNV20nhHamt-a4CeAktQQPoAivOJe6xk",
           "context": "A CAD-in-T2D evidence slice used to investigate the selected broader CAD gap. This authored design packet combines captured CFDE observations with explicitly illustrative KG membership assertions. No live agent ran.",
           "component_claims": [
             "dapper:Claim.TsqJgibQNjkHLCocO-AIKxiPUgi3o5km",
@@ -2903,6 +2906,9 @@
           "was_generated_by": "dapper:Activity.2QI1hHVOadL8MgOzm6YlDnmbXL2LerAz",
           "was_attributed_to": [
             "dapper:Person.WOE2xLQBfUB3k6J6OJh0OigMZNbJs6he"
+          ],
+          "framing": [
+            "dapper:KnowledgeGap.zNV20nhHamt-a4CeAktQQPoAivOJe6xk"
           ]
         }
       ],
@@ -3064,8 +3070,8 @@
         "payload_sha256": "f136cdb026eb7352a38460b365c280ada224f9fbbe82a70fc68273f78c1e01d0"
       },
       {
-        "object_id": "dapper:ScientificAccount.vp5Cf6LUg2TEzZLLzwLnQWiT9HtnMshd",
-        "payload_sha256": "88bd1c48e3d2fac63773d5bca7a64d06c92608cc8a8346b1e4b1384ca3d03b85"
+        "object_id": "dapper:ScientificAccount.2NHiPvUfp0IFaE-8HIfyML9C7lwbuoCI",
+        "payload_sha256": "d336f08da447dc02d18474361faf7b4efab4606f40ee7247c501be3a6c3ae4a5"
       },
       {
         "object_id": "dapper:KnowledgeGap.zNV20nhHamt-a4CeAktQQPoAivOJe6xk",
@@ -3830,10 +3836,10 @@
     }
   },
   "paragraph": {
-    "root_id": "dapper:Paragraph.uSYa1LdXNPuwlSgsCz3oZ7IfrVoztroD",
+    "root_id": "dapper:Paragraph.5KiFpEQVwr0xBSc44XxurEQsHe7Ot0j-",
     "schema": {
-      "schema_sha256": "305fbd8f3a3ad01a7584892c1be2937b5a25a5741a8fef17851039ff8cf44e25",
-      "dependency_snapshot_sha256": "bdbbc8d7583754a868a3bc22d7c976e21bccedd5ce24b600c2b43972e5b31a23",
+      "schema_sha256": "cbe66896ba5c4cd630972b996d16009a3632d7efac818c6d98ec80c0b11fea39",
+      "dependency_snapshot_sha256": "253de6ce480bf7ce7714daae416b0ae368d2186ea7453b912b03bc4ef727640b",
       "identity_profile": "DAPPER-ID-1"
     },
     "document": {
@@ -4496,9 +4502,8 @@
       ],
       "scientific_accounts": [
         {
-          "id": "dapper:ScientificAccount.vp5Cf6LUg2TEzZLLzwLnQWiT9HtnMshd",
+          "id": "dapper:ScientificAccount.2NHiPvUfp0IFaE-8HIfyML9C7lwbuoCI",
           "name": "Genes and gene programs in a shared CAD-in-T2D mechanism",
-          "question": "dapper:KnowledgeGap.zNV20nhHamt-a4CeAktQQPoAivOJe6xk",
           "context": "A CAD-in-T2D evidence slice used to investigate the selected broader CAD gap. This authored design packet combines captured CFDE observations with explicitly illustrative KG membership assertions. No live agent ran.",
           "component_claims": [
             "dapper:Claim.TsqJgibQNjkHLCocO-AIKxiPUgi3o5km",
@@ -4525,6 +4530,9 @@
           "was_generated_by": "dapper:Activity.2QI1hHVOadL8MgOzm6YlDnmbXL2LerAz",
           "was_attributed_to": [
             "dapper:Person.WOE2xLQBfUB3k6J6OJh0OigMZNbJs6he"
+          ],
+          "framing": [
+            "dapper:KnowledgeGap.zNV20nhHamt-a4CeAktQQPoAivOJe6xk"
           ]
         }
       ],
@@ -4557,13 +4565,13 @@
         {
           "subject": "dapper:Activity.XZK6LpSUO5eTobg5XZa95h3ywTGGvdRM",
           "predicate": "prov:used",
-          "object": "dapper:ScientificAccount.vp5Cf6LUg2TEzZLLzwLnQWiT9HtnMshd"
+          "object": "dapper:ScientificAccount.2NHiPvUfp0IFaE-8HIfyML9C7lwbuoCI"
         }
       ],
       "paragraphs": [
         {
-          "id": "dapper:Paragraph.uSYa1LdXNPuwlSgsCz3oZ7IfrVoztroD",
-          "scientific_account": "dapper:ScientificAccount.vp5Cf6LUg2TEzZLLzwLnQWiT9HtnMshd",
+          "id": "dapper:Paragraph.5KiFpEQVwr0xBSc44XxurEQsHe7Ot0j-",
+          "scientific_account": "dapper:ScientificAccount.2NHiPvUfp0IFaE-8HIfyML9C7lwbuoCI",
           "language": "en",
           "was_generated_by": "dapper:Activity.XZK6LpSUO5eTobg5XZa95h3ywTGGvdRM",
           "was_attributed_to": [
@@ -4842,16 +4850,16 @@
         "payload_sha256": "f136cdb026eb7352a38460b365c280ada224f9fbbe82a70fc68273f78c1e01d0"
       },
       {
-        "object_id": "dapper:ScientificAccount.vp5Cf6LUg2TEzZLLzwLnQWiT9HtnMshd",
-        "payload_sha256": "88bd1c48e3d2fac63773d5bca7a64d06c92608cc8a8346b1e4b1384ca3d03b85"
+        "object_id": "dapper:ScientificAccount.2NHiPvUfp0IFaE-8HIfyML9C7lwbuoCI",
+        "payload_sha256": "d336f08da447dc02d18474361faf7b4efab4606f40ee7247c501be3a6c3ae4a5"
       },
       {
         "object_id": "dapper:KnowledgeGap.zNV20nhHamt-a4CeAktQQPoAivOJe6xk",
         "payload_sha256": "ad93f0824f9e7305bbef273498ea6c704cbf8a7101f5a151b5a99682c8fc3f6a"
       },
       {
-        "object_id": "dapper:Paragraph.uSYa1LdXNPuwlSgsCz3oZ7IfrVoztroD",
-        "payload_sha256": "61034bc001ced211ccc321dcb06c095bc0ff5a0cbfbbd8d7f3cccdc997188a54"
+        "object_id": "dapper:Paragraph.5KiFpEQVwr0xBSc44XxurEQsHe7Ot0j-",
+        "payload_sha256": "c25c51505a9fc814b7b9d4a6974f6a6d6e670faefcffdbfa380ab9b0a87e0580"
       },
       {
         "object_id": "dapper:Mechanism.kEJMDzCkDYE94DpWaXrQg-eC4gFGQyuX",
@@ -5688,7 +5696,7 @@
           "kind": "analysis",
           "request_id": "33333333-3333-4333-8333-333333333333",
           "account_ids": [
-            "dapper:ScientificAccount.vp5Cf6LUg2TEzZLLzwLnQWiT9HtnMshd"
+            "dapper:ScientificAccount.2NHiPvUfp0IFaE-8HIfyML9C7lwbuoCI"
           ],
           "enrichment": [
             {

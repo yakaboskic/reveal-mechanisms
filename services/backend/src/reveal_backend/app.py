@@ -17,6 +17,7 @@ from fastapi.responses import JSONResponse, StreamingResponse, Response, Redirec
 from starlette.concurrency import run_in_threadpool
 from jsonschema import Draft202012Validator
 from .auth import Problem, decode_assertion, owned, require_owned, principal, principal_with, publication_principal, service_authority
+from .evidence_package import account_question
 from .catalog import RELEASE_TTL_SECONDS, Catalog
 from .repository import DatabaseBusy, Repository, now, uid, digest
 from .runtime_config import ROOT, artifacts_root
@@ -598,7 +599,7 @@ def gap_accounts(gap_id:str,request:Request,limit:int=20,cursor:str|None=None,so
     discovery_scope(scope)
     with repo.read_transaction() as tx:
         owner,viewer,accounts,published=discovery(tx,request,scope,attribution=True)
-        items=by_reference_state([item for item in accounts if item['account']['question']==gap['object']['id']],reference_state)
+        items=by_reference_state([item for item in accounts if account_question(item['account'])==gap['object']['id']],reference_state)
         items=votes.account_summaries(tx,items,viewer,published=published)
     return page(items,viewer or owner,limit,cursor,listing_scope(['gap-accounts',gap['object']['id'],source_revision,scope],reference_state))
 
@@ -1289,7 +1290,7 @@ def accounts(request:Request,limit:int=20,cursor:str|None=None,gap_id:str|None=N
     query=normalize(q)
     with repo.read_transaction() as tx:
         user,viewer,items,published=discovery(tx,request,scope,attribution=True)
-        items=filter_summaries([item for item in items if not gap_id or item['account']['question']==gap_id],query,'account')
+        items=filter_summaries([item for item in items if not gap_id or account_question(item['account'])==gap_id],query,'account')
         items=votes.account_summaries(tx,items,viewer,published=published)
         # Keep workspace ordering unchanged; public recency is the actual
         # publication date, with deterministic identity ties across pages.

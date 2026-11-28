@@ -23,7 +23,7 @@ const gaps = [9, 5, 2, 0].map((count, i) => ({ ...structuredClone(fixture.gaps.i
   source: { ...fixture.gaps.items[0].source, source_id: `dismech:fixture/ranked-${i}` },
   scientific_accounts: { ...fixture.gaps.items[0].scientific_accounts, count, scope: 'owner_exact_gap', ranking: 'account_count' } }));
 function account(gap, index = 1) { return { ...structuredClone(fixture.gapAccounts.items[0]),
-  account: { ...fixture.gapAccounts.items[0].account, id: `dapper:ScientificAccount.mocked_${gap.object.id.split('_').at(-1)}_${index}`, question: gap.object.id,
+  account: { ...fixture.gapAccounts.items[0].account, id: `dapper:ScientificAccount.mocked_${gap.object.id.split('_').at(-1)}_${index}`, framing: [gap.object.id],
     name: `Proposed explanation ${index}`, closing_remarks: 'Mocked synthesis for browser testing. The observations leave the causal direction unresolved.' },
   knowledge_gap: gap.object, claim_count: index + 1, created_at: '2026-09-28T09:30:00Z',
   attribution: { user_id: originalAuthor, person_id: null, display_name: index === 1 ? 'Original submitting researcher' : null, principal_kind: index === 2 ? 'anonymous' : 'registered', orcid: null, orcid_authenticated: false, observed_at: '2026-09-28T09:00:00Z' } }; }

@@ -4,9 +4,9 @@
   "method": "GET",
   "path_template": "/v1/paragraphs/{dapper_id}/export",
   "request": {
-    "url": "https://api.reveal.example.org/v1/paragraphs/dapper%3AParagraph.uSYa1LdXNPuwlSgsCz3oZ7IfrVoztroD/export?format=rich-text",
+    "url": "https://api.reveal.example.org/v1/paragraphs/dapper%3AParagraph.5KiFpEQVwr0xBSc44XxurEQsHe7Ot0j-/export?format=rich-text",
     "path": {
-      "dapper_id": "dapper:Paragraph.uSYa1LdXNPuwlSgsCz3oZ7IfrVoztroD"
+      "dapper_id": "dapper:Paragraph.5KiFpEQVwr0xBSc44XxurEQsHe7Ot0j-"
     },
     "query": {
       "format": "rich-text"
@@ -21,7 +21,7 @@
       "content_type": "application/json",
       "examples": {
         "rich-text": {
-          "paragraph_id": "dapper:Paragraph.uSYa1LdXNPuwlSgsCz3oZ7IfrVoztroD",
+          "paragraph_id": "dapper:Paragraph.5KiFpEQVwr0xBSc44XxurEQsHe7Ot0j-",
           "format": "rich-text",
           "filename": "research-statement.html",
           "media_type": "text/html",
@@ -87,5 +87,5 @@
       }
     }
   },
-  "curl": "curl -X GET 'https://api.reveal.example.org/v1/paragraphs/dapper%3AParagraph.uSYa1LdXNPuwlSgsCz3oZ7IfrVoztroD/export?format=rich-text' -H 'Accept: application/json'"
+  "curl": "curl -X GET 'https://api.reveal.example.org/v1/paragraphs/dapper%3AParagraph.5KiFpEQVwr0xBSc44XxurEQsHe7Ot0j-/export?format=rich-text' -H 'Accept: application/json'"
 }

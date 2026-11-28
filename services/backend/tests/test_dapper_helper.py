@@ -21,19 +21,19 @@ from reveal_backend.evidence_package import EvidenceBuildError, canonical_json, 
 from reveal_backend.runtime_config import CURRENT_DAPPER_SNAPSHOT
 from reveal_backend.scientific_account_lint import AccountValidationError, validate_scientific_account
 
-EXAMPLES = CURRENT_DAPPER_SNAPSHOT/'snapshot/schema/examples'
+EXAMPLES = Path(__file__).resolve().parent/'fixtures'   # DAPPER 0.3.0-a1 examples (dapper examples/ at 92368e0)
 
 
 def make_release(root):
     """A locally tagged copy of the vendored DAPPER schema, cloned and locked like a deployed release."""
-    origin = root/'origin'; shutil.copytree(CURRENT_DAPPER_SNAPSHOT/'snapshot/schema', origin/'schema')
+    origin = root/'origin'; shutil.copytree(CURRENT_DAPPER_SNAPSHOT/'snapshot', origin)
     for cache in origin.rglob('__pycache__'): shutil.rmtree(cache)
     def git(*args):
         return subprocess.check_output(['git', '-C', str(origin), *args], text=True, stderr=subprocess.DEVNULL).strip()
     identity = ['-c', 'user.name=REVEAL test', '-c', 'user.email=test@example.invalid']
-    git('init'); git('add', 'schema'); git(*identity, 'commit', '-m', 'Helper fixture')
+    git('init'); git('add', '.'); git(*identity, 'commit', '-m', 'Helper fixture')
     git(*identity, 'tag', '-a', 'helper-1', '-m', 'Helper fixture release')
-    files = {str(p.relative_to(origin)): sha256(p.read_bytes()) for p in (origin/'schema').rglob('*')
+    files = {str(p.relative_to(origin)): sha256(p.read_bytes()) for p in origin.rglob('*') if '.git' not in p.parts
              if p.is_file() and p.suffix in ('.py', '.yaml', '.yml', '.json')}
     lock = root/'release.json'
     lock.write_bytes(canonical_json({'lock_version': 'reveal.dapper-release/1', 'repository': str(origin), 'tag': 'helper-1',
@@ -236,7 +236,7 @@ class AccountLintTests(unittest.TestCase):
     def cases(self):
         valid = self.science.valid
         gap, trusted, synthesis = deepcopy(valid), deepcopy(valid), deepcopy(valid)
-        gap['scientific_accounts'][0]['question'] = gap['mechanisms'][0]['id']
+        gap['scientific_accounts'][0]['framing'] = [gap['mechanisms'][0]['id']]
         trusted['knowledge_gaps'][0]['text'] = 'Changed source gap'
         synthesis['scientific_accounts'][0]['closing_remarks'] = ' '
         example = yaml.safe_load((EXAMPLES/'example_scientific_account.yaml').read_text()); example.pop('_illustrative', None)

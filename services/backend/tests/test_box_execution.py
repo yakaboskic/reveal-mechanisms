@@ -184,12 +184,12 @@ class DraftHydrationTests(unittest.TestCase):
             (state/'runtime.json').write_text(json.dumps({'evidence_package':str(package),'dapper_root':'fixture'}))
             with patch.multiple(box_remote,STATE=state,OUTPUT=output), patch.object(box_remote.pwd,'getpwnam',return_value=SimpleNamespace(pw_uid=os.getuid(),pw_gid=os.getgid())), \
                  patch('reveal_backend.authoring_structure.preflight_document',return_value={'valid':True}):
-                box_remote.write_draft_tool('account-1.json',{'scientific_accounts':[{'id':'temporary-account','question':'gap'}]})
+                box_remote.write_draft_tool('account-1.json',{'scientific_accounts':[{'id':'temporary-account','framing': ['gap']}]})
                 doc=json.loads((output/'account-1.json').read_text())
                 self.assertEqual(doc['knowledge_gaps'],trusted['knowledge_gaps'])
                 self.assertEqual(doc['activities'],trusted['activities'])
                 with self.assertRaises(PolicyError):
-                    box_remote.write_draft_tool('account-2.json',{'scientific_accounts':[{'id':'temporary-account','question':'gap'}],'knowledge_gaps':[{'id':'gap','text':'Changed'}]})
+                    box_remote.write_draft_tool('account-2.json',{'scientific_accounts':[{'id':'temporary-account','framing': ['gap']}],'knowledge_gaps':[{'id':'gap','text':'Changed'}]})
 
 
 class ResearchPromptTests(unittest.TestCase):

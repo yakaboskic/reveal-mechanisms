@@ -257,7 +257,7 @@ class ReferenceGuardTests(unittest.TestCase):
         account_id = 'dapper:ScientificAccount.' + 'b' * 32
         with self.repo.transaction() as tx:
             tx.put('publication_snapshot', 'snapshot', self.owner, {'account_id': account_id, 'document': {
-                'scientific_accounts': [{'id': account_id, 'question': GAP_ID}]}})
+                'scientific_accounts': [{'id': account_id, 'framing': [GAP_ID]}]}})
             tx.put('publication', 'publication', self.owner, {'visibility': 'public', 'snapshot_id': 'snapshot',
                    'published_at': now(), 'account_id': account_id})
         for path in ('/v1/knowledge-gaps/' + GAP_ID + '/vote', '/v1/accounts/' + account_id + '/vote'):
@@ -468,7 +468,7 @@ class ReferenceGuardTests(unittest.TestCase):
         package = directory / 'evidence-package.json'
         package.write_bytes(canonical_json({'dapper_context': {'files': []}, 'source_artifacts': {}}))
         identity = 'dapper:ScientificAccount.' + letter * 32
-        doc = {'scientific_accounts': [{'id': identity, 'question': GAP_ID, 'component_claims': []}], 'knowledge_gaps': [GAP['object']]}
+        doc = {'scientific_accounts': [{'id': identity, 'framing': [GAP_ID], 'component_claims': []}], 'knowledge_gaps': [GAP['object']]}
         path = directory / 'accepted-1.json'; path.write_bytes(canonical_json(doc))
         frozen = {'question_id': GAP_ID, 'composer': {'selected_kgs': [], 'source_gap': deepcopy(COMPOSER['source_gap'])},
                   'attribution': {'user_id': self.owner}}

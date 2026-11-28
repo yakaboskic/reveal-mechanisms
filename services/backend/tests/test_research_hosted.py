@@ -105,7 +105,7 @@ class HostedResearchJourneyTests(unittest.TestCase):
                     document['propositions'][0].update(subject_entity='urn:cfde:gene:GENE_A', object_entity=mechanism,
                         statement='A scoped interpretation of the captured GENE_A loading in this factor.')
                     document['evidence_items'][0].update(context='Captured loaded observation at `/result/items/0`.', was_derived_from=[source['id']])
-                    document['scientific_accounts'][0]['question'] = seed['selection']['knowledge_gap_id']
+                    document['scientific_accounts'][0]['framing'] = [seed['selection']['knowledge_gap_id']]
                     document['used_edges'][0]['object'] = source['id']
                     path = directory/'output/account-1.json'; path.write_bytes(canonical_json(document)); account_paths = (path,)
                 receipt_path = directory/'ledger/research-receipts.json'

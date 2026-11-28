@@ -60,7 +60,7 @@ class AccountDiscoveryTests(unittest.TestCase):
 
     def accepted(self, owner, gap, letter, *, date='2026-09-28T10:00:00Z', author=None):
         account = deepcopy(self.base_account)
-        account.update(id='dapper:ScientificAccount.' + letter * 32, question=gap['object']['id'])
+        account.update(id='dapper:ScientificAccount.' + letter * 32, framing=[gap['object']['id']])
         job_id, request_id = uid(), uid()
         summary = {'account': account, 'knowledge_gap': gap['object'], 'claim_count': len(account['component_claims']),
             'created_at': date, 'job_id': job_id, 'research_statement': {'status': 'succeeded', 'job_id': uid(), 'paragraph_id': None}}

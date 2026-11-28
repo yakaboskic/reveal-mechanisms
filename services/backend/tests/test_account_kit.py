@@ -18,8 +18,9 @@ from reveal_backend.box_mcp import Ledger
 from reveal_backend.box_remote import ACCOUNT_SKILL
 from reveal_backend.runtime_config import ROOT
 
-PINS = {ACCOUNT_SKILL: 'f95869b629c02ce59f7f97820dc4a32564313e19224df4139f224a4d0d9e38e4',
-        ACCOUNT_EXCERPT: '9ae37c6a974b12cd97bf5ee2bcad0552b5dca0e1e5d87436630336d5be34cd38'}
+# The skill and the DAPPER 0.3.0-a1 schema excerpt an account job reads (box_remote.ACCOUNT_KIT).
+PINS = {ACCOUNT_SKILL: 'c254212b446188872ff91c7b130f2b27b833fb83a4c3a6fa5c45653dfafc7d84',
+        'services/backend/agent-runtime/account-kit/authoring-schema-excerpt.yaml': '89386916a02885fa483c2d220da40c12c83f0f8009bafd63cbf10472955affc7'}
 LOCK = ROOT / 'services/backend/agent-runtime/dapper-release.json'
 
 
@@ -37,14 +38,15 @@ def test_the_account_excerpt_adds_the_record_of_sources_to_the_research_excerpt(
     assert {'command', 'software_name', 'software_version', 'generated_at_time'} <= set(account['classes']['Activity']['attributes'])
     assert {'filename', 'location'} <= set(account['classes']['File']['attributes'])
     release = Path(os.environ.get('REVEAL_TEST_DAPPER_RELEASE', ROOT / '.runtime/dapper'))
-    if not (release / 'schema/dapper.yaml').is_file():
+    if not (release / 'schema/dapper.yaml').is_file() or not (release / 'identity').is_dir():
         pytest.skip('Set REVEAL_TEST_DAPPER_RELEASE to a checkout of the locked release')
     assert pinned_schema(ROOT, ACCOUNT_EXCERPT) == schema_excerpt(release, LOCK, ACCOUNT_WANTED)
 
 
 def test_the_worked_example_in_the_skill_passes_the_source_checks(tmp_path):
     """The skill's three steps, run as written: its commands saved the files, and its record and quote hold."""
-    skill = (ROOT / ACCOUNT_SKILL).read_text()
+    # The worked example is the record of sources and the account; the causal-model section after it shows fragments.
+    skill = (ROOT / ACCOUNT_SKILL).read_text().split('## The causal model')[0]
     blocks = [json.loads(block) for block in re.findall(r'```json\n(.*?)\n```', skill, re.S)]
     commands = re.findall(r'```bash\n(.*?)\n```', skill, re.S)
     fetch_pdf = re.search(r'For a PDF you ran\n`([^`]+)`', skill).group(1)

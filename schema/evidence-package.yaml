@@ -16,7 +16,7 @@ default_prefix: reveal_ep
 default_range: string
 imports:
 - linkml:types
-- ../data/dapper/0.2.0/snapshot/schema/dapper
+- ../data/dapper/0.3.0-a1/snapshot/schema/dapper
 types:
   EPSha256:
     typeof: string

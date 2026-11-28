@@ -52,7 +52,7 @@ class PublicationSecurityTests(unittest.TestCase):
         source = {'id': FILE, 'filename': 'cited.json', 'mime_type': 'application/json', 'sha256': self.source_sha, 'size_in_bytes': len(self.source_bytes)}
         private = {'id': PRIVATE_FILE, 'filename': 'unrelated.json', 'mime_type': 'application/json', 'sha256': self.private_sha, 'size_in_bytes': len(self.private_bytes)}
         self.document = {
-            'scientific_accounts': [{'id': ACCOUNT, 'question': GAP, 'component_claims': [CLAIM], 'closing_remarks': 'A bounded test conclusion.'}],
+            'scientific_accounts': [{'id': ACCOUNT, 'framing': [GAP], 'component_claims': [CLAIM], 'closing_remarks': 'A bounded test conclusion.'}],
             'knowledge_gaps': [{'id': GAP, 'text': 'A synthetic access-control question.'}],
             'claims': [{'id': CLAIM, 'statement': 'A synthetic cited observation.', 'was_derived_from': [FILE]},
                        {'id': PRIVATE, 'statement': 'Unrelated private claim.', 'was_derived_from': [PRIVATE_FILE]}],

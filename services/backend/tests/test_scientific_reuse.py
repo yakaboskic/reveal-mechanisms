@@ -29,7 +29,7 @@ class ScientificReuseTests(unittest.TestCase):
         self.raw=b'{"data":[{"beta":0.125}]}'
         file={'id':FILE,'sha256':sha256(self.raw),'size_in_bytes':len(self.raw),'filename':'evidence.json','mime_type':'application/json'}
         self.doc={'knowledge_gaps':[{'id':GAP,'text':'Exact selected gap'}],
-            'scientific_accounts':[{'id':ACCOUNT,'question':GAP,'component_claims':[CLAIM]}],
+            'scientific_accounts':[{'id':ACCOUNT,'framing': [GAP],'component_claims':[CLAIM]}],
             'propositions':[{'id':PROPOSITION,'statement':'A scoped proposition'}],
             'claims':[{'id':CLAIM,'proposition':PROPOSITION,'statement':'A prior attributed assessment','was_derived_from':[FILE]}],
             'files':[file]}

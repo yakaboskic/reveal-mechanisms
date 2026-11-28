@@ -4,9 +4,9 @@
   "method": "POST",
   "path_template": "/v1/accounts/{dapper_id}/publication",
   "request": {
-    "url": "https://api.reveal.example.org/v1/accounts/dapper%3AScientificAccount.vp5Cf6LUg2TEzZLLzwLnQWiT9HtnMshd/publication",
+    "url": "https://api.reveal.example.org/v1/accounts/dapper%3AScientificAccount.2NHiPvUfp0IFaE-8HIfyML9C7lwbuoCI/publication",
     "path": {
-      "dapper_id": "dapper:ScientificAccount.vp5Cf6LUg2TEzZLLzwLnQWiT9HtnMshd"
+      "dapper_id": "dapper:ScientificAccount.2NHiPvUfp0IFaE-8HIfyML9C7lwbuoCI"
     },
     "query": {},
     "headers": {
@@ -43,5 +43,5 @@
       }
     }
   },
-  "curl": "curl -X POST https://api.reveal.example.org/v1/accounts/dapper%3AScientificAccount.vp5Cf6LUg2TEzZLLzwLnQWiT9HtnMshd/publication -H 'Idempotency-Key: 66666666-6666-4666-8666-666666666666' -H 'Authorization: Bearer <api-key-or-gateway-assertion>' -H 'Content-Type: application/json' -H 'Accept: application/json' --data-raw '{\"expected_version\":1,\"visibility\":\"private\"}'"
+  "curl": "curl -X POST https://api.reveal.example.org/v1/accounts/dapper%3AScientificAccount.2NHiPvUfp0IFaE-8HIfyML9C7lwbuoCI/publication -H 'Idempotency-Key: 66666666-6666-4666-8666-666666666666' -H 'Authorization: Bearer <api-key-or-gateway-assertion>' -H 'Content-Type: application/json' -H 'Accept: application/json' --data-raw '{\"expected_version\":1,\"visibility\":\"private\"}'"
 }

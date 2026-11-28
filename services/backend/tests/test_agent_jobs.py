@@ -563,14 +563,15 @@ def test_an_input_frozen_in_an_earlier_format_fails_at_runner_setup(tmp_path):
 def test_runner_sets_up_an_account_job_with_the_pinned_release_package_skill_and_request(tmp_path):
     value = account_job(claims=['Hepatocyte LEPR loss reduces insulin-stimulated AKT phosphorylation.'])
     bundle = tmp_path / 'reveal/bundle'
-    for relative in ('services/backend/agent-skills/construct-literature-account/SKILL.md',
+    kit = [f'services/backend/agent-runtime/account-kit/{name}' for name in box_remote.ACCOUNT_KIT_FILES]
+    for relative in ('services/backend/agent-skills/construct-literature-account/SKILL.md', *kit,
                      'services/backend/agent-runtime/account-schema-excerpt.yaml', 'services/backend/agent-runtime/dapper-release.json',
                      'services/backend/agent-runtime/authoring-schema-dependencies.json', 'services/backend/agent-runtime/linkml-types-1.11.1.yaml'):
         (bundle / relative).parent.mkdir(parents=True, exist_ok=True)
         (bundle / relative).write_bytes((ROOT / relative).read_bytes())
     def clone(target, lock):
         Path(target).mkdir(parents=True)
-        return {'tag': '0.2.0', 'commit': json.loads(Path(lock).read_bytes())['commit']}
+        return {'tag': '0.3.0-a1', 'commit': json.loads(Path(lock).read_bytes())['commit']}
     (tmp_path / 'reveal/input').mkdir(parents=True); (tmp_path / 'reveal/state').mkdir()
     root = tmp_path / 'reveal'
     (root / 'input/agent-input.json').write_bytes(canonical_json(value))
@@ -597,10 +598,13 @@ def test_runner_sets_up_an_account_job_with_the_pinned_release_package_skill_and
     assert request_view['question'] == value['account']['question'] and request_view['claims'] == value['account']['claims']
     assert request_view['question_id'] == value['account']['package']['selection']['knowledge_gap_id']
     assert request_view['limits'] == value['limits']
-    assert (work / 'account/SKILL.md').read_text().startswith('# Construct a literature Scientific Account')
-    # The account excerpt: the research classes plus the Activity and provenance edges of the record of sources.
-    assert (work / 'account/authoring-schema-excerpt.yaml').read_bytes() == (ROOT / 'services/backend/agent-runtime/account-schema-excerpt.yaml').read_bytes()
-    assert set(runtime['derived_input_views']) == {'account/SKILL.md', 'account/authoring-schema-excerpt.yaml', 'account-request.json'}
+    assert (work / 'account/SKILL.md').read_text().startswith('# Construct a literature Scientific Account (DAPPER 0.3.0-a1)')
+    # The DAPPER 0.3.0-a1 kit: the schema excerpt with the causal classes, and the references beside it.
+    for name in box_remote.ACCOUNT_KIT_FILES:
+        assert (work / 'account' / name).read_bytes() == (ROOT / 'services/backend/agent-runtime/account-kit' / name).read_bytes()
+    assert set(runtime['derived_input_views']) == {'account/SKILL.md', 'account-request.json',
+                                                   *(f'account/{name}' for name in box_remote.ACCOUNT_KIT_FILES)}
+    assert runtime['account_dapper'] == '0.3.0-a1' and runtime['dapper_lock'].endswith('agent-runtime/dapper-release.json')
     # Drafts are attributed to the runtime inside the Box; the backend replaces that with the requester afterwards.
     assert runtime['draft_attribution']['activities'][0]['software_name'] == 'Claude Code'
     system = box_remote.agent_system_prompt(value)
@@ -855,10 +859,9 @@ def test_an_account_jobs_ledger_check_requires_the_pinned_dapper_release(workflo
     result = captured_result(workflow.request, workflow.execution['box'], json.loads((workflow.request.output_dir / CAPTURE_MARKER).read_bytes()))
     with pytest.raises(EvidenceBuildError, match='different DAPPER release'):
         validate_execution_ledger(result, workflow.request, workflow.value['model'])
-    # The release the account block froze (0.3.0-a1, vendored), not the research release the main lock pins.
+    # The release the account block froze: DAPPER 0.3.0-a1, the one release the lock pins.
     from reveal_backend.box_agent import ACCOUNT_DAPPER_LOCKS, account_dapper_version
     lock = json.loads((ROOT / 'services/backend/agent-runtime' / ACCOUNT_DAPPER_LOCKS[account_dapper_version(workflow.value['account'])]).read_bytes())
-    assert lock['commit'] != json.loads((ROOT / 'services/backend/agent-runtime/dapper-release.json').read_bytes())['commit']
     workflow.root.joinpath('attempt-1').rename(workflow.root / 'attempt-old')
     workflow.capture(dapper={'commit': lock['commit']})
     result = captured_result(workflow.request, workflow.execution['box'], json.loads((workflow.request.output_dir / CAPTURE_MARKER).read_bytes()))

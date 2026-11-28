@@ -93,7 +93,12 @@ def build_validation_context(seed, *, contexts=(), source_artifacts=None):
         'eligible_source_ids': sorted(eligible | cfde), 'cfde_source_ids': sorted(cfde)}
     return result
 
-def release_root(): return Path(setting('REVEAL_DAPPER_ROOT',str(ROOT/'.runtime/dapper')))
+def release_root():
+    """The DAPPER release jobs author, lint and mint in: REVEAL_DAPPER_ROOT, else the vendored release the lock pins."""
+    configured=setting('REVEAL_DAPPER_ROOT')
+    if configured: return Path(configured)
+    lock=decode(LOCK.read_bytes())
+    return ROOT/lock['path'] if lock.get('source')=='vendored' else ROOT/'.runtime/dapper'
 
 def _paths_argument(root):
     """runtime_paths(root) as the JSON argument a DAPPER subprocess program reads: either release layout."""
@@ -344,16 +349,20 @@ def validate_paragraph_document(path):
     program='''import sys,json,yaml
 from pathlib import Path
 from dataclasses import asdict
-root=Path(sys.argv[1]); schema=root/'schema'; sys.path[:0]=[str(schema/'lint'),str(schema/'identity'),str(schema)]
+paths=json.loads(sys.argv[1]); sys.path[:0]=paths['path']
 from lint_provenance import Vocabulary,build_validator,lint
 from dapper_identity import load_schema
-sv=load_schema(schema/'dapper.yaml'); profiles=yaml.safe_load((schema/'lint/profiles.yaml').read_text())
+sv=load_schema(paths['schema']); profiles=yaml.safe_load(Path(paths['profiles']).read_text())
 profiles['profiles']['reveal-paragraph']={'title':'Cited research statement','terminal':{'class':'Paragraph','min':1,'max':1},'required_edges':[{'group':'was_generated_by_edges','object_class':'Activity','min':1,'severity':'error','why':'Paragraph records its own generation activity.'}],'activities_require_inputs':'warning'}
 vocabulary=Vocabulary.build(sv,profiles)
-report=lint(Path(sys.argv[2]),vocabulary,sv,build_validator(schema/'dapper.yaml'),profile_name='reveal-paragraph')
+from linkml.validator import Validator
+from linkml.validator.plugins import JsonschemaValidationPlugin
+from linkml_runtime.utils.schemaview import SchemaView
+view=SchemaView(paths['schema']); view.merge_imports()   # imports merged: see dapper_release.merged_validator
+report=lint(Path(sys.argv[2]),vocabulary,sv,Validator(view.schema,validation_plugins=[JsonschemaValidationPlugin(closed=True)]),profile_name='reveal-paragraph')
 print(json.dumps([asdict(x) for x in report.findings]))
 '''
-    result=subprocess.run([sys.executable,'-I','-B','-c',program,str(release_root()),str(path)],capture_output=True,text=True,timeout=120)
+    result=subprocess.run([sys.executable,'-I','-B','-c',program,_paths_argument(release_root()),str(path)],capture_output=True,text=True,timeout=120)
     require(result.returncode==0,'Paragraph linter runtime failed')
     return paragraph_report(json.loads(result.stdout))
 

@@ -10,7 +10,7 @@ import re
 
 from .auth import Problem
 from .repository import digest, now, uid
-from .evidence_package import canonical_json, sha256
+from .evidence_package import canonical_json, sha256, account_question
 
 GROUPS = {'proposition': 'propositions', 'claim': 'claims', 'account': 'scientific_accounts',
           'Proposition': 'propositions', 'Claim': 'claims', 'ScientificAccount': 'scientific_accounts'}
@@ -222,7 +222,9 @@ def search(tx, owner, kind, query='', filters=None, limit=20, offset=0, *, _publ
             identity = node.get('id')
             if source['allowed_ids'] is not None and identity not in source['allowed_ids']:
                 continue
-            if any(node.get('id' if key == 'object_id' else key) != value for key, value in filters.items()):
+            # The `question` filter is the KnowledgeGap an account addresses: 0.3's first framing entry.
+            if any((account_question(node) if key == 'question' else node.get('id' if key == 'object_id' else key)) != value
+                   for key, value in filters.items()):
                 continue
             text = ' '.join(str(node.get(field, '')) for field in ('name', 'statement', 'text', 'closing_remarks', 'context')).casefold()
             if not all(term in text for term in terms):
@@ -394,7 +396,7 @@ def create_receipt(tx, owner, research_request_id, selections, idempotency_key):
         expected = 'scientific_accounts' if purpose == 'existing_account' else 'propositions' if purpose == 'proposition' else 'claims'
         if root[0] != expected:
             _fail('INVALID_REUSE_SELECTION', 'Reuse purpose does not match the selected object class.', 422)
-        if purpose == 'existing_account' and root[1].get('question') != gap:
+        if purpose == 'existing_account' and account_question(root[1]) != gap:
             _fail('REUSE_QUESTION_MISMATCH', 'The existing account must answer this exact selected question.', 409)
         context['purpose'] = purpose
         context['closure_sha256'] = sha256(canonical_json(context['dapper_context']))

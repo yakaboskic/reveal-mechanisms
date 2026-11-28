@@ -21,10 +21,6 @@
             "null"
           ]
         },
-        "ancestry": {
-          "$ref": "#/$defs/AncestryEnum",
-          "description": "Source-reported population grouping represented by a Dataset or targeted by an Activity. Omit when unknown or not applicable. This records analysis scope, not individual ancestry proportions or the participant classification method."
-        },
         "code_version": {
           "description": "Version or git commit of the code that ran.",
           "type": [
@@ -43,6 +39,35 @@
           "description": "Container image the activity ran in, if any.",
           "type": [
             "string",
+            "null"
+          ]
+        },
+        "contexts": {
+          "description": "Typed settings a record applies to: what a Dataset represents or an Activity targets, where a Proposition is claimed to hold, or where an EvidenceItem's evidence was obtained. Kinds are defined in biology.yaml (ancestry, trait, tissue, cell type, cell line, organism). At most one context of each kind. Contexts are part of identity, including their order, so list them sorted by context_type. Omit when none applies.",
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/AncestryContext"
+              },
+              {
+                "$ref": "#/$defs/TraitContext"
+              },
+              {
+                "$ref": "#/$defs/TissueContext"
+              },
+              {
+                "$ref": "#/$defs/CellTypeContext"
+              },
+              {
+                "$ref": "#/$defs/CellLineContext"
+              },
+              {
+                "$ref": "#/$defs/OrganismContext"
+              }
+            ]
+          },
+          "type": [
+            "array",
             "null"
           ]
         },
@@ -156,14 +181,6 @@
             "string",
             "null"
           ]
-        },
-        "trait": {
-          "description": "Identifier of the trait measured by a Dataset or targeted by an Activity. Prefer a stable catalog CURIE, such as KPN.TRAIT:0000096 for atrial fibrillation, over a source abbreviation such as AF. External trait definitions remain in their catalog; no local trait node is required.",
-          "pattern": "^[A-Za-z][A-Za-z0-9._-]*:\\S+$",
-          "type": [
-            "string",
-            "null"
-          ]
         }
       },
       "required": [
@@ -263,13 +280,24 @@
     },
     "AncestryContext": {
       "additionalProperties": false,
-      "description": "Optional ancestry scope for genetic data and analyses.",
+      "description": "Ancestry scope for genetic data and analyses: the source-reported population grouping a Dataset represents or an Activity targets.",
       "properties": {
         "ancestry": {
           "$ref": "#/$defs/AncestryEnum",
-          "description": "Source-reported population grouping represented by a Dataset or targeted by an Activity. Omit when unknown or not applicable. This records analysis scope, not individual ancestry proportions or the participant classification method."
+          "description": "Source-reported population grouping represented by a Dataset or targeted by an Activity, stated through an AncestryContext. Omit the context when unknown or not applicable. This records analysis scope, not individual ancestry proportions or the participant classification method."
+        },
+        "context_type": {
+          "description": "The concrete Context class, e.g. `AncestryContext`. Hashed with the rest of the context, so different kinds never collide.",
+          "enum": [
+            "AncestryContext"
+          ],
+          "type": "string"
         }
       },
+      "required": [
+        "ancestry",
+        "context_type"
+      ],
       "title": "AncestryContext",
       "type": "object"
     },
@@ -287,6 +315,23 @@
         "SSAF"
       ],
       "title": "AncestryEnum",
+      "type": "string"
+    },
+    "AspectEnum": {
+      "description": "What about an entity a CausalVariable tracks: the kind of change an intervention makes or an effect undergoes. Paired with EffectDirectionEnum on a CausalLink, it says what changes and which way, in the spirit of Biolink's aspect and direction qualifiers.",
+      "enum": [
+        "ACTIVITY",
+        "ABUNDANCE",
+        "EXPRESSION",
+        "LOCALIZATION",
+        "STABILITY",
+        "STRUCTURE",
+        "RATE",
+        "PRESENCE",
+        "SEVERITY",
+        "GENOTYPE"
+      ],
+      "title": "AspectEnum",
       "type": "string"
     },
     "AssertedIn": {
@@ -627,55 +672,111 @@
       "title": "C2M2File",
       "type": "object"
     },
-    "CausalLinkTypeEnum": {
-      "description": "Directness of a causal step. Values are copied VERBATIM from DISMECH's `CausalLinkTypeEnum` (dismech:CausalLinkTypeEnum) so a DAPPER causal step round-trips into a DISMECH `CausalEdge.causal_link_type` with no value translation. Do not add or rename values here without changing them upstream first.",
-      "enum": [
-        "DIRECT",
-        "INDIRECT_KNOWN_INTERMEDIATES",
-        "INDIRECT_UNKNOWN_INTERMEDIATES",
-        "UNKNOWN"
-      ],
-      "title": "CausalLinkTypeEnum",
-      "type": "string"
-    },
-    "CausalStep": {
+    "CausalEstimand": {
       "additionalProperties": false,
-      "description": "One ordered link in a mechanistic model's causal chain: subject -> object, with a directness classification and optional intermediates. Deliberately shaped as DISMECH's `CausalEdge` so a chain can be written into a DISMECH entry, or read out of one, without translation.",
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "subject_entity": {}
+            },
+            "required": [
+              "subject_entity"
+            ]
+          },
+          "then": {
+            "properties": {
+              "object_entity": {},
+              "relation": {}
+            },
+            "required": [
+              "relation",
+              "object_entity"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "relation": {}
+            },
+            "required": [
+              "relation"
+            ]
+          },
+          "then": {
+            "properties": {
+              "object_entity": {},
+              "subject_entity": {}
+            },
+            "required": [
+              "subject_entity",
+              "object_entity"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "object_entity": {}
+            },
+            "required": [
+              "object_entity"
+            ]
+          },
+          "then": {
+            "properties": {
+              "relation": {},
+              "subject_entity": {}
+            },
+            "required": [
+              "subject_entity",
+              "relation"
+            ]
+          }
+        }
+      ],
+      "description": "A causal quantity defined in a model: the effect of a treatment on an outcome under stated interventions, on a stated scale. Its statement names the quantity; a Claim with an EFFECT_ESTIMATE score gives its value, so estimates from different methods or data assess the same estimand. The model is the inherited `explanatory_model`. `predicted_change` says which way the model predicts the outcome moves under the interventions, so a Claim's SUPPORTS or DISPUTES reads against that prediction rather than against prose.",
       "properties": {
-        "causal_link_type": {
-          "$ref": "#/$defs/CausalLinkTypeEnum",
-          "description": "Directness of the step. Values are DISMECH's verbatim."
-        },
-        "description": {
+        "contexts": {
+          "description": "Typed settings a record applies to: what a Dataset represents or an Activity targets, where a Proposition is claimed to hold, or where an EvidenceItem's evidence was obtained. Kinds are defined in biology.yaml (ancestry, trait, tissue, cell type, cell line, organism). At most one context of each kind. Contexts are part of identity, including their order, so list them sorted by context_type. Omit when none applies.",
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/AncestryContext"
+              },
+              {
+                "$ref": "#/$defs/TraitContext"
+              },
+              {
+                "$ref": "#/$defs/TissueContext"
+              },
+              {
+                "$ref": "#/$defs/CellTypeContext"
+              },
+              {
+                "$ref": "#/$defs/CellLineContext"
+              },
+              {
+                "$ref": "#/$defs/OrganismContext"
+              }
+            ]
+          },
           "type": [
-            "string",
+            "array",
             "null"
           ]
         },
-        "dismech_class": {
-          "description": "CURIE of the DISMECH class this node corresponds to, e.g. `dismech:MechanisticHypothesis`. Machine-readable restatement of the class-level `exact_mappings`, useful when only an instance is in hand.",
-          "type": [
-            "string",
-            "null"
-          ]
+        "effect_scale": {
+          "$ref": "#/$defs/EffectScaleEnum",
+          "description": "The scale an effect is expressed on."
         },
-        "dismech_disease_term": {
-          "description": "The MONDO CURIE of the DISMECH disease this node attaches to (DISMECH `Disease.disease_term` -> DiseaseDescriptor -> Term.id). This is the stable, resolvable join key between the two models; prefer it over `dismech_entry_key`.",
-          "type": [
-            "string",
-            "null"
-          ]
+        "estimand_kind": {
+          "$ref": "#/$defs/EstimandKindEnum",
+          "description": "Which causal quantity this is."
         },
-        "dismech_entry_key": {
-          "description": "The upstream DISMECH string key for this entry — `Disease.name` for a disease, `hypothesis_group_id` for a mechanistic hypothesis. DISMECH uses plain strings as identifiers, so this is NOT a CURIE and MUST NOT be written into `id`.",
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "dismech_source_url": {
-          "description": "Deep link to the entry on https://dismech.monarchinitiative.org, for human review.",
-          "format": "uri",
+        "explanatory_model": {
+          "description": "Optional explanatory model (a causal graph, mechanistic model or structural causal model) elaborating this proposition's content.",
           "type": [
             "string",
             "null"
@@ -695,10 +796,253 @@
           "description": "Unique identifier for a node — a CURIE shorthand or a full URI. For a Dataset this is its persistent identifier (e.g. a DOI).",
           "type": "string"
         },
-        "intermediate_mechanisms": {
-          "description": "Known intervening mechanisms, required in spirit when `causal_link_type` is INDIRECT_KNOWN_INTERMEDIATES.",
+        "interventions": {
+          "description": "The interventions that define the contrast: the treatment's value and reference value, and for a CONTROLLED_DIRECT_EFFECT the mediator's fixed value.",
+          "items": {
+            "$ref": "#/$defs/Intervention"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "mediator": {
+          "description": "The mediator, for a direct or indirect effect.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "description": "Human-readable name/label for a node.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "negated": {
+          "description": "Whether the structured proposition is negated. Distinct from an assessment that disputes the unnegated proposition.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "object_entity": {
+          "description": "Not used on a CausalEstimand; the outcome variable names the entity.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "outcome": {
+          "description": "The variable a structural equation determines, or whose change an estimand measures.",
+          "type": "string"
+        },
+        "predicted_change": {
+          "$ref": "#/$defs/PredictedChangeEnum",
+          "description": "The change the estimand's model predicts in the outcome under the interventions, composed from the signs of the links between treatment and outcome. A Claim with a direction on this estimand SUPPORTS it when the evidence shows this change and DISPUTES it when the evidence shows otherwise. Required for such a Claim."
+        },
+        "proposition_kind": {
+          "$ref": "#/$defs/PropositionKindEnum",
+          "description": "Result or biological interpretation; independent of whether a Hypothesis frames it."
+        },
+        "relation": {
+          "description": "Not used on a CausalEstimand.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "relation_kind": {
+          "$ref": "#/$defs/RelationKindEnum",
+          "const": "CAUSATION",
+          "description": "Kind of dependence the content asserts (association, prediction, measurement, constitution or causation). Renderings use causal language only for CAUSATION. Omission means not classified."
+        },
+        "scope": {
+          "description": "Conditions that constrain the proposition's meaning (trait, population, tissue, or fitted-factor context), in words. Use `contexts` for the typed ones (ancestry, trait); for a causal proposition they are the range over which the dependence is claimed to hold. Input provenance alone does not imply that the conclusion is restricted to the input's biological context.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "statement": {
+          "description": "Self-contained proposition text, including its scientific scope but excluding a particular assessor's confidence and execution metadata.",
+          "pattern": "\\S",
+          "type": "string"
+        },
+        "subject_entity": {
+          "description": "Not used on a CausalEstimand; the treatment variable names the entity.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "treatment": {
+          "description": "The variable intervened on.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "outcome",
+        "estimand_kind",
+        "treatment",
+        "statement",
+        "relation_kind",
+        "id"
+      ],
+      "title": "CausalEstimand",
+      "type": "object"
+    },
+    "CausalGraph": {
+      "additionalProperties": false,
+      "description": "A causal model as a directed graph over an explicit set of variables. Each entry in `links` places a CausalLink in the graph; an edge means the cause is a direct cause of the effect relative to `variables`. Acyclic (a causal DAG) unless `has_feedback` declares a feedback loop, so tools that need a DAG can rely on it. A graph is content, not an assessment: Claims assess the Proposition that references it, or its links one at a time. Domain modules specialize it (mechanisms.yaml: MechanisticModel).",
+      "properties": {
+        "access_level": {
+          "$ref": "#/$defs/AccessLevelEnum",
+          "description": "Access tier for the resource (e.g. public, controlled)."
+        },
+        "alternate_identifier": {
+          "description": "Externally-assigned persistent identifiers for this resource — a DOI, an accession, a Handle, an ARK. `id` is DAPPER's own computed content address (`dapper:{ClassName}.{digest}`), which answers \"what exactly is this record?\". A DOI answers \"what does the publisher call this, and how do I cite it?\". Both are worth keeping, so neither displaces the other. `identifier_type` names the scheme.",
           "items": {
             "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "contexts": {
+          "description": "Typed settings a record applies to: what a Dataset represents or an Activity targets, where a Proposition is claimed to hold, or where an EvidenceItem's evidence was obtained. Kinds are defined in biology.yaml (ancestry, trait, tissue, cell type, cell line, organism). At most one context of each kind. Contexts are part of identity, including their order, so list them sorted by context_type. Omit when none applies.",
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/AncestryContext"
+              },
+              {
+                "$ref": "#/$defs/TraitContext"
+              },
+              {
+                "$ref": "#/$defs/TissueContext"
+              },
+              {
+                "$ref": "#/$defs/CellTypeContext"
+              },
+              {
+                "$ref": "#/$defs/CellLineContext"
+              },
+              {
+                "$ref": "#/$defs/OrganismContext"
+              }
+            ]
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "controlled_access": {
+          "description": "Whether obtaining this resource requires a controlled-access request/review.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "description": {
+          "description": "What the graph models, in words.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "funded_by": {
+          "description": "Authoritative Award CURIEs supporting this resource.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "has_contributor": {
+          "description": "Contributing agents (Person/Organization CURIEs), distinct from the authoritative creators.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "has_creator": {
+          "description": "Authoritative creators (Person/Organization CURIEs).",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "has_embedding": {
+          "description": "Embedding records computed from this node (one per embedding model or text template). Available on every Node. Unhashable: attaching, replacing, or removing an embedding leaves the node's identifier unchanged. The forward, hashable direction is Embedding.embedding_of; if both are supplied they must agree.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "has_feedback": {
+          "description": "True when the graph contains a feedback loop (a directed cycle). A cycle in a graph without it is an error.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "has_license": {
+          "description": "CURIE/URI of the License node.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "has_mirror_provenance": {
+          "description": "Mirror-appended provenance records. Append-only; mirrors add these but must not touch authoritative fields.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "has_recommended_citation": {
+          "description": "The authoritative RecommendedCitation node.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "id": {
+          "description": "Unique identifier for a node — a CURIE shorthand or a full URI. For a Dataset this is its persistent identifier (e.g. a DOI).",
+          "type": "string"
+        },
+        "is_described_by": {
+          "description": "Authoritative primary Publication CURIEs.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "links": {
+          "description": "The graph's edges, each a CausalLink with its directness here. A link appears at most once. Order is part of identity.",
+          "items": {
+            "$ref": "#/$defs/CausalGraphLink"
           },
           "type": [
             "array",
@@ -712,30 +1056,22 @@
             "null"
           ]
         },
-        "step_index": {
-          "description": "0-based position in the chain. Carries the ordering explicitly because RDF graphs are unordered.",
-          "minimum": 0,
-          "type": [
-            "integer",
-            "null"
-          ]
-        },
-        "step_object": {
-          "description": "Downstream end of this step. Corresponds to DISMECH `CausalEdge.target`.",
+        "scope": {
+          "description": "Conditions under which the graph is proposed to hold, in words.",
           "type": [
             "string",
             "null"
           ]
         },
-        "step_subject": {
-          "description": "Upstream end of this step (gene, variant, mechanism, phenotype, ...).",
-          "type": [
-            "string",
-            "null"
-          ]
+        "variables": {
+          "description": "The variable set the graph is over. Directness is relative to it, so it is explicit rather than read off the links. Every link's cause and effect must be listed.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
         },
-        "via_mechanism": {
-          "description": "Mechanism node ids for this step (structured counterpart of the above).",
+        "was_attributed_to": {
+          "description": "Agent(s) (CURIEs) this resource is attributed to.",
           "items": {
             "type": "string"
           },
@@ -743,12 +1079,353 @@
             "array",
             "null"
           ]
+        },
+        "was_derived_from": {
+          "description": "Upstream resource(s) (CURIEs) this one was derived from.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "was_generated_by": {
+          "description": "The Activity that generated/packaged this returned result.",
+          "type": [
+            "string",
+            "null"
+          ]
         }
       },
       "required": [
+        "variables",
         "id"
       ],
-      "title": "CausalStep",
+      "title": "CausalGraph",
+      "type": "object"
+    },
+    "CausalGraphLink": {
+      "additionalProperties": false,
+      "description": "A CausalLink's place in one CausalGraph: the link, and whether the graph leaves intermediates out between its cause and effect. An inline value with no identifier of its own; the link keeps one identifier however many graphs use it.",
+      "properties": {
+        "intermediates": {
+          "description": "Known intermediates this graph leaves out, in words; expected when link_type is INDIRECT_KNOWN_INTERMEDIATES.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "link": {
+          "description": "The CausalLink this entry places in the graph.",
+          "type": "string"
+        },
+        "link_type": {
+          "$ref": "#/$defs/CausalLinkTypeEnum",
+          "description": "Directness of the link relative to this graph's variables. Omission means not recorded."
+        }
+      },
+      "required": [
+        "link"
+      ],
+      "title": "CausalGraphLink",
+      "type": "object"
+    },
+    "CausalLink": {
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "subject_entity": {}
+            },
+            "required": [
+              "subject_entity"
+            ]
+          },
+          "then": {
+            "properties": {
+              "object_entity": {},
+              "relation": {}
+            },
+            "required": [
+              "relation",
+              "object_entity"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "relation": {}
+            },
+            "required": [
+              "relation"
+            ]
+          },
+          "then": {
+            "properties": {
+              "object_entity": {},
+              "subject_entity": {}
+            },
+            "required": [
+              "subject_entity",
+              "object_entity"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "object_entity": {}
+            },
+            "required": [
+              "object_entity"
+            ]
+          },
+          "then": {
+            "properties": {
+              "relation": {},
+              "subject_entity": {}
+            },
+            "required": [
+              "subject_entity",
+              "relation"
+            ]
+          }
+        }
+      ],
+      "description": "A causal Proposition: in its contexts, some intervention on the cause variable would change the effect variable, in the stated direction. General (population-level) by default. Being a Proposition, a link is content only; Claims assess it and EvidenceItems target it, one link at a time. A link does not record its directness, which depends on the graph it appears in (see CausalGraphLink). The statement must not say more than the structure (no \"directly\" or \"necessary\" unless the structure and contexts support it).",
+      "properties": {
+        "causal_relation": {
+          "$ref": "#/$defs/CausalRelationEnum",
+          "description": "Which kind of causal dependence the link asserts. Omission means only that the cause makes some difference to the effect."
+        },
+        "cause": {
+          "description": "The variable intervened on.",
+          "type": "string"
+        },
+        "contexts": {
+          "description": "Typed settings a record applies to: what a Dataset represents or an Activity targets, where a Proposition is claimed to hold, or where an EvidenceItem's evidence was obtained. Kinds are defined in biology.yaml (ancestry, trait, tissue, cell type, cell line, organism). At most one context of each kind. Contexts are part of identity, including their order, so list them sorted by context_type. Omit when none applies.",
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/AncestryContext"
+              },
+              {
+                "$ref": "#/$defs/TraitContext"
+              },
+              {
+                "$ref": "#/$defs/TissueContext"
+              },
+              {
+                "$ref": "#/$defs/CellTypeContext"
+              },
+              {
+                "$ref": "#/$defs/CellLineContext"
+              },
+              {
+                "$ref": "#/$defs/OrganismContext"
+              }
+            ]
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "effect": {
+          "description": "The variable whose value the intervention would change.",
+          "type": "string"
+        },
+        "effect_direction": {
+          "$ref": "#/$defs/EffectDirectionEnum",
+          "description": "How raising the cause changes the effect. Omission means the direction is not stated."
+        },
+        "explanatory_model": {
+          "description": "Optional explanatory model (a causal graph, mechanistic model or structural causal model) elaborating this proposition's content.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "has_embedding": {
+          "description": "Embedding records computed from this node (one per embedding model or text template). Available on every Node. Unhashable: attaching, replacing, or removing an embedding leaves the node's identifier unchanged. The forward, hashable direction is Embedding.embedding_of; if both are supplied they must agree.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "id": {
+          "description": "Unique identifier for a node — a CURIE shorthand or a full URI. For a Dataset this is its persistent identifier (e.g. a DOI).",
+          "type": "string"
+        },
+        "name": {
+          "description": "Human-readable name/label for a node.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "negated": {
+          "description": "Whether the structured proposition is negated. Distinct from an assessment that disputes the unnegated proposition.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "object_entity": {
+          "description": "Not used on a CausalLink; the effect variable names the entity.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "proposition_kind": {
+          "$ref": "#/$defs/PropositionKindEnum",
+          "description": "Result or biological interpretation; independent of whether a Hypothesis frames it."
+        },
+        "relation": {
+          "description": "Not used on a CausalLink; use causal_relation.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "relation_kind": {
+          "$ref": "#/$defs/RelationKindEnum",
+          "const": "CAUSATION",
+          "description": "Always CAUSATION for a CausalLink. Required, so a link has one spelling and one identifier."
+        },
+        "scope": {
+          "description": "Conditions that constrain the proposition's meaning (trait, population, tissue, or fitted-factor context), in words. Use `contexts` for the typed ones (ancestry, trait); for a causal proposition they are the range over which the dependence is claimed to hold. Input provenance alone does not imply that the conclusion is restricted to the input's biological context.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "statement": {
+          "description": "Self-contained proposition text, including its scientific scope but excluding a particular assessor's confidence and execution metadata.",
+          "pattern": "\\S",
+          "type": "string"
+        },
+        "subject_entity": {
+          "description": "Not used on a CausalLink; the cause variable names the entity.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "cause",
+        "effect",
+        "statement",
+        "relation_kind",
+        "id"
+      ],
+      "title": "CausalLink",
+      "type": "object"
+    },
+    "CausalLinkTypeEnum": {
+      "description": "How a CausalLink sits in one CausalGraph. A link in a graph is direct relative to that graph's variables: no other variable in the graph lies between cause and effect. These values say whether the graph knowingly leaves intermediates out, so the same link can be DIRECT in a coarse graph and INDIRECT in a finer one.",
+      "enum": [
+        "DIRECT",
+        "INDIRECT_KNOWN_INTERMEDIATES",
+        "INDIRECT_UNKNOWN_INTERMEDIATES",
+        "UNKNOWN"
+      ],
+      "title": "CausalLinkTypeEnum",
+      "type": "string"
+    },
+    "CausalRelationEnum": {
+      "description": "Which kind of causal dependence a CausalLink asserts, independent of its sign (effect_direction) and of its directness in a graph (link_type). All are interventionist: each says what interventions on the cause would do to the effect. \"Prevents\" is not a separate value; it is a link whose effect_direction is DECREASES.",
+      "enum": [
+        "CAUSES",
+        "CONTRIBUTES_TO",
+        "ENABLES",
+        "REGULATES"
+      ],
+      "title": "CausalRelationEnum",
+      "type": "string"
+    },
+    "CausalVariable": {
+      "additionalProperties": false,
+      "description": "Something that can take different values and so can be intervened on: an entity together with the aspect of it that varies (CLCN5 + activity, endosomal acidification + rate), or a named state that can be present or absent. The relata of a CausalLink and the nodes of a CausalGraph. A bare gene or disease identifier is not a variable; say which aspect varies.",
+      "properties": {
+        "aspect": {
+          "$ref": "#/$defs/AspectEnum",
+          "description": "What about the entity varies. For a disease or phenotype, PRESENCE or SEVERITY. Omission means not stated."
+        },
+        "description": {
+          "description": "The variable in words, including where it is measured or holds.",
+          "pattern": "\\S",
+          "type": "string"
+        },
+        "entity": {
+          "description": "Optional identifier of the entity the variable is about (gene, process, cell type, phenotype, disease). Omit rather than invent one.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "has_embedding": {
+          "description": "Embedding records computed from this node (one per embedding model or text template). Available on every Node. Unhashable: attaching, replacing, or removing an embedding leaves the node's identifier unchanged. The forward, hashable direction is Embedding.embedding_of; if both are supplied they must agree.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "id": {
+          "description": "Unique identifier for a node — a CURIE shorthand or a full URI. For a Dataset this is its persistent identifier (e.g. a DOI).",
+          "type": "string"
+        },
+        "name": {
+          "description": "Human-readable name/label for a node.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "description",
+        "id"
+      ],
+      "title": "CausalVariable",
+      "type": "object"
+    },
+    "CellLineContext": {
+      "additionalProperties": false,
+      "description": "The cultured cell line a record applies to. Evidence from a cell line supports a proposition about a cell type in an organism only by analogy; the two contexts make that difference explicit.",
+      "properties": {
+        "cell_line": {
+          "description": "Identifier of a cultured cell line: a Cellosaurus accession written cellosaurus:<number> (CVCL_0025 is cellosaurus:0025), or a CLO or EFO cell-line term.",
+          "pattern": "^[A-Za-z][A-Za-z0-9._-]*:\\S+$",
+          "type": "string"
+        },
+        "context_type": {
+          "description": "The concrete Context class, e.g. `AncestryContext`. Hashed with the rest of the context, so different kinds never collide.",
+          "enum": [
+            "CellLineContext"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "cell_line",
+        "context_type"
+      ],
+      "title": "CellLineContext",
       "type": "object"
     },
     "CellState": {
@@ -1283,6 +1960,30 @@
       "title": "CellState",
       "type": "object"
     },
+    "CellTypeContext": {
+      "additionalProperties": false,
+      "description": "The cell type a record applies to, as a Cell Ontology term. Use CellLineContext for a cultured line.",
+      "properties": {
+        "cell_type": {
+          "description": "Cell Ontology term for a cell type in an organism, e.g. CL:0000066 for epithelial cell. A cultured cell line is a CellLineContext instead.",
+          "pattern": "^[A-Za-z][A-Za-z0-9._-]*:\\S+$",
+          "type": "string"
+        },
+        "context_type": {
+          "description": "The concrete Context class, e.g. `AncestryContext`. Hashed with the rest of the context, so different kinds never collide.",
+          "enum": [
+            "CellTypeContext"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "cell_type",
+        "context_type"
+      ],
+      "title": "CellTypeContext",
+      "type": "object"
+    },
     "CitationOccurrence": {
       "additionalProperties": false,
       "description": "An inline citation anchored in the exact saved Paragraph text. It pins an already-minted scientific object and a separate registry metadata revision. This value object has no independent identifier. Citation does not imply evidential support or public access. Offsets count Unicode code points, not UTF-16 code units or bytes.",
@@ -1310,7 +2011,7 @@
           "type": "integer"
         },
         "target_id": {
-          "description": "Exact Claim, Question, or most-specific KnowledgeGap identifier.",
+          "description": "Exact Claim, Question, or KnowledgeGap identifier.",
           "pattern": "\\S",
           "type": "string"
         }
@@ -1363,34 +2064,9 @@
           "$ref": "#/$defs/EvidenceDirectionEnum",
           "description": "Assessment direction, when reported. Omit for a simple assertion or when the method supplies no directional judgment; do not infer it by thresholding a score without a specified interpretation rule."
         },
-        "dismech_class": {
-          "description": "CURIE of the DISMECH class this node corresponds to, e.g. `dismech:MechanisticHypothesis`. Machine-readable restatement of the class-level `exact_mappings`, useful when only an instance is in hand.",
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "dismech_disease_term": {
-          "description": "The MONDO CURIE of the DISMECH disease this node attaches to (DISMECH `Disease.disease_term` -> DiseaseDescriptor -> Term.id). This is the stable, resolvable join key between the two models; prefer it over `dismech_entry_key`.",
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "dismech_entry_key": {
-          "description": "The upstream DISMECH string key for this entry — `Disease.name` for a disease, `hypothesis_group_id` for a mechanistic hypothesis. DISMECH uses plain strings as identifiers, so this is NOT a CURIE and MUST NOT be written into `id`.",
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "dismech_source_url": {
-          "description": "Deep link to the entry on https://dismech.monarchinitiative.org, for human review.",
-          "format": "uri",
-          "type": [
-            "string",
-            "null"
-          ]
+        "evidence_basis": {
+          "$ref": "#/$defs/EvidenceBasisEnum",
+          "description": "What the direction rests on relative to the proposition's contexts: in-context evidence, analogy, indirect evidence, or none (UNTESTED). Stated by the assessor; the evidence items' contexts let a reader check it. Omission means not stated."
         },
         "funded_by": {
           "description": "Authoritative Award CURIEs supporting this resource.",
@@ -1678,6 +2354,272 @@
       "title": "ClaimStatusEnum",
       "type": "string"
     },
+    "Collection": {
+      "additionalProperties": false,
+      "description": "A Set whose members are other DAPPER records rather than biological entities: the GeneSets of a GeneSetCollection or the Datasets of a ResultCollection. Abstract; use a subclass. Adds optional versioning: collection_key names the collection across versions, version labels this one, and was_revision_of points to the previous version. Each version is its own immutable, content-addressed record, so changing the membership makes a new version rather than editing an old one.",
+      "properties": {
+        "access_level": {
+          "$ref": "#/$defs/AccessLevelEnum",
+          "description": "Access tier for the resource (e.g. public, controlled)."
+        },
+        "alternate_identifier": {
+          "description": "Externally-assigned persistent identifiers for this resource — a DOI, an accession, a Handle, an ARK. `id` is DAPPER's own computed content address (`dapper:{ClassName}.{digest}`), which answers \"what exactly is this record?\". A DOI answers \"what does the publisher call this, and how do I cite it?\". Both are worth keeping, so neither displaces the other. `identifier_type` names the scheme.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "collection_key": {
+          "description": "Stable short name shared by every version of the collection, e.g. `pigean` or `cfde-inc`. The version's own id changes with its content; this does not.",
+          "pattern": "^[a-z0-9][a-z0-9._-]*$",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "controlled_access": {
+          "description": "Whether obtaining this resource requires a controlled-access request/review.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "dcc_url": {
+          "description": "URL to the source DCC portal page for this resource.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "description": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "drc_url": {
+          "description": "URL to the DRC (CFDE Workbench) entity/resource page.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "funded_by": {
+          "description": "Authoritative Award CURIEs supporting this resource.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "has_contributor": {
+          "description": "Contributing agents (Person/Organization CURIEs), distinct from the authoritative creators.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "has_creator": {
+          "description": "Authoritative creators (Person/Organization CURIEs).",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "has_embedding": {
+          "description": "Embedding records computed from this node (one per embedding model or text template). Available on every Node. Unhashable: attaching, replacing, or removing an embedding leaves the node's identifier unchanged. The forward, hashable direction is Embedding.embedding_of; if both are supplied they must agree.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "has_license": {
+          "description": "CURIE/URI of the License node.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "has_mirror_provenance": {
+          "description": "Mirror-appended provenance records. Append-only; mirrors add these but must not touch authoritative fields.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "has_recommended_citation": {
+          "description": "The authoritative RecommendedCitation node.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "id": {
+          "description": "Unique identifier for a node — a CURIE shorthand or a full URI. For a Dataset this is its persistent identifier (e.g. a DOI).",
+          "type": "string"
+        },
+        "is_described_by": {
+          "description": "Authoritative primary Publication CURIEs.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "member_type": {
+          "description": "The kind of member the set collects (e.g. gene, protein, variant).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "members": {
+          "description": "DAPPER identifiers of the member records. Membership contributes to the collection's identity; members do not point back in a hashed field, so adding a record to a collection never changes the record's own id.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "n_members": {
+          "description": "Count of members in the set.",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "name": {
+          "description": "Human-readable name/label for a node.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "version": {
+          "description": "Version label of this version of the collection, e.g. \"2026.11.0\" or \"v2\".",
+          "pattern": "\\S",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "was_attributed_to": {
+          "description": "Agent(s) (CURIEs) this resource is attributed to.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "was_derived_from": {
+          "description": "Upstream resource(s) (CURIEs) this one was derived from.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "was_generated_by": {
+          "description": "The Activity that generated/packaged this returned result.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "was_revision_of": {
+          "description": "The previous version of the same collection: same class and same collection_key. Omitted for the first version. Hashable, so versions form a chain that cannot be rewritten.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "title": "Collection",
+      "type": "object"
+    },
+    "Context": {
+      "additionalProperties": false,
+      "description": "A typed statement of the setting a record applies to, such as the ancestry group a dataset represents or the trait an analysis targets. Abstract: core says only that records can have contexts, and domain modules define the kinds (biology.yaml: AncestryContext, TraitContext, TissueContext, CellTypeContext, CellLineContext, OrganismContext). A value object without its own identifier; it is part of the owning record's identity.",
+      "properties": {
+        "context_type": {
+          "description": "The concrete Context class, e.g. `AncestryContext`. Hashed with the rest of the context, so different kinds never collide.",
+          "enum": [
+            "Context"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "context_type"
+      ],
+      "title": "Context",
+      "type": "object"
+    },
+    "Contextual": {
+      "additionalProperties": false,
+      "description": "Lets a record state the typed Contexts it applies to.",
+      "properties": {
+        "contexts": {
+          "description": "Typed settings a record applies to: what a Dataset represents or an Activity targets, where a Proposition is claimed to hold, or where an EvidenceItem's evidence was obtained. Kinds are defined in biology.yaml (ancestry, trait, tissue, cell type, cell line, organism). At most one context of each kind. Contexts are part of identity, including their order, so list them sorted by context_type. Omit when none applies.",
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/AncestryContext"
+              },
+              {
+                "$ref": "#/$defs/TraitContext"
+              },
+              {
+                "$ref": "#/$defs/TissueContext"
+              },
+              {
+                "$ref": "#/$defs/CellTypeContext"
+              },
+              {
+                "$ref": "#/$defs/CellLineContext"
+              },
+              {
+                "$ref": "#/$defs/OrganismContext"
+              }
+            ]
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        }
+      },
+      "title": "Contextual",
+      "type": "object"
+    },
     "ContributorRoleEnum": {
       "description": "The role a contributing agent played. Values mirror the DataCite kernel-4 `contributorType` enumeration. No `meaning:` CURIEs: kernel-4 is an XML Schema, so these are XSD enumeration values with no RDF term to point at.",
       "enum": [
@@ -1692,12 +2634,55 @@
       "title": "ContributorRoleEnum",
       "type": "string"
     },
-    "CorrespondsToDismech": {
+    "CorrespondsTo": {
       "additionalProperties": false,
-      "description": "Any DAPPER node → the DISMECH entry it corresponds to. The instance- level counterpart of the class-level `exact_mappings` in block (A).",
+      "description": "Any DAPPER node → an entry in an external resource that describes the same thing, such as an ontology term or a curated knowledge-base entry. The object is an external IRI or CURIE, not a node in the document. The default predicate is skos:closeMatch; use skos:exactMatch or skos:relatedMatch when that is what holds. Edges are not part of a node's identity, so adding or removing a correspondence never changes the node's id. Resource-specific subclasses (dismech.yaml: CorrespondsToDismech) add the fields their resource needs.",
       "properties": {
         "object": {
-          "description": "DISMECH entry identifier (prefer the MONDO CURIE).",
+          "description": "External IRI or CURIE of the corresponding entry.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "predicate": {
+          "description": "The predicate (relationship type) of an Edge.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "subject": {
+          "description": "DAPPER node id.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "title": "CorrespondsTo",
+      "type": "object"
+    },
+    "CorrespondsToDismech": {
+      "additionalProperties": false,
+      "description": "Any DAPPER node → the DISMECH entry it corresponds to: the disease's DISMECH page as the object, plus the DISMECH class and the entry's string key on that page.",
+      "properties": {
+        "dismech_class": {
+          "description": "CURIE of the DISMECH class of the entry, e.g. `dismech:MechanisticHypothesis`, `dismech:Pathophysiology`, `dismech:Phenotype` or `dismech:Disease`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "entry_key": {
+          "description": "The entry's DISMECH string key on that page: `Disease.name` for a disease, a hypothesis group id, or a Pathophysiology or Phenotype node name. DISMECH uses plain strings as identifiers, so this is NOT a CURIE.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "object": {
+          "description": "IRI of the disease's page on the DISMECH site, e.g. https://dismech.monarchinitiative.org/pages/disorders/Alzheimer_Disease.html. Not a disease ontology term: the subject corresponds to a DISMECH entry, not to the disease itself.",
           "type": [
             "string",
             "null"
@@ -1842,9 +2827,34 @@
             "null"
           ]
         },
-        "ancestry": {
-          "$ref": "#/$defs/AncestryEnum",
-          "description": "Source-reported population grouping represented by a Dataset or targeted by an Activity. Omit when unknown or not applicable. This records analysis scope, not individual ancestry proportions or the participant classification method."
+        "contexts": {
+          "description": "Typed settings a record applies to: what a Dataset represents or an Activity targets, where a Proposition is claimed to hold, or where an EvidenceItem's evidence was obtained. Kinds are defined in biology.yaml (ancestry, trait, tissue, cell type, cell line, organism). At most one context of each kind. Contexts are part of identity, including their order, so list them sorted by context_type. Omit when none applies.",
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/AncestryContext"
+              },
+              {
+                "$ref": "#/$defs/TraitContext"
+              },
+              {
+                "$ref": "#/$defs/TissueContext"
+              },
+              {
+                "$ref": "#/$defs/CellTypeContext"
+              },
+              {
+                "$ref": "#/$defs/CellLineContext"
+              },
+              {
+                "$ref": "#/$defs/OrganismContext"
+              }
+            ]
+          },
+          "type": [
+            "array",
+            "null"
+          ]
         },
         "controlled_access": {
           "description": "Whether obtaining this resource requires a controlled-access request/review.",
@@ -1860,32 +2870,23 @@
             "null"
           ]
         },
-        "dismech_class": {
-          "description": "CURIE of the DISMECH class this node corresponds to, e.g. `dismech:MechanisticHypothesis`. Machine-readable restatement of the class-level `exact_mappings`, useful when only an instance is in hand.",
+        "dimension_values": {
+          "description": "This Dataset's value along each of the dataset_dimensions of the ResultCollection that lists it, in that order. When a dimension also has a matching Context (trait, ancestry), the two must agree.",
+          "items": {
+            "$ref": "#/$defs/DimensionValue"
+          },
           "type": [
-            "string",
+            "array",
             "null"
           ]
         },
-        "dismech_disease_term": {
-          "description": "The MONDO CURIE of the DISMECH disease this node attaches to (DISMECH `Disease.disease_term` -> DiseaseDescriptor -> Term.id). This is the stable, resolvable join key between the two models; prefer it over `dismech_entry_key`.",
+        "file_roles": {
+          "description": "The role each of this Dataset's files plays in its ResultCollection, e.g. `gene_stats`. Every role's file is also listed in has_file.",
+          "items": {
+            "$ref": "#/$defs/FileRole"
+          },
           "type": [
-            "string",
-            "null"
-          ]
-        },
-        "dismech_entry_key": {
-          "description": "The upstream DISMECH string key for this entry — `Disease.name` for a disease, `hypothesis_group_id` for a mechanistic hypothesis. DISMECH uses plain strings as identifiers, so this is NOT a CURIE and MUST NOT be written into `id`.",
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "dismech_source_url": {
-          "description": "Deep link to the entry on https://dismech.monarchinitiative.org, for human review.",
-          "format": "uri",
-          "type": [
-            "string",
+            "array",
             "null"
           ]
         },
@@ -2050,14 +3051,6 @@
           "$ref": "#/$defs/ResourceTypeEnum",
           "description": "DataCite-style resource type (resourceTypeGeneral) for this dataset."
         },
-        "trait": {
-          "description": "Identifier of the trait measured by a Dataset or targeted by an Activity. Prefer a stable catalog CURIE, such as KPN.TRAIT:0000096 for atrial fibrillation, over a source abbreviation such as AF. External trait definitions remain in their catalog; no local trait node is required.",
-          "pattern": "^[A-Za-z][A-Za-z0-9._-]*:\\S+$",
-          "type": [
-            "string",
-            "null"
-          ]
-        },
         "version": {
           "description": "Dataset version string (e.g. \"2.1.0\").",
           "type": [
@@ -2099,42 +3092,302 @@
       "title": "Dataset",
       "type": "object"
     },
-    "DismechLinked": {
+    "DimensionValue": {
       "additionalProperties": false,
-      "description": "Mixin adding pointers from a DAPPER node to the DISMECH entry it corresponds to. Applied to any class that has a DISMECH counterpart. These are POINTERS, not copies — the curated content stays upstream in DISMECH and is fetched by following them. This keeps the two models harmonized without duplicating (and then drifting from) Monarch's data.",
+      "description": "One Dataset's position along one of its collection's dimensions, e.g. dimension `trait` with dimension_value `KPN.TRAIT:0000505`. A value object without its own identifier; it contributes to the owning Dataset's identity.",
       "properties": {
-        "dismech_class": {
-          "description": "CURIE of the DISMECH class this node corresponds to, e.g. `dismech:MechanisticHypothesis`. Machine-readable restatement of the class-level `exact_mappings`, useful when only an instance is in hand.",
+        "dimension": {
+          "description": "Dimension name, one of the owning collection's dataset_dimensions.",
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "type": "string"
+        },
+        "dimension_value": {
+          "description": "The value along that dimension, as a CURIE when one exists (a trait identifier) or the source's own label otherwise (a library name). Identifier schemes are the data's, not the profile's: DAPPER does not normalize them.",
+          "pattern": "\\S",
+          "type": "string"
+        }
+      },
+      "required": [
+        "dimension",
+        "dimension_value"
+      ],
+      "title": "DimensionValue",
+      "type": "object"
+    },
+    "DiscriminatingExperiment": {
+      "additionalProperties": false,
+      "description": "A proposed experiment stated causally: the causal estimands it would measure (each a treatment set by an intervention, contrasted with a reference value, and an outcome read out), the instruments it would use when the treatment cannot be set directly, and what each tested proposition predicts. It discriminates: on at least one estimand, two predictions from different propositions (or a proposition holding and failing) differ. The experimental system is its `contexts`.",
+      "properties": {
+        "access_level": {
+          "$ref": "#/$defs/AccessLevelEnum",
+          "description": "Access tier for the resource (e.g. public, controlled)."
+        },
+        "addresses_gaps": {
+          "description": "KnowledgeGaps the experiment would close.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "alternate_identifier": {
+          "description": "Externally-assigned persistent identifiers for this resource — a DOI, an accession, a Handle, an ARK. `id` is DAPPER's own computed content address (`dapper:{ClassName}.{digest}`), which answers \"what exactly is this record?\". A DOI answers \"what does the publisher call this, and how do I cite it?\". Both are worth keeping, so neither displaces the other. `identifier_type` names the scheme.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "contexts": {
+          "description": "Typed settings a record applies to: what a Dataset represents or an Activity targets, where a Proposition is claimed to hold, or where an EvidenceItem's evidence was obtained. Kinds are defined in biology.yaml (ancestry, trait, tissue, cell type, cell line, organism). At most one context of each kind. Contexts are part of identity, including their order, so list them sorted by context_type. Omit when none applies.",
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/AncestryContext"
+              },
+              {
+                "$ref": "#/$defs/TraitContext"
+              },
+              {
+                "$ref": "#/$defs/TissueContext"
+              },
+              {
+                "$ref": "#/$defs/CellTypeContext"
+              },
+              {
+                "$ref": "#/$defs/CellLineContext"
+              },
+              {
+                "$ref": "#/$defs/OrganismContext"
+              }
+            ]
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "controlled_access": {
+          "description": "Whether obtaining this resource requires a controlled-access request/review.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "description": {
+          "description": "The experiment in words; the protocol, controls and readouts.",
+          "pattern": "\\S",
+          "type": "string"
+        },
+        "estimands": {
+          "description": "The causal quantities the experiment would measure, such as the average effect of knocking out a gene on a readout, one per readout.",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "evidence_design": {
+          "$ref": "#/$defs/EvidenceDesignEnum",
+          "description": "The design the experiment's evidence would have, usually EXPERIMENTAL_INTERVENTION, or NATURAL_EXPERIMENT for one that uses an instrument such as genotype."
+        },
+        "funded_by": {
+          "description": "Authoritative Award CURIEs supporting this resource.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "has_contributor": {
+          "description": "Contributing agents (Person/Organization CURIEs), distinct from the authoritative creators.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "has_creator": {
+          "description": "Authoritative creators (Person/Organization CURIEs).",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "has_embedding": {
+          "description": "Embedding records computed from this node (one per embedding model or text template). Available on every Node. Unhashable: attaching, replacing, or removing an embedding leaves the node's identifier unchanged. The forward, hashable direction is Embedding.embedding_of; if both are supplied they must agree.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "has_license": {
+          "description": "CURIE/URI of the License node.",
           "type": [
             "string",
             "null"
           ]
         },
-        "dismech_disease_term": {
-          "description": "The MONDO CURIE of the DISMECH disease this node attaches to (DISMECH `Disease.disease_term` -> DiseaseDescriptor -> Term.id). This is the stable, resolvable join key between the two models; prefer it over `dismech_entry_key`.",
+        "has_mirror_provenance": {
+          "description": "Mirror-appended provenance records. Append-only; mirrors add these but must not touch authoritative fields.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "has_recommended_citation": {
+          "description": "The authoritative RecommendedCitation node.",
           "type": [
             "string",
             "null"
           ]
         },
-        "dismech_entry_key": {
-          "description": "The upstream DISMECH string key for this entry — `Disease.name` for a disease, `hypothesis_group_id` for a mechanistic hypothesis. DISMECH uses plain strings as identifiers, so this is NOT a CURIE and MUST NOT be written into `id`.",
+        "id": {
+          "description": "Unique identifier for a node — a CURIE shorthand or a full URI. For a Dataset this is its persistent identifier (e.g. a DOI).",
+          "type": "string"
+        },
+        "instruments": {
+          "description": "Instrumental variables: variables that shift a treatment, affect the outcome only through it, and share no cause with the outcome (e.g. a GenotypeVariable in Mendelian randomization). Used when the treatment cannot be set by the investigator.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "is_described_by": {
+          "description": "Authoritative primary Publication CURIEs.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "name": {
+          "description": "Human-readable name/label for a node.",
           "type": [
             "string",
             "null"
           ]
         },
-        "dismech_source_url": {
-          "description": "Deep link to the entry on https://dismech.monarchinitiative.org, for human review.",
-          "format": "uri",
+        "predictions": {
+          "description": "What each tested proposition predicts each estimand will show. At least two predictions on one estimand must differ. Order is part of identity.",
+          "items": {
+            "$ref": "#/$defs/EffectPrediction"
+          },
+          "minItems": 2,
+          "type": "array"
+        },
+        "tests": {
+          "description": "Propositions whose truth the experiment would bear on, such as a hypothesis and its alternative.",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "was_attributed_to": {
+          "description": "Agent(s) (CURIEs) this resource is attributed to.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "was_derived_from": {
+          "description": "Upstream resource(s) (CURIEs) this one was derived from.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "was_generated_by": {
+          "description": "The Activity that generated/packaged this returned result.",
           "type": [
             "string",
             "null"
           ]
         }
       },
-      "title": "DismechLinked",
+      "required": [
+        "estimands",
+        "predictions",
+        "description",
+        "tests",
+        "id"
+      ],
+      "title": "DiscriminatingExperiment",
       "type": "object"
+    },
+    "Distribution": {
+      "additionalProperties": false,
+      "description": "A probability distribution, given by family and parameters. An inline value.",
+      "properties": {
+        "description": {
+          "description": "Anything the family and parameters leave out, such as the data an EMPIRICAL distribution comes from.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "family": {
+          "$ref": "#/$defs/DistributionFamilyEnum",
+          "description": "The distribution family."
+        },
+        "parameters": {
+          "description": "The family's parameters (e.g. `mean` and `sd` for NORMAL).",
+          "items": {
+            "$ref": "#/$defs/Parameter"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "family"
+      ],
+      "title": "Distribution",
+      "type": "object"
+    },
+    "DistributionFamilyEnum": {
+      "description": "The family of a distribution; its parameters are named in `parameters`.",
+      "enum": [
+        "NORMAL",
+        "BERNOULLI",
+        "CATEGORICAL",
+        "POISSON",
+        "UNIFORM",
+        "EMPIRICAL"
+      ],
+      "title": "DistributionFamilyEnum",
+      "type": "string"
     },
     "DrsObject": {
       "additionalProperties": false,
@@ -2770,9 +4023,7 @@
           ]
         },
         "causal_steps": {
-          "items": {
-            "$ref": "#/$defs/CausalStep"
-          },
+          "items": {},
           "type": [
             "array",
             "null"
@@ -5307,6 +6558,68 @@
       "title": "Edge",
       "type": "object"
     },
+    "EffectDirectionEnum": {
+      "description": "How raising the cause variable changes the effect variable, for a binary state, from absent to present.",
+      "enum": [
+        "INCREASES",
+        "DECREASES",
+        "CHANGES"
+      ],
+      "title": "EffectDirectionEnum",
+      "type": "string"
+    },
+    "EffectPrediction": {
+      "additionalProperties": false,
+      "description": "What one proposition predicts an estimand will show: if the proposition holds (or, with `proposition_holds: false`, if it fails), the outcome changes this way under the estimand's interventions. An inline value.",
+      "properties": {
+        "estimand": {
+          "description": "The causal quantity the prediction is about; one of the experiment's estimands.",
+          "type": "string"
+        },
+        "predicted_change": {
+          "$ref": "#/$defs/PredictedChangeEnum",
+          "description": "What the estimand is predicted to show."
+        },
+        "proposition": {
+          "description": "The proposition whose truth or falsity the prediction follows from.",
+          "type": "string"
+        },
+        "proposition_holds": {
+          "description": "False for what follows if the proposition fails, such as no change when a link does not exist. Omission means it holds.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "rationale": {
+          "description": "Why the proposition predicts this, in words.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "proposition",
+        "predicted_change",
+        "estimand"
+      ],
+      "title": "EffectPrediction",
+      "type": "object"
+    },
+    "EffectScaleEnum": {
+      "description": "The scale on which an effect is expressed.",
+      "enum": [
+        "DIFFERENCE",
+        "RATIO",
+        "ODDS_RATIO",
+        "HAZARD_RATIO",
+        "LOG_ODDS_RATIO",
+        "STANDARDIZED_DIFFERENCE"
+      ],
+      "title": "EffectScaleEnum",
+      "type": "string"
+    },
     "Embedding": {
       "additionalProperties": false,
       "allOf": [
@@ -5591,6 +6904,41 @@
       "title": "EmbeddingNormalizationEnum",
       "type": "string"
     },
+    "EstimandKindEnum": {
+      "description": "The causal quantity a CausalEstimand names, always a population average. Average and controlled direct effects are defined by interventions alone. Natural direct and indirect effects are nested counterfactuals: they hold the mediator at the value it would take under the other treatment, which a structural causal model defines but experiments on the treatment and mediator cannot identify by themselves.",
+      "enum": [
+        "AVERAGE_EFFECT",
+        "CONDITIONAL_AVERAGE_EFFECT",
+        "CONTROLLED_DIRECT_EFFECT",
+        "NATURAL_DIRECT_EFFECT",
+        "NATURAL_INDIRECT_EFFECT"
+      ],
+      "title": "EstimandKindEnum",
+      "type": "string"
+    },
+    "EvidenceBasisEnum": {
+      "description": "What a Claim's direction rests on, relative to the proposition's own contexts: evidence obtained there, evidence from elsewhere, evidence about neighbouring propositions only, or none. Independent of direction: a link shown in another organism and a link contradicted in the target tissue differ in basis, not only in sign. When evidence is mixed, the basis is the strongest among the items that carry the claim's direction (IN_CONTEXT, then BY_ANALOGY, then INDIRECT).",
+      "enum": [
+        "IN_CONTEXT",
+        "BY_ANALOGY",
+        "INDIRECT",
+        "UNTESTED"
+      ],
+      "title": "EvidenceBasisEnum",
+      "type": "string"
+    },
+    "EvidenceDesignEnum": {
+      "description": "How close the evidence comes to the intervention that a causal proposition is about. Describes the evidence, never the proposition.",
+      "enum": [
+        "EXPERIMENTAL_INTERVENTION",
+        "NATURAL_EXPERIMENT",
+        "OBSERVATIONAL",
+        "MECHANISTIC",
+        "COMPUTATIONAL"
+      ],
+      "title": "EvidenceDesignEnum",
+      "type": "string"
+    },
     "EvidenceDirectionEnum": {
       "description": "Direction of an assessment relative to its target proposition.",
       "enum": [
@@ -5605,18 +6953,59 @@
     },
     "EvidenceItem": {
       "additionalProperties": false,
-      "description": "Evidence used in an attributed assessment of a target proposition. Can retain a publication passage or use source Claims, with a direction, rationale, and assumptions. The target is a Proposition rather than the owning Claim, so Claim -> EvidenceItem -> Proposition has no back-reference cycle. Reuse across Claims requires the same target and interpretation.",
-      "if": {
-        "properties": {
-          "source_claims": {
-            "items": {},
-            "type": "array"
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "source_claims": {
+                "items": {},
+                "type": "array"
+              }
+            },
+            "required": [
+              "source_claims"
+            ]
+          },
+          "then": {
+            "properties": {
+              "context": {},
+              "direction": {},
+              "explanation": {},
+              "target_proposition": {}
+            },
+            "required": [
+              "target_proposition",
+              "direction",
+              "explanation",
+              "context"
+            ]
           }
         },
-        "required": [
-          "source_claims"
-        ]
-      },
+        {
+          "if": {
+            "properties": {
+              "value_locators": {
+                "items": {},
+                "type": "array"
+              }
+            },
+            "required": [
+              "value_locators"
+            ]
+          },
+          "then": {
+            "properties": {
+              "explanation": {},
+              "target_proposition": {}
+            },
+            "required": [
+              "target_proposition",
+              "explanation"
+            ]
+          }
+        }
+      ],
+      "description": "Evidence used in an attributed assessment of a target proposition. Its `contexts` say where the evidence was obtained (organism, cell line, cell type, tissue); when they differ from the target proposition's contexts, the evidence bears on it by analogy. Can retain a publication passage, use source Claims, or ground directly in result-file values via value_locators, with a direction, rationale, and assumptions. At least one grounding (source_claims, value_locators, reference, or snippet) should be present. The target is a Proposition rather than the owning Claim, so Claim -> EvidenceItem -> Proposition has no back-reference cycle. Reuse across Claims requires the same target and interpretation.",
       "properties": {
         "access_level": {
           "$ref": "#/$defs/AccessLevelEnum",
@@ -5649,6 +7038,35 @@
             "null"
           ]
         },
+        "contexts": {
+          "description": "Typed settings a record applies to: what a Dataset represents or an Activity targets, where a Proposition is claimed to hold, or where an EvidenceItem's evidence was obtained. Kinds are defined in biology.yaml (ancestry, trait, tissue, cell type, cell line, organism). At most one context of each kind. Contexts are part of identity, including their order, so list them sorted by context_type. Omit when none applies.",
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/AncestryContext"
+              },
+              {
+                "$ref": "#/$defs/TraitContext"
+              },
+              {
+                "$ref": "#/$defs/TissueContext"
+              },
+              {
+                "$ref": "#/$defs/CellTypeContext"
+              },
+              {
+                "$ref": "#/$defs/CellLineContext"
+              },
+              {
+                "$ref": "#/$defs/OrganismContext"
+              }
+            ]
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
         "controlled_access": {
           "description": "Whether obtaining this resource requires a controlled-access request/review.",
           "type": [
@@ -5660,6 +7078,10 @@
           "$ref": "#/$defs/EvidenceDirectionEnum",
           "description": "Direction of this evidence use relative to target_proposition."
         },
+        "evidence_design": {
+          "$ref": "#/$defs/EvidenceDesignEnum",
+          "description": "How the evidence was obtained relative to the intervention a causal target proposition is about. Omission means not classified."
+        },
         "evidence_source": {
           "description": "Where the evidence was drawn from (database, deep-research run, ...).",
           "type": [
@@ -5669,6 +7091,13 @@
         },
         "explanation": {
           "description": "Curator/agent rationale for how the passage or source claims bear on the target proposition.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "explanatory_model": {
+          "description": "Optional explanatory model used in the interpretation.",
           "type": [
             "string",
             "null"
@@ -5759,10 +7188,13 @@
             "null"
           ]
         },
-        "mechanistic_model": {
-          "description": "Optional biological structure used in the interpretation.",
+        "measured_variables": {
+          "description": "The variables this evidence itself set or measured: what was intervened on or varied, and what was read out. For a causal target, evidence naming the target's own cause and effect bears on it directly (in its contexts, or by analogy in others); evidence that names other variables (a sibling gene, another readout) bears on it only indirectly. Add a CausalVariable for a variable the model lacks.",
+          "items": {
+            "type": "string"
+          },
           "type": [
-            "string",
+            "array",
             "null"
           ]
         },
@@ -5795,11 +7227,10 @@
           ]
         },
         "source_claims": {
-          "description": "Source assessments used as evidence; not automatically accepted as true.",
+          "description": "Source assessments used as evidence; not automatically accepted as true. Optional since 0.3.0-a1, so evidence read directly from a result file can ground in value_locators without a synthetic intermediate claim.",
           "items": {
             "type": "string"
           },
-          "minItems": 1,
           "type": [
             "array",
             "null"
@@ -5809,6 +7240,16 @@
           "description": "Proposition to which direction and explanation apply.",
           "type": [
             "string",
+            "null"
+          ]
+        },
+        "value_locators": {
+          "description": "Exact file spans grounding this evidence at the result-file boundary; the preferred grounding for evidence read directly from a result file. Added in 0.3.0-a1.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
             "null"
           ]
         },
@@ -5843,20 +7284,6 @@
       "required": [
         "id"
       ],
-      "then": {
-        "properties": {
-          "context": {},
-          "direction": {},
-          "explanation": {},
-          "target_proposition": {}
-        },
-        "required": [
-          "target_proposition",
-          "direction",
-          "explanation",
-          "context"
-        ]
-      },
       "title": "EvidenceItem",
       "type": "object"
     },
@@ -5961,6 +7388,38 @@
       "title": "EvidencePackage",
       "type": "object"
     },
+    "ExplanatoryModel": {
+      "additionalProperties": false,
+      "description": "Abstract base for explicit structure that a Proposition elaborates, a ScientificAccount considers, or an EvidenceItem interprets through, e.g. a causal chain. It is content, not an assessment: confidence, review status and evidence live on Claim. The reasoning layer refers only to this class; domain modules define the concrete kinds (mechanisms.yaml: MechanisticModel). Abstract, so it never appears in an identifier.",
+      "properties": {
+        "has_embedding": {
+          "description": "Embedding records computed from this node (one per embedding model or text template). Available on every Node. Unhashable: attaching, replacing, or removing an embedding leaves the node's identifier unchanged. The forward, hashable direction is Embedding.embedding_of; if both are supplied they must agree.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "id": {
+          "description": "Unique identifier for a node — a CURIE shorthand or a full URI. For a Dataset this is its persistent identifier (e.g. a DOI).",
+          "type": "string"
+        },
+        "name": {
+          "description": "Human-readable name/label for a node.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "title": "ExplanatoryModel",
+      "type": "object"
+    },
     "File": {
       "additionalProperties": false,
       "description": "A single file used or generated by an Activity, including local, intermediate, and published artifacts. Input, intermediate, and output are roles established by Used and WasGeneratedBy edges, not separate file types. No C2M2 registration or DRS service is required. C2M2File specializes this class with C2M2 identifiers and portal metadata.",
@@ -6052,6 +7511,208 @@
       "title": "File",
       "type": "object"
     },
+    "FileRole": {
+      "additionalProperties": false,
+      "description": "The role a File plays in a Dataset of a ResultCollection, e.g. `gene_stats` or `membership`. Role names, formats and parsing rules are declared in the collection manifest. A value object without its own identifier; it contributes to the owning Dataset's identity.",
+      "properties": {
+        "file": {
+          "description": "The File playing the role; it must also be listed in the Dataset's has_file.",
+          "type": "string"
+        },
+        "role": {
+          "description": "Role name declared by the collection manifest.",
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "role",
+        "file"
+      ],
+      "title": "FileRole",
+      "type": "object"
+    },
+    "Framing": {
+      "additionalProperties": false,
+      "description": "What a ScientificAccount sets out to address: a Question, a KnowledgeGap, or a Hypothesis. An account lists one or more framings in order. A framing carries no truth assessment or confidence score, and accounts can share a framing while answering it differently. DISMECH records the same idea as a Discussion with a kind (OPEN_QUESTION, KNOWLEDGE_GAP, EMERGING_HYPOTHESIS, ...).",
+      "properties": {
+        "about_entities": {
+          "description": "Identifiers of diseases, genes, mechanisms, phenotypes, or other entities that this framing concerns. These supply entity context, not proposed answers or evidence. Omit when unavailable; do not invent identifiers.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "access_level": {
+          "$ref": "#/$defs/AccessLevelEnum",
+          "description": "Access tier for the resource (e.g. public, controlled)."
+        },
+        "alternate_identifier": {
+          "description": "Externally-assigned persistent identifiers for this resource — a DOI, an accession, a Handle, an ARK. `id` is DAPPER's own computed content address (`dapper:{ClassName}.{digest}`), which answers \"what exactly is this record?\". A DOI answers \"what does the publisher call this, and how do I cite it?\". Both are worth keeping, so neither displaces the other. `identifier_type` names the scheme.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "controlled_access": {
+          "description": "Whether obtaining this resource requires a controlled-access request/review.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "funded_by": {
+          "description": "Authoritative Award CURIEs supporting this resource.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "has_contributor": {
+          "description": "Contributing agents (Person/Organization CURIEs), distinct from the authoritative creators.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "has_creator": {
+          "description": "Authoritative creators (Person/Organization CURIEs).",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "has_embedding": {
+          "description": "Embedding records computed from this node (one per embedding model or text template). Available on every Node. Unhashable: attaching, replacing, or removing an embedding leaves the node's identifier unchanged. The forward, hashable direction is Embedding.embedding_of; if both are supplied they must agree.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "has_license": {
+          "description": "CURIE/URI of the License node.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "has_mirror_provenance": {
+          "description": "Mirror-appended provenance records. Append-only; mirrors add these but must not touch authoritative fields.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "has_recommended_citation": {
+          "description": "The authoritative RecommendedCitation node.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "id": {
+          "description": "Unique identifier for a node — a CURIE shorthand or a full URI. For a Dataset this is its persistent identifier (e.g. a DOI).",
+          "type": "string"
+        },
+        "is_described_by": {
+          "description": "Authoritative primary Publication CURIEs.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "name": {
+          "description": "Human-readable name/label for a node.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "scope": {
+          "description": "Biological or analytical setting that bounds this framing.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "text": {
+          "description": "The framing in natural language: the question asked, the gap, or how the account frames its hypothesis. Required for Question and KnowledgeGap.",
+          "pattern": "\\S",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "was_attributed_to": {
+          "description": "Agent(s) (CURIEs) this resource is attributed to.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "was_derived_from": {
+          "description": "Upstream resource(s) (CURIEs) this one was derived from.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "was_generated_by": {
+          "description": "The Activity that generated/packaged this returned result.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "title": "Framing",
+      "type": "object"
+    },
+    "FunctionalFormEnum": {
+      "description": "The form of a structural equation.",
+      "enum": [
+        "LINEAR",
+        "LOGISTIC",
+        "LOG_LINEAR",
+        "NONPARAMETRIC",
+        "CUSTOM"
+      ],
+      "title": "FunctionalFormEnum",
+      "type": "string"
+    },
     "FundedBy": {
       "additionalProperties": false,
       "description": "Dataset → Award (authoritative funding).",
@@ -6094,7 +7755,7 @@
       "type": "string"
     },
     "GapKindEnum": {
-      "description": "Kind of missing knowledge; independent of resolution or review status.",
+      "description": "Kind of missing knowledge; independent of resolution or review status. Values match the gap kinds of DISMECH's DiscussionKindEnum.",
       "enum": [
         "KNOWLEDGE_GAP",
         "HUMAN_MODEL_MISMATCH"
@@ -6731,7 +8392,7 @@
     },
     "GeneSetCollection": {
       "additionalProperties": false,
-      "description": "A collection of named GeneSet objects, commonly serialized as rows of a GMT file. Distinct from an individual gene set and from the physical file. Members may be omitted when only a library-level manifest is available; when supplied, members enumerates the complete collection.",
+      "description": "A collection of named GeneSet objects, commonly serialized as rows of a GMT file. Distinct from an individual gene set and from the physical file. The collections one resource publishes are grouped by a GeneSetLibrary. Members may be omitted when only a library-level manifest is available; when supplied, members enumerates the complete collection.",
       "properties": {
         "access_level": {
           "$ref": "#/$defs/AccessLevelEnum",
@@ -6749,6 +8410,14 @@
         },
         "assay": {
           "description": "Assay context shared by the member gene sets, if applicable.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "collection_key": {
+          "description": "Stable short name shared by every version of the collection, e.g. `pigean` or `cfde-inc`. The version's own id changes with its content; this does not.",
+          "pattern": "^[a-z0-9][a-z0-9._-]*$",
           "type": [
             "string",
             "null"
@@ -6943,6 +8612,14 @@
             "null"
           ]
         },
+        "version": {
+          "description": "Version label of this version of the collection, e.g. \"2026.11.0\" or \"v2\".",
+          "pattern": "\\S",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "was_attributed_to": {
           "description": "Agent(s) (CURIEs) this resource is attributed to.",
           "items": {
@@ -6969,12 +8646,706 @@
             "string",
             "null"
           ]
+        },
+        "was_revision_of": {
+          "description": "The previous version of this gene-set library (same collection_key).",
+          "type": [
+            "string",
+            "null"
+          ]
         }
       },
       "required": [
         "id"
       ],
       "title": "GeneSetCollection",
+      "type": "object"
+    },
+    "GeneSetLibrary": {
+      "additionalProperties": false,
+      "description": "The GeneSetCollections one resource publishes, e.g. every collection of the CFDE GTEx library. `was_attributed_to` names the organization the library comes from, the CFDE program first for a CFDE library, and `was_derived_from` the source Datasets its gene sets were computed from. Membership points from the library to its collections, so grouping collections into a library never changes a collection's or a gene set's identifier. A collection may belong to more than one library.",
+      "properties": {
+        "access_level": {
+          "$ref": "#/$defs/AccessLevelEnum",
+          "description": "Access tier for the resource (e.g. public, controlled)."
+        },
+        "alternate_identifier": {
+          "description": "Externally-assigned persistent identifiers for this resource — a DOI, an accession, a Handle, an ARK. `id` is DAPPER's own computed content address (`dapper:{ClassName}.{digest}`), which answers \"what exactly is this record?\". A DOI answers \"what does the publisher call this, and how do I cite it?\". Both are worth keeping, so neither displaces the other. `identifier_type` names the scheme.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "collection_key": {
+          "description": "Stable short name shared by every version of the collection, e.g. `pigean` or `cfde-inc`. The version's own id changes with its content; this does not.",
+          "pattern": "^[a-z0-9][a-z0-9._-]*$",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "controlled_access": {
+          "description": "Whether obtaining this resource requires a controlled-access request/review.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "dcc_url": {
+          "description": "URL to the source DCC portal page for this resource.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "description": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "drc_url": {
+          "description": "URL to the DRC (CFDE Workbench) entity/resource page.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "funded_by": {
+          "description": "Authoritative Award CURIEs supporting this resource.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "has_contributor": {
+          "description": "Contributing agents (Person/Organization CURIEs), distinct from the authoritative creators.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "has_creator": {
+          "description": "Authoritative creators (Person/Organization CURIEs).",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "has_embedding": {
+          "description": "Embedding records computed from this node (one per embedding model or text template). Available on every Node. Unhashable: attaching, replacing, or removing an embedding leaves the node's identifier unchanged. The forward, hashable direction is Embedding.embedding_of; if both are supplied they must agree.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "has_gmt_file": {
+          "description": "File serializing every gene set of the library as one GMT, when one exists.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "has_license": {
+          "description": "CURIE/URI of the License node.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "has_mirror_provenance": {
+          "description": "Mirror-appended provenance records. Append-only; mirrors add these but must not touch authoritative fields.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "has_recommended_citation": {
+          "description": "The authoritative RecommendedCitation node.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "id": {
+          "description": "Unique identifier for a node — a CURIE shorthand or a full URI. For a Dataset this is its persistent identifier (e.g. a DOI).",
+          "type": "string"
+        },
+        "is_described_by": {
+          "description": "Authoritative primary Publication CURIEs.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "member_type": {
+          "const": "gene_set_collection",
+          "description": "The kind of member the set collects (e.g. gene, protein, variant).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "members": {
+          "description": "The library's GeneSetCollections.",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "n_members": {
+          "description": "Number of member GeneSetCollections.",
+          "minimum": 1,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "n_sets": {
+          "description": "Number of distinct GeneSets across the library's collections.",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "name": {
+          "description": "Human-readable name/label for a node.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "version": {
+          "description": "Version label of this version of the collection, e.g. \"2026.11.0\" or \"v2\".",
+          "pattern": "\\S",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "was_attributed_to": {
+          "description": "Agent(s) (CURIEs) this resource is attributed to.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "was_derived_from": {
+          "description": "Upstream resource(s) (CURIEs) this one was derived from.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "was_generated_by": {
+          "description": "The Activity that generated/packaged this returned result.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "was_revision_of": {
+          "description": "The previous version of this library (same collection_key).",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "members",
+        "id"
+      ],
+      "title": "GeneSetLibrary",
+      "type": "object"
+    },
+    "GeneticAssociation": {
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "subject_entity": {}
+            },
+            "required": [
+              "subject_entity"
+            ]
+          },
+          "then": {
+            "properties": {
+              "object_entity": {},
+              "relation": {}
+            },
+            "required": [
+              "relation",
+              "object_entity"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "relation": {}
+            },
+            "required": [
+              "relation"
+            ]
+          },
+          "then": {
+            "properties": {
+              "object_entity": {},
+              "subject_entity": {}
+            },
+            "required": [
+              "subject_entity",
+              "object_entity"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "object_entity": {}
+            },
+            "required": [
+              "object_entity"
+            ]
+          },
+          "then": {
+            "properties": {
+              "relation": {},
+              "subject_entity": {}
+            },
+            "required": [
+              "subject_entity",
+              "relation"
+            ]
+          }
+        }
+      ],
+      "description": "A genotype co-varies with a trait or molecular phenotype, in the proposition's contexts (an ancestry for a disease association, a tissue for a QTL). An association, not a causal claim: a Claim assessing it carries the study's GeneticEffectEstimate, and a CausalLink from the genotype can cite that Claim as evidence.",
+      "properties": {
+        "associated_variable": {
+          "description": "What co-varies with the genotype: a disease's presence, a trait's level, or a gene's expression in a tissue.",
+          "type": "string"
+        },
+        "association_kind": {
+          "$ref": "#/$defs/GeneticAssociationKindEnum",
+          "description": "What co-varies with the genotype (a disease or trait, or a QTL's molecular phenotype)."
+        },
+        "contexts": {
+          "description": "Typed settings a record applies to: what a Dataset represents or an Activity targets, where a Proposition is claimed to hold, or where an EvidenceItem's evidence was obtained. Kinds are defined in biology.yaml (ancestry, trait, tissue, cell type, cell line, organism). At most one context of each kind. Contexts are part of identity, including their order, so list them sorted by context_type. Omit when none applies.",
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/AncestryContext"
+              },
+              {
+                "$ref": "#/$defs/TraitContext"
+              },
+              {
+                "$ref": "#/$defs/TissueContext"
+              },
+              {
+                "$ref": "#/$defs/CellTypeContext"
+              },
+              {
+                "$ref": "#/$defs/CellLineContext"
+              },
+              {
+                "$ref": "#/$defs/OrganismContext"
+              }
+            ]
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "explanatory_model": {
+          "description": "Optional explanatory model (a causal graph, mechanistic model or structural causal model) elaborating this proposition's content.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "genotype": {
+          "description": "The variant's allele dosage.",
+          "type": "string"
+        },
+        "has_embedding": {
+          "description": "Embedding records computed from this node (one per embedding model or text template). Available on every Node. Unhashable: attaching, replacing, or removing an embedding leaves the node's identifier unchanged. The forward, hashable direction is Embedding.embedding_of; if both are supplied they must agree.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "id": {
+          "description": "Unique identifier for a node — a CURIE shorthand or a full URI. For a Dataset this is its persistent identifier (e.g. a DOI).",
+          "type": "string"
+        },
+        "name": {
+          "description": "Human-readable name/label for a node.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "negated": {
+          "description": "Whether the structured proposition is negated. Distinct from an assessment that disputes the unnegated proposition.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "object_entity": {
+          "description": "Not used on a GeneticAssociation; the associated variable names the entity.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "proposition_kind": {
+          "$ref": "#/$defs/PropositionKindEnum",
+          "description": "Result or biological interpretation; independent of whether a Hypothesis frames it."
+        },
+        "relation": {
+          "description": "Not used on a GeneticAssociation.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "relation_kind": {
+          "$ref": "#/$defs/RelationKindEnum",
+          "const": "ASSOCIATION",
+          "description": "Always ASSOCIATION for a GeneticAssociation."
+        },
+        "scope": {
+          "description": "Conditions that constrain the proposition's meaning (trait, population, tissue, or fitted-factor context), in words. Use `contexts` for the typed ones (ancestry, trait); for a causal proposition they are the range over which the dependence is claimed to hold. Input provenance alone does not imply that the conclusion is restricted to the input's biological context.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "statement": {
+          "description": "Self-contained proposition text, including its scientific scope but excluding a particular assessor's confidence and execution metadata.",
+          "pattern": "\\S",
+          "type": "string"
+        },
+        "subject_entity": {
+          "description": "Not used on a GeneticAssociation; the genotype names the variant.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "genotype",
+        "associated_variable",
+        "association_kind",
+        "statement",
+        "relation_kind",
+        "id"
+      ],
+      "title": "GeneticAssociation",
+      "type": "object"
+    },
+    "GeneticAssociationKindEnum": {
+      "description": "What co-varies with the genotype: a disease or trait, or a molecular phenotype (QTL). How the study searched (genome-wide or candidate gene, meta-analysis or not) is on the GeneticEffectEstimate.",
+      "enum": [
+        "DISEASE_OR_TRAIT",
+        "EQTL",
+        "PQTL",
+        "SQTL",
+        "CAQTL",
+        "MQTL",
+        "OTHER_QTL"
+      ],
+      "title": "GeneticAssociationKindEnum",
+      "type": "string"
+    },
+    "GeneticEffectEstimate": {
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "score_kind": {
+                "const": "PROBABILITY"
+              }
+            },
+            "required": [
+              "score_kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "maximum": 1,
+                "minimum": 0
+              }
+            },
+            "required": [
+              "value"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "score_kind": {
+                "const": "POSTERIOR_PROBABILITY"
+              }
+            },
+            "required": [
+              "score_kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "maximum": 1,
+                "minimum": 0
+              }
+            },
+            "required": [
+              "value"
+            ]
+          }
+        }
+      ],
+      "description": "The size of a genetic effect or association per copy of the effect allele of the GenotypeVariable in the assessed proposition. `value` is the estimate (a beta, log odds ratio or normalized effect size) on `effect_scale`; the sign follows the effect allele.",
+      "properties": {
+        "effect_allele_frequency": {
+          "description": "Frequency of the effect allele in the analysed population.",
+          "maximum": 1,
+          "minimum": 0,
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "effect_scale": {
+          "$ref": "#/$defs/EffectScaleEnum",
+          "description": "The scale an effect is expressed on."
+        },
+        "has_embedding": {
+          "description": "Embedding records computed from this node (one per embedding model or text template). Available on every Node. Unhashable: attaching, replacing, or removing an embedding leaves the node's identifier unchanged. The forward, hashable direction is Embedding.embedding_of; if both are supplied they must agree.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "id": {
+          "description": "Unique identifier for a node — a CURIE shorthand or a full URI. For a Dataset this is its persistent identifier (e.g. a DOI).",
+          "type": "string"
+        },
+        "interpretation": {
+          "description": "What is estimated, its scale, and (for probabilities) the event and conditioning data/model. A posterior for a latent variable is not automatically a probability that a biological mechanism is true.",
+          "pattern": "\\S",
+          "type": "string"
+        },
+        "meta_analysis": {
+          "description": "True when the estimate combines several studies or cohorts (state how many in `number_of_studies`). Omission means not stated.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "metric": {
+          "description": "Exact source metric or output-column name; never inferred from the value.",
+          "pattern": "\\S",
+          "type": "string"
+        },
+        "name": {
+          "description": "Human-readable name/label for a node.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "number_of_cases": {
+          "description": "Cases in a case-control analysis; `sample_size` is their total with controls when given.",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "number_of_controls": {
+          "description": "Controls in a case-control analysis.",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "number_of_studies": {
+          "description": "Studies or cohorts combined in a meta-analysis.",
+          "minimum": 1,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "p_value": {
+          "description": "The reported p-value.",
+          "maximum": 1,
+          "minimum": 0,
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "sample_size": {
+          "description": "Number of individuals (or samples) in the analysis.",
+          "minimum": 1,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "score_kind": {
+          "$ref": "#/$defs/ClaimScoreKindEnum",
+          "const": "EFFECT_ESTIMATE",
+          "description": "Always EFFECT_ESTIMATE."
+        },
+        "standard_error": {
+          "description": "Standard error of the estimate, on the same scale.",
+          "minimum": 0,
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "study_scope": {
+          "$ref": "#/$defs/GeneticStudyScopeEnum",
+          "description": "Genome-wide or candidate-gene. Omission means not stated."
+        },
+        "value": {
+          "description": "Reported numeric value on the metric's scale.",
+          "type": "number"
+        }
+      },
+      "required": [
+        "effect_scale",
+        "score_kind",
+        "value",
+        "metric",
+        "interpretation",
+        "id"
+      ],
+      "title": "GeneticEffectEstimate",
+      "type": "object"
+    },
+    "GeneticStudyScopeEnum": {
+      "description": "How widely the study that produced an estimate searched the genome.",
+      "enum": [
+        "GENOME_WIDE",
+        "CANDIDATE_GENE"
+      ],
+      "title": "GeneticStudyScopeEnum",
+      "type": "string"
+    },
+    "GenotypeVariable": {
+      "additionalProperties": false,
+      "description": "Allele dosage at one variant: the number of copies (0, 1 or 2) of `effect_allele`. Alleles are on the forward strand of the current human reference assembly. A CausalLink's effect_direction from a GenotypeVariable is per added copy of the effect allele, as is any GeneticEffectEstimate on a proposition about it. Reporting the risk allele as the effect allele keeps the direction readable.",
+      "properties": {
+        "aspect": {
+          "$ref": "#/$defs/AspectEnum",
+          "const": "GENOTYPE",
+          "description": "Always GENOTYPE."
+        },
+        "description": {
+          "description": "The variable in words, including where it is measured or holds.",
+          "pattern": "\\S",
+          "type": "string"
+        },
+        "effect_allele": {
+          "description": "The allele whose dosage the variable counts, e.g. `T`; `-` for a deletion. One of the variant's alleles.",
+          "pattern": "^([ACGT]+|-)$",
+          "type": "string"
+        },
+        "entity": {
+          "description": "The variant, as a dbSNP rsID, e.g. dbSNP:rs2066847.",
+          "pattern": "^\\S+[:/]rs[0-9]+$",
+          "type": "string"
+        },
+        "has_embedding": {
+          "description": "Embedding records computed from this node (one per embedding model or text template). Available on every Node. Unhashable: attaching, replacing, or removing an embedding leaves the node's identifier unchanged. The forward, hashable direction is Embedding.embedding_of; if both are supplied they must agree.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "id": {
+          "description": "Unique identifier for a node — a CURIE shorthand or a full URI. For a Dataset this is its persistent identifier (e.g. a DOI).",
+          "type": "string"
+        },
+        "name": {
+          "description": "Human-readable name/label for a node.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "other_allele": {
+          "description": "The allele it is counted against, when the variant has more than two.",
+          "pattern": "^([ACGT]+|-)$",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "effect_allele",
+        "description",
+        "entity",
+        "aspect",
+        "id"
+      ],
+      "title": "GenotypeVariable",
       "type": "object"
     },
     "HasAgenticWorkspace": {
@@ -7033,35 +9404,6 @@
         }
       },
       "title": "HasAssertion",
-      "type": "object"
-    },
-    "HasCausalStep": {
-      "additionalProperties": false,
-      "description": "MechanisticModel → CausalStep.",
-      "properties": {
-        "object": {
-          "description": "The object node of an Edge (its `id`/CURIE).",
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "predicate": {
-          "description": "The predicate (relationship type) of an Edge.",
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "subject": {
-          "description": "The subject node of an Edge (its `id`/CURIE).",
-          "type": [
-            "string",
-            "null"
-          ]
-        }
-      },
-      "title": "HasCausalStep",
       "type": "object"
     },
     "HasContributor": {
@@ -7443,7 +9785,7 @@
     },
     "HashableNode": {
       "additionalProperties": false,
-      "description": "A Node whose `id` is a computed content address of the form `dapper:{ClassName}.{digest}` — the full LinkML class name, a dot, then a GA4GH `sha512t24u` digest over the slots marked `hashable`.\nThe digest covers hashable slots ONLY. Timestamps, signatures, mirror observations, workspace locations, and back-references are marked `unhashable` so that re-running, re-signing, mirroring, or re-hosting an artifact never changes what it is. See schema/identity/README.md for the DAPPER-ID-1 profile and schema/trusty-identifiers.md for why this is deliberately NOT a Trusty URI `RA` code.",
+      "description": "A Node whose `id` is a computed content address of the form `dapper:{ClassName}.{digest}` — the full LinkML class name, a dot, then a GA4GH `sha512t24u` digest over the slots marked `hashable`.\nThe digest covers hashable slots ONLY. Timestamps, signatures, mirror observations, workspace locations, and back-references are marked `unhashable` so that re-running, re-signing, mirroring, or re-hosting an artifact never changes what it is. See identity/README.md for the DAPPER-ID-1 profile and docs/guides/trusty-identifiers.md for why this is deliberately NOT a Trusty URI `RA` code.",
       "properties": {
         "has_embedding": {
           "description": "Embedding records computed from this node (one per embedding model or text template). Available on every Node. Unhashable: attaching, replacing, or removing an embedding leaves the node's identifier unchanged. The forward, hashable direction is Embedding.embedding_of; if both are supplied they must agree.",
@@ -7473,6 +9815,191 @@
       "title": "HashableNode",
       "type": "object"
     },
+    "Hypothesis": {
+      "additionalProperties": false,
+      "description": "A Proposition put forward for investigation in an account. The Hypothesis only frames it: it neither asserts the proposition nor changes its identity, and it carries no confidence, status or evidence. Those belong on Claims that assess the proposition, and any mechanistic structure on the proposition's ExplanatoryModel. Other accounts may frame the same proposition differently. Optional text records how this account phrases the hypothesis when that differs from the proposition's statement.",
+      "properties": {
+        "about_entities": {
+          "description": "Identifiers of diseases, genes, mechanisms, phenotypes, or other entities that this framing concerns. These supply entity context, not proposed answers or evidence. Omit when unavailable; do not invent identifiers.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "access_level": {
+          "$ref": "#/$defs/AccessLevelEnum",
+          "description": "Access tier for the resource (e.g. public, controlled)."
+        },
+        "alternate_identifier": {
+          "description": "Externally-assigned persistent identifiers for this resource — a DOI, an accession, a Handle, an ARK. `id` is DAPPER's own computed content address (`dapper:{ClassName}.{digest}`), which answers \"what exactly is this record?\". A DOI answers \"what does the publisher call this, and how do I cite it?\". Both are worth keeping, so neither displaces the other. `identifier_type` names the scheme.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "alternative_to": {
+          "description": "Hypotheses this one competes with as an explanation of the same thing: if one is the whole explanation, the other is not. Each proposition carries its own explanatory model, and Claims assess each separately. Name the relation on the later hypothesis only; identity cannot hold a cycle.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "controlled_access": {
+          "description": "Whether obtaining this resource requires a controlled-access request/review.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "funded_by": {
+          "description": "Authoritative Award CURIEs supporting this resource.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "has_contributor": {
+          "description": "Contributing agents (Person/Organization CURIEs), distinct from the authoritative creators.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "has_creator": {
+          "description": "Authoritative creators (Person/Organization CURIEs).",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "has_embedding": {
+          "description": "Embedding records computed from this node (one per embedding model or text template). Available on every Node. Unhashable: attaching, replacing, or removing an embedding leaves the node's identifier unchanged. The forward, hashable direction is Embedding.embedding_of; if both are supplied they must agree.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "has_license": {
+          "description": "CURIE/URI of the License node.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "has_mirror_provenance": {
+          "description": "Mirror-appended provenance records. Append-only; mirrors add these but must not touch authoritative fields.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "has_recommended_citation": {
+          "description": "The authoritative RecommendedCitation node.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "id": {
+          "description": "Unique identifier for a node — a CURIE shorthand or a full URI. For a Dataset this is its persistent identifier (e.g. a DOI).",
+          "type": "string"
+        },
+        "is_described_by": {
+          "description": "Authoritative primary Publication CURIEs.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "name": {
+          "description": "Human-readable name/label for a node.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "proposition": {
+          "description": "The Proposition proposed for investigation.",
+          "pattern": "\\S",
+          "type": "string"
+        },
+        "scope": {
+          "description": "Biological or analytical setting that bounds this framing.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "text": {
+          "description": "The framing in natural language: the question asked, the gap, or how the account frames its hypothesis. Required for Question and KnowledgeGap.",
+          "pattern": "\\S",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "was_attributed_to": {
+          "description": "Agent(s) (CURIEs) this resource is attributed to.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "was_derived_from": {
+          "description": "Upstream resource(s) (CURIEs) this one was derived from.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "was_generated_by": {
+          "description": "The Activity that generated/packaged this returned result.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "proposition",
+        "id"
+      ],
+      "title": "Hypothesis",
+      "type": "object"
+    },
     "IdentifierTypeEnum": {
       "description": "Type of a dataset persistent identifier.",
       "enum": [
@@ -7484,6 +10011,34 @@
       ],
       "title": "IdentifierTypeEnum",
       "type": "string"
+    },
+    "Intervention": {
+      "additionalProperties": false,
+      "description": "Setting one variable to a value, contrasted with a reference value (`do(X = value)` rather than `do(X = reference_value)`). An inline value.",
+      "properties": {
+        "reference_value": {
+          "description": "The value it is contrasted with, when the estimand is a contrast.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "value": {
+          "description": "The value the variable is set to.",
+          "pattern": "\\S",
+          "type": "string"
+        },
+        "variable": {
+          "description": "The CausalVariable an entry is about.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "variable",
+        "value"
+      ],
+      "title": "Intervention",
+      "type": "object"
     },
     "IsDescribedBy": {
       "additionalProperties": false,
@@ -7516,10 +10071,10 @@
     },
     "KnowledgeGap": {
       "additionalProperties": false,
-      "description": "A Question identifying knowledge that is missing. Inherited text expresses the inquiry; gap_description states what is not yet known. Recording a gap does not assess a proposed answer or imply that work has resolved it.",
+      "description": "Knowledge identified as missing. text expresses the inquiry the gap raises; gap_description states what is not yet known. Recording a gap does not assess a proposed answer or imply that work has resolved it. Corresponds to a DISMECH Discussion of kind KNOWLEDGE_GAP (or HUMAN_MODEL_MISMATCH).",
       "properties": {
         "about_entities": {
-          "description": "Identifiers of diseases, genes, mechanisms, phenotypes, or other entities that this inquiry concerns. These supply entity context, not proposed answers or evidence. Omit when unavailable; do not invent identifiers.",
+          "description": "Identifiers of diseases, genes, mechanisms, phenotypes, or other entities that this framing concerns. These supply entity context, not proposed answers or evidence. Omit when unavailable; do not invent identifiers.",
           "items": {
             "type": "string"
           },
@@ -7534,6 +10089,16 @@
         },
         "alternate_identifier": {
           "description": "Externally-assigned persistent identifiers for this resource — a DOI, an accession, a Handle, an ARK. `id` is DAPPER's own computed content address (`dapper:{ClassName}.{digest}`), which answers \"what exactly is this record?\". A DOI answers \"what does the publisher call this, and how do I cite it?\". Both are worth keeping, so neither displaces the other. `identifier_type` names the scheme.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "concerns": {
+          "description": "Propositions whose truth is the missing knowledge, e.g. the one untested CausalLink a mechanism depends on. The gap does not assess them.",
           "items": {
             "type": "string"
           },
@@ -7560,7 +10125,7 @@
           ]
         },
         "gap_description": {
-          "description": "The specific missing knowledge motivating the inherited question.",
+          "description": "The specific missing knowledge the gap identifies.",
           "pattern": "\\S",
           "type": "string"
         },
@@ -7644,14 +10209,14 @@
           ]
         },
         "scope": {
-          "description": "Biological or analytical setting that bounds this inquiry.",
+          "description": "Biological or analytical setting that bounds this framing.",
           "type": [
             "string",
             "null"
           ]
         },
         "text": {
-          "description": "The inquiry expressed in natural language.",
+          "description": "The inquiry the gap raises, in natural language.",
           "pattern": "\\S",
           "type": "string"
         },
@@ -7792,7 +10357,7 @@
     },
     "Mechanism": {
       "additionalProperties": false,
-      "description": "A biological mechanism invoked by a causal step. Intentionally thin — DISMECH's `Mechanism` is `name` + `description`, and the rich pathophysiology (cell types, biological processes, pathways, locations) lives upstream in DISMECH's `Pathophysiology`. Point at it with `DismechLinked` rather than copying it here.",
+      "description": "A biological mechanism that carries out a causal link. Intentionally thin: a name, a description and an optional GO process. Richer pathophysiology (cell types, pathways, locations) can be linked from an external resource with a CorrespondsTo edge (e.g. CorrespondsToDismech) rather than copied here.",
       "properties": {
         "biological_process": {
           "description": "GO biological process CURIE(s), e.g. `obo:GO_0006629`.",
@@ -7805,35 +10370,6 @@
           ]
         },
         "description": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "dismech_class": {
-          "description": "CURIE of the DISMECH class this node corresponds to, e.g. `dismech:MechanisticHypothesis`. Machine-readable restatement of the class-level `exact_mappings`, useful when only an instance is in hand.",
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "dismech_disease_term": {
-          "description": "The MONDO CURIE of the DISMECH disease this node attaches to (DISMECH `Disease.disease_term` -> DiseaseDescriptor -> Term.id). This is the stable, resolvable join key between the two models; prefer it over `dismech_entry_key`.",
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "dismech_entry_key": {
-          "description": "The upstream DISMECH string key for this entry — `Disease.name` for a disease, `hypothesis_group_id` for a mechanistic hypothesis. DISMECH uses plain strings as identifiers, so this is NOT a CURIE and MUST NOT be written into `id`.",
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "dismech_source_url": {
-          "description": "Deep link to the entry on https://dismech.monarchinitiative.org, for human review.",
-          "format": "uri",
           "type": [
             "string",
             "null"
@@ -7867,9 +10403,48 @@
       "title": "Mechanism",
       "type": "object"
     },
+    "MechanisticLink": {
+      "additionalProperties": false,
+      "description": "A CausalLink's place in a MechanisticModel, optionally naming the Mechanisms that carry the link out. \"Carried out by\" is a part-whole relation, not a further causal step. Together with its CausalLink it corresponds to a DISMECH CausalEdge.",
+      "properties": {
+        "intermediates": {
+          "description": "Known intermediates this graph leaves out, in words; expected when link_type is INDIRECT_KNOWN_INTERMEDIATES.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "link": {
+          "description": "The CausalLink this entry places in the graph.",
+          "type": "string"
+        },
+        "link_type": {
+          "$ref": "#/$defs/CausalLinkTypeEnum",
+          "description": "Directness of the link relative to this graph's variables. Omission means not recorded."
+        },
+        "via_mechanism": {
+          "description": "Mechanisms that carry out this link in this model.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "link"
+      ],
+      "title": "MechanisticLink",
+      "type": "object"
+    },
     "MechanisticModel": {
       "additionalProperties": false,
-      "description": "Optional biological model elaborating one or more causal relationships. Contains structure and scope, not an assessment, confidence, or review status. A Proposition may reference this model and Claims assess that proposition. Its use as a hypothesis belongs to a ScientificAccount.",
+      "description": "A CausalGraph proposed as a biological mechanism, whose links can name the Mechanisms that carry them out. Contains structure and scope, not an assessment, confidence, or review status. A Proposition may reference this model and Claims assess that proposition; an account proposes it for investigation with a Hypothesis framing. Corresponds to a DISMECH mechanistic hypothesis: one model per DISMECH hypothesis group (see dismech.yaml for the projection).",
       "properties": {
         "access_level": {
           "$ref": "#/$defs/AccessLevelEnum",
@@ -7895,6 +10470,35 @@
             "null"
           ]
         },
+        "contexts": {
+          "description": "Typed settings a record applies to: what a Dataset represents or an Activity targets, where a Proposition is claimed to hold, or where an EvidenceItem's evidence was obtained. Kinds are defined in biology.yaml (ancestry, trait, tissue, cell type, cell line, organism). At most one context of each kind. Contexts are part of identity, including their order, so list them sorted by context_type. Omit when none applies.",
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/AncestryContext"
+              },
+              {
+                "$ref": "#/$defs/TraitContext"
+              },
+              {
+                "$ref": "#/$defs/TissueContext"
+              },
+              {
+                "$ref": "#/$defs/CellTypeContext"
+              },
+              {
+                "$ref": "#/$defs/CellLineContext"
+              },
+              {
+                "$ref": "#/$defs/OrganismContext"
+              }
+            ]
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
         "controlled_access": {
           "description": "Whether obtaining this resource requires a controlled-access request/review.",
           "type": [
@@ -7906,47 +10510,8 @@
           "description": "Description of the proposed biological structure.",
           "type": "string"
         },
-        "dismech_class": {
-          "description": "CURIE of the DISMECH class this node corresponds to, e.g. `dismech:MechanisticHypothesis`. Machine-readable restatement of the class-level `exact_mappings`, useful when only an instance is in hand.",
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "dismech_disease_term": {
-          "description": "The MONDO CURIE of the DISMECH disease this node attaches to (DISMECH `Disease.disease_term` -> DiseaseDescriptor -> Term.id). This is the stable, resolvable join key between the two models; prefer it over `dismech_entry_key`.",
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "dismech_entry_key": {
-          "description": "The upstream DISMECH string key for this entry — `Disease.name` for a disease, `hypothesis_group_id` for a mechanistic hypothesis. DISMECH uses plain strings as identifiers, so this is NOT a CURIE and MUST NOT be written into `id`.",
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "dismech_source_url": {
-          "description": "Deep link to the entry on https://dismech.monarchinitiative.org, for human review.",
-          "format": "uri",
-          "type": [
-            "string",
-            "null"
-          ]
-        },
         "funded_by": {
           "description": "Authoritative Award CURIEs supporting this resource.",
-          "items": {
-            "type": "string"
-          },
-          "type": [
-            "array",
-            "null"
-          ]
-        },
-        "has_causal_step": {
-          "description": "Causal steps, ordered by each step's step_index.",
           "items": {
             "type": "string"
           },
@@ -7982,6 +10547,13 @@
           },
           "type": [
             "array",
+            "null"
+          ]
+        },
+        "has_feedback": {
+          "description": "True when the graph contains a feedback loop (a directed cycle). A cycle in a graph without it is an error.",
+          "type": [
+            "boolean",
             "null"
           ]
         },
@@ -8023,6 +10595,16 @@
             "null"
           ]
         },
+        "links": {
+          "description": "The graph's edges, each a CausalLink with its directness here. A link appears at most once. Order is part of identity.",
+          "items": {
+            "$ref": "#/$defs/MechanisticLink"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
         "name": {
           "description": "Human-readable name/label for a node.",
           "type": [
@@ -8030,26 +10612,19 @@
             "null"
           ]
         },
-        "object_entity": {
-          "description": "Optional downstream entity in the mechanistic model.",
-          "type": [
-            "string",
-            "null"
-          ]
-        },
         "scope": {
-          "description": "Biological conditions under which the model is proposed to apply.",
+          "description": "Conditions under which the graph is proposed to hold, in words.",
           "type": [
             "string",
             "null"
           ]
         },
-        "subject_entity": {
-          "description": "Optional upstream entity in the mechanistic model.",
-          "type": [
-            "string",
-            "null"
-          ]
+        "variables": {
+          "description": "The variable set the graph is over. Directness is relative to it, so it is explicit rather than read off the links. Every link's cause and effect must be listed.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
         },
         "was_attributed_to": {
           "description": "Agent(s) (CURIEs) this resource is attributed to.",
@@ -8081,6 +10656,7 @@
       },
       "required": [
         "description",
+        "variables",
         "id"
       ],
       "title": "MechanisticModel",
@@ -8515,7 +11091,7 @@
           ]
         },
         "trusty_uri": {
-          "description": "The real Trusty URI (an `RA…` artifact code) minted by nanopub-java when this nanopublication is actually published. NOT computed by schema/identity — see schema/trusty-identifiers.md, which is explicit that `RA` must not be reimplemented or approximated.\nDistinct from `id`, which is this repository's own `dapper:Nanopublication.{digest}` content address. Two identifiers, two different guarantees: keep them separate and never conflate them.",
+          "description": "The real Trusty URI (an `RA…` artifact code) minted by nanopub-java when this nanopublication is actually published. NOT computed by identity — see docs/guides/trusty-identifiers.md, which is explicit that `RA` must not be reimplemented or approximated.\nDistinct from `id`, which is this repository's own `dapper:Nanopublication.{digest}` content address. Two identifiers, two different guarantees: keep them separate and never conflate them.",
           "format": "uri",
           "type": [
             "string",
@@ -8568,9 +11144,33 @@
       "title": "Node",
       "type": "object"
     },
+    "OrganismContext": {
+      "additionalProperties": false,
+      "description": "The organism a record applies to. Evidence from a mouse model for a proposition about humans differs in this context.",
+      "properties": {
+        "context_type": {
+          "description": "The concrete Context class, e.g. `AncestryContext`. Hashed with the rest of the context, so different kinds never collide.",
+          "enum": [
+            "OrganismContext"
+          ],
+          "type": "string"
+        },
+        "organism": {
+          "description": "NCBI Taxonomy term for the organism, e.g. NCBITaxon:9606 (human) or NCBITaxon:10090 (mouse).",
+          "pattern": "^[A-Za-z][A-Za-z0-9._-]*:\\S+$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "organism",
+        "context_type"
+      ],
+      "title": "OrganismContext",
+      "type": "object"
+    },
     "Organization": {
       "additionalProperties": false,
-      "description": "An institution, consortium, or other organizational agent acting as a creator, contributor, or other responsible party.",
+      "description": "An institution, consortium, program or other organizational agent acting as a creator, contributor, or other responsible party. An organization can belong to a larger one (`parent_organization`): a laboratory to its institution, a data program to the ecosystem that funds it (GTEx to the Common Fund Data Ecosystem). Following the parents from any organization reaches the top of its hierarchy.",
       "properties": {
         "contributor_role": {
           "$ref": "#/$defs/ContributorRoleEnum",
@@ -8601,8 +11201,23 @@
             "null"
           ]
         },
+        "parent_organization": {
+          "description": "The larger organization this one is part of. Part of identity: a sub-organization is defined by what it belongs to. Parents form a hierarchy without cycles.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "ror": {
           "description": "ROR identifier (https://ror.org/...).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "url": {
+          "description": "The organization's home page.",
+          "format": "uri",
           "type": [
             "string",
             "null"
@@ -8830,6 +11445,34 @@
       "title": "Paragraph",
       "type": "object"
     },
+    "Parameter": {
+      "additionalProperties": false,
+      "description": "A named numeric parameter of an equation or distribution. An inline value.",
+      "properties": {
+        "description": {
+          "description": "What the parameter means, in words.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "symbol": {
+          "description": "The parameter's name, as used in `expression` or by the distribution family.",
+          "pattern": "\\S",
+          "type": "string"
+        },
+        "value": {
+          "description": "The parameter's value.",
+          "type": "number"
+        }
+      },
+      "required": [
+        "symbol",
+        "value"
+      ],
+      "title": "Parameter",
+      "type": "object"
+    },
     "Person": {
       "additionalProperties": false,
       "description": "An individual person acting as a creator, contributor, or other responsible party.",
@@ -8923,6 +11566,219 @@
       "title": "PortalLinked",
       "type": "object"
     },
+    "PredictedChangeEnum": {
+      "description": "What an estimand is predicted to show: a change in a direction, no change, or a change without a single sign. A CausalEstimand states what its own model predicts; an experiment's predictions state what each tested proposition predicts.",
+      "enum": [
+        "INCREASES",
+        "DECREASES",
+        "NO_CHANGE",
+        "CHANGES"
+      ],
+      "title": "PredictedChangeEnum",
+      "type": "string"
+    },
+    "ProposedExperiment": {
+      "additionalProperties": false,
+      "description": "An experiment that would bear on propositions, put forward rather than performed: what it tests, which gaps it would close, and the system it would run in (its `contexts`: organism, cell line, tissue). Content, not an assessment. Abstract, like ExplanatoryModel, so the reasoning layer can refer to it while scm.yaml defines the concrete kind (DiscriminatingExperiment, stated with interventions and causal estimands).",
+      "properties": {
+        "access_level": {
+          "$ref": "#/$defs/AccessLevelEnum",
+          "description": "Access tier for the resource (e.g. public, controlled)."
+        },
+        "addresses_gaps": {
+          "description": "KnowledgeGaps the experiment would close.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "alternate_identifier": {
+          "description": "Externally-assigned persistent identifiers for this resource — a DOI, an accession, a Handle, an ARK. `id` is DAPPER's own computed content address (`dapper:{ClassName}.{digest}`), which answers \"what exactly is this record?\". A DOI answers \"what does the publisher call this, and how do I cite it?\". Both are worth keeping, so neither displaces the other. `identifier_type` names the scheme.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "contexts": {
+          "description": "Typed settings a record applies to: what a Dataset represents or an Activity targets, where a Proposition is claimed to hold, or where an EvidenceItem's evidence was obtained. Kinds are defined in biology.yaml (ancestry, trait, tissue, cell type, cell line, organism). At most one context of each kind. Contexts are part of identity, including their order, so list them sorted by context_type. Omit when none applies.",
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/AncestryContext"
+              },
+              {
+                "$ref": "#/$defs/TraitContext"
+              },
+              {
+                "$ref": "#/$defs/TissueContext"
+              },
+              {
+                "$ref": "#/$defs/CellTypeContext"
+              },
+              {
+                "$ref": "#/$defs/CellLineContext"
+              },
+              {
+                "$ref": "#/$defs/OrganismContext"
+              }
+            ]
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "controlled_access": {
+          "description": "Whether obtaining this resource requires a controlled-access request/review.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "description": {
+          "description": "The experiment in words; the protocol, controls and readouts.",
+          "pattern": "\\S",
+          "type": "string"
+        },
+        "evidence_design": {
+          "$ref": "#/$defs/EvidenceDesignEnum",
+          "description": "The design the experiment's evidence would have, usually EXPERIMENTAL_INTERVENTION, or NATURAL_EXPERIMENT for one that uses an instrument such as genotype."
+        },
+        "funded_by": {
+          "description": "Authoritative Award CURIEs supporting this resource.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "has_contributor": {
+          "description": "Contributing agents (Person/Organization CURIEs), distinct from the authoritative creators.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "has_creator": {
+          "description": "Authoritative creators (Person/Organization CURIEs).",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "has_embedding": {
+          "description": "Embedding records computed from this node (one per embedding model or text template). Available on every Node. Unhashable: attaching, replacing, or removing an embedding leaves the node's identifier unchanged. The forward, hashable direction is Embedding.embedding_of; if both are supplied they must agree.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "has_license": {
+          "description": "CURIE/URI of the License node.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "has_mirror_provenance": {
+          "description": "Mirror-appended provenance records. Append-only; mirrors add these but must not touch authoritative fields.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "has_recommended_citation": {
+          "description": "The authoritative RecommendedCitation node.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "id": {
+          "description": "Unique identifier for a node — a CURIE shorthand or a full URI. For a Dataset this is its persistent identifier (e.g. a DOI).",
+          "type": "string"
+        },
+        "is_described_by": {
+          "description": "Authoritative primary Publication CURIEs.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "name": {
+          "description": "Human-readable name/label for a node.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "tests": {
+          "description": "Propositions whose truth the experiment would bear on, such as a hypothesis and its alternative.",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "was_attributed_to": {
+          "description": "Agent(s) (CURIEs) this resource is attributed to.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "was_derived_from": {
+          "description": "Upstream resource(s) (CURIEs) this one was derived from.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "was_generated_by": {
+          "description": "The Activity that generated/packaged this returned result.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "description",
+        "tests",
+        "id"
+      ],
+      "title": "ProposedExperiment",
+      "type": "object"
+    },
     "Proposition": {
       "additionalProperties": false,
       "allOf": [
@@ -8989,6 +11845,42 @@
       ],
       "description": "The content being asserted or evaluated, independent of a particular assessment, score, or execution. A text statement is required; a structured subject-predicate-object form is optional. DAPPER identifiers address the representation, not a guarantee of semantic equivalence between paraphrases.",
       "properties": {
+        "contexts": {
+          "description": "Typed settings a record applies to: what a Dataset represents or an Activity targets, where a Proposition is claimed to hold, or where an EvidenceItem's evidence was obtained. Kinds are defined in biology.yaml (ancestry, trait, tissue, cell type, cell line, organism). At most one context of each kind. Contexts are part of identity, including their order, so list them sorted by context_type. Omit when none applies.",
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/AncestryContext"
+              },
+              {
+                "$ref": "#/$defs/TraitContext"
+              },
+              {
+                "$ref": "#/$defs/TissueContext"
+              },
+              {
+                "$ref": "#/$defs/CellTypeContext"
+              },
+              {
+                "$ref": "#/$defs/CellLineContext"
+              },
+              {
+                "$ref": "#/$defs/OrganismContext"
+              }
+            ]
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "explanatory_model": {
+          "description": "Optional explanatory model (a causal graph, mechanistic model or structural causal model) elaborating this proposition's content.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "has_embedding": {
           "description": "Embedding records computed from this node (one per embedding model or text template). Available on every Node. Unhashable: attaching, replacing, or removing an embedding leaves the node's identifier unchanged. The forward, hashable direction is Embedding.embedding_of; if both are supplied they must agree.",
           "items": {
@@ -9002,13 +11894,6 @@
         "id": {
           "description": "Unique identifier for a node — a CURIE shorthand or a full URI. For a Dataset this is its persistent identifier (e.g. a DOI).",
           "type": "string"
-        },
-        "mechanistic_model": {
-          "description": "Optional mechanistic structure elaborating this proposition's content.",
-          "type": [
-            "string",
-            "null"
-          ]
         },
         "name": {
           "description": "Human-readable name/label for a node.",
@@ -9033,7 +11918,7 @@
         },
         "proposition_kind": {
           "$ref": "#/$defs/PropositionKindEnum",
-          "description": "Result or biological interpretation; independent of its role as a hypothesis."
+          "description": "Result or biological interpretation; independent of whether a Hypothesis frames it."
         },
         "relation": {
           "description": "Predicate of the optional structured proposition; does not itself assert truth.",
@@ -9042,8 +11927,12 @@
             "null"
           ]
         },
+        "relation_kind": {
+          "$ref": "#/$defs/RelationKindEnum",
+          "description": "Kind of dependence the content asserts (association, prediction, measurement, constitution or causation). Renderings use causal language only for CAUSATION. Omission means not classified."
+        },
         "scope": {
-          "description": "Conditions that constrain the proposition's meaning (trait, population, tissue, or fitted-factor context). Input provenance alone does not imply that the conclusion is restricted to the input's biological context.",
+          "description": "Conditions that constrain the proposition's meaning (trait, population, tissue, or fitted-factor context), in words. Use `contexts` for the typed ones (ancestry, trait); for a causal proposition they are the range over which the dependence is claimed to hold. Input provenance alone does not imply that the conclusion is restricted to the input's biological context.",
           "type": [
             "string",
             "null"
@@ -9287,10 +12176,10 @@
     },
     "Question": {
       "additionalProperties": false,
-      "description": "An inquiry to be addressed, independent of a proposed answer or assessment. It has no truth assessment or confidence score. Accounts can share the same question and propose different hypotheses in response.",
+      "description": "An inquiry to be addressed, independent of a proposed answer or assessment. Accounts can share the same question and propose different hypotheses in response.",
       "properties": {
         "about_entities": {
-          "description": "Identifiers of diseases, genes, mechanisms, phenotypes, or other entities that this inquiry concerns. These supply entity context, not proposed answers or evidence. Omit when unavailable; do not invent identifiers.",
+          "description": "Identifiers of diseases, genes, mechanisms, phenotypes, or other entities that this framing concerns. These supply entity context, not proposed answers or evidence. Omit when unavailable; do not invent identifiers.",
           "items": {
             "type": "string"
           },
@@ -9406,7 +12295,7 @@
           ]
         },
         "scope": {
-          "description": "Biological or analytical setting that bounds this inquiry.",
+          "description": "Biological or analytical setting that bounds this framing.",
           "type": [
             "string",
             "null"
@@ -9501,6 +12390,18 @@
       "title": "RecommendedCitation",
       "type": "object"
     },
+    "RelationKindEnum": {
+      "description": "What kind of dependence a proposition's content asserts, independent of the evidence for it. Only CAUSATION carries the interventionist reading; an association supported by a natural experiment is still an ASSOCIATION until a proposition says more.",
+      "enum": [
+        "ASSOCIATION",
+        "PREDICTION",
+        "MEASUREMENT",
+        "CONSTITUTION",
+        "CAUSATION"
+      ],
+      "title": "RelationKindEnum",
+      "type": "string"
+    },
     "ResourceTypeEnum": {
       "description": "DataCite-style resource type (resourceTypeGeneral) for the returned entity.",
       "enum": [
@@ -9515,6 +12416,259 @@
       ],
       "title": "ResourceTypeEnum",
       "type": "string"
+    },
+    "ResultCollection": {
+      "additionalProperties": false,
+      "description": "One version of a named collection of analysis results: its member Datasets of result files (each identified by the collection's dataset_dimensions, such as trait and gene-set library), the claim templates that mint Claims from rows of those files, the query templates that read them, and the manifest file the version was built from. collection_key and version are required. Claims do not reference the collection: a Claim's identity depends on its template and source file, not on which versions list them. A collection usually holds the results of one method; see methods.",
+      "properties": {
+        "access_level": {
+          "$ref": "#/$defs/AccessLevelEnum",
+          "description": "Access tier for the resource (e.g. public, controlled)."
+        },
+        "alternate_identifier": {
+          "description": "Externally-assigned persistent identifiers for this resource — a DOI, an accession, a Handle, an ARK. `id` is DAPPER's own computed content address (`dapper:{ClassName}.{digest}`), which answers \"what exactly is this record?\". A DOI answers \"what does the publisher call this, and how do I cite it?\". Both are worth keeping, so neither displaces the other. `identifier_type` names the scheme.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "collection_key": {
+          "description": "Stable short name shared by every version of the collection, e.g. `pigean` or `cfde-inc`. The version's own id changes with its content; this does not.",
+          "pattern": "^[a-z0-9][a-z0-9._-]*$",
+          "type": "string"
+        },
+        "controlled_access": {
+          "description": "Whether obtaining this resource requires a controlled-access request/review.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "dataset_dimensions": {
+          "description": "Ordered names of the dimensions that identify each Dataset in the collection, e.g. [trait, library]. Every member Dataset gives exactly one dimension_value for each, and no two members share all of them.",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "dcc_url": {
+          "description": "URL to the source DCC portal page for this resource.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "description": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "drc_url": {
+          "description": "URL to the DRC (CFDE Workbench) entity/resource page.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "funded_by": {
+          "description": "Authoritative Award CURIEs supporting this resource.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "has_claim_template": {
+          "description": "Files holding the claim templates that mint Claims from rows of the member Datasets' files. A minting Activity `used` the template File and the result File, and each Claim it generates names that Activity in was_generated_by, so a claim traces to its exact template bytes.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "has_contributor": {
+          "description": "Contributing agents (Person/Organization CURIEs), distinct from the authoritative creators.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "has_creator": {
+          "description": "Authoritative creators (Person/Organization CURIEs).",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "has_embedding": {
+          "description": "Embedding records computed from this node (one per embedding model or text template). Available on every Node. Unhashable: attaching, replacing, or removing an embedding leaves the node's identifier unchanged. The forward, hashable direction is Embedding.embedding_of; if both are supplied they must agree.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "has_license": {
+          "description": "CURIE/URI of the License node.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "has_manifest_file": {
+          "description": "The collection manifest this version was built from, declaring method-specific structure DAPPER does not model: row kinds, metrics, file formats and how each file role is parsed.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "has_mirror_provenance": {
+          "description": "Mirror-appended provenance records. Append-only; mirrors add these but must not touch authoritative fields.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "has_query_template": {
+          "description": "Files holding query templates that read this collection (parameters, a bounded plan and a runnable example), so the collection can describe how to query it.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "has_recommended_citation": {
+          "description": "The authoritative RecommendedCitation node.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "id": {
+          "description": "Unique identifier for a node — a CURIE shorthand or a full URI. For a Dataset this is its persistent identifier (e.g. a DOI).",
+          "type": "string"
+        },
+        "is_described_by": {
+          "description": "Authoritative primary Publication CURIEs.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "member_type": {
+          "const": "dataset",
+          "description": "The kind of member the set collects (e.g. gene, protein, variant).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "members": {
+          "description": "The Datasets in this version, each a slice of the results identified by its dimension_values, with its files assigned roles by file_roles.",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "methods": {
+          "description": "Analysis methods whose results this version holds, named as the software_name of the Activities that generated its result files (e.g. PIGEAN). One method is the norm. More than one is allowed but is usually an anti-pattern: scores from different methods have different meanings and must not be compared, ranked or combined. Prefer one collection per method and combine their claims in a ScientificAccount. See docs/guides/result-collections.md.",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "n_members": {
+          "description": "Number of member Datasets; when supplied agrees with members.",
+          "minimum": 1,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "name": {
+          "description": "Human-readable name/label for a node.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "version": {
+          "description": "Version label of this release of the collection, e.g. \"2026.11.0\".",
+          "pattern": "\\S",
+          "type": "string"
+        },
+        "was_attributed_to": {
+          "description": "Agent(s) (CURIEs) this resource is attributed to.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "was_derived_from": {
+          "description": "Upstream resource(s) (CURIEs) this one was derived from.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "was_generated_by": {
+          "description": "The Activity that generated/packaged this returned result.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "was_revision_of": {
+          "description": "The previous release of this collection (same collection_key).",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "methods",
+        "dataset_dimensions",
+        "collection_key",
+        "version",
+        "members",
+        "id"
+      ],
+      "title": "ResultCollection",
+      "type": "object"
     },
     "RoCratePackage": {
       "additionalProperties": false,
@@ -9571,15 +12725,7 @@
     },
     "ScientificAccount": {
       "additionalProperties": false,
-      "description": "An attributed scientific account organized as framing, context, claims, and optional closing. It is not a Claim and has no aggregate proposition or score. A hypothesis is a Proposition's role in this account. Membership and order do not imply causation or evidential support.",
-      "if": {
-        "properties": {
-          "context": {}
-        },
-        "required": [
-          "context"
-        ]
-      },
+      "description": "An attributed scientific account organized as framing, context, claims, and optional closing. It is not a Claim and has no aggregate proposition or score. Its framing is one or more Questions, KnowledgeGaps or Hypotheses, in order; a Hypothesis proposes an existing Proposition for investigation without asserting it. Membership and order do not imply causation or evidential support.",
       "properties": {
         "access_level": {
           "$ref": "#/$defs/AccessLevelEnum",
@@ -9641,6 +12787,22 @@
             "boolean",
             "null"
           ]
+        },
+        "explanatory_model": {
+          "description": "Optional explanatory model being considered; distinct from the analytical method.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "framing": {
+          "description": "Ordered, distinct Questions, KnowledgeGaps and Hypotheses this account addresses. An account may, for example, pose a question and propose a hypothesis in response.",
+          "items": {
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
         },
         "funded_by": {
           "description": "Authoritative Award CURIEs supporting this resource.",
@@ -9706,17 +12868,19 @@
             "null"
           ]
         },
-        "hypothesis": {
-          "description": "A proposition proposed for investigation in this account. This role neither asserts it nor changes its identity; other accounts may use the same proposition differently.",
-          "pattern": "\\S",
-          "type": [
-            "string",
-            "null"
-          ]
-        },
         "id": {
           "description": "Unique identifier for a node — a CURIE shorthand or a full URI. For a Dataset this is its persistent identifier (e.g. a DOI).",
           "type": "string"
+        },
+        "identified_gaps": {
+          "description": "KnowledgeGaps this account identifies as a result, such as the critical untested link of its model. Unlike `framing`, which says what the account set out to address, these are findings; a later account can take one as its framing.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
         },
         "is_described_by": {
           "description": "Authoritative primary Publication CURIEs.",
@@ -9728,13 +12892,6 @@
             "null"
           ]
         },
-        "mechanistic_model": {
-          "description": "Optional biological model being considered; distinct from the analytical method.",
-          "type": [
-            "string",
-            "null"
-          ]
-        },
         "name": {
           "description": "Human-readable name/label for a node.",
           "type": [
@@ -9742,11 +12899,13 @@
             "null"
           ]
         },
-        "question": {
-          "description": "The Question or KnowledgeGap motivating this account.",
-          "pattern": "\\S",
+        "proposed_experiments": {
+          "description": "Experiments this account proposes to test its propositions, such as one that would discriminate its hypothesis from an alternative or close an identified gap.",
+          "items": {
+            "type": "string"
+          },
           "type": [
-            "string",
+            "array",
             "null"
           ]
         },
@@ -9774,38 +12933,19 @@
         }
       },
       "required": [
+        "framing",
         "context",
         "component_claims",
         "was_generated_by",
         "was_attributed_to",
         "id"
       ],
-      "then": {
-        "anyOf": [
-          {
-            "properties": {
-              "question": {}
-            },
-            "required": [
-              "question"
-            ]
-          },
-          {
-            "properties": {
-              "hypothesis": {}
-            },
-            "required": [
-              "hypothesis"
-            ]
-          }
-        ]
-      },
       "title": "ScientificAccount",
       "type": "object"
     },
     "Set": {
       "additionalProperties": false,
-      "description": "A collection of members — \"an entity that provides a structure to some constituents, which are themselves entities\" (prov:Collection). Set is deliberately separate from Dataset: a Dataset is a set of *data* (schema:Dataset); a Set is a set of *things* (genes, proteins, variants). Members are referenced via `prov:hadMember`. Set carries the same attribution/provenance/mirror slots (ProvenancedResource) as Dataset, so a returned set is citable and its authoritative provenance is mirror-protected identically.",
+      "description": "A collection of members — \"an entity that provides a structure to some constituents, which are themselves entities\" (prov:Collection). Set is deliberately separate from Dataset: a Dataset is a set of *data* (schema:Dataset); a Set is a set of *things* (genes, proteins, variants). Members are referenced via `prov:hadMember`. Set carries the same attribution/provenance/mirror slots (ProvenancedResource) as Dataset, so a returned set is citable and its authoritative provenance is mirror-protected identically. A Set whose members are other DAPPER records (gene sets, datasets) is a Collection.",
       "properties": {
         "access_level": {
           "$ref": "#/$defs/AccessLevelEnum",
@@ -9991,6 +13131,295 @@
       "title": "Set",
       "type": "object"
     },
+    "StructuralCausalModel": {
+      "additionalProperties": false,
+      "description": "A CausalGraph with the functional and probabilistic content of a structural causal model: a VariableSpecification per variable, a distribution for each variable with no causes, and a StructuralEquation for each other variable. The graph is the model's causal diagram. Acyclic: `has_feedback` must not be true. An unmeasured common cause is a latent variable (observed false) with ordinary links to what it causes. A model fitted to data is its own record, generated by the fitting Activity and derived (was_derived_from) from the model it fits.",
+      "properties": {
+        "access_level": {
+          "$ref": "#/$defs/AccessLevelEnum",
+          "description": "Access tier for the resource (e.g. public, controlled)."
+        },
+        "alternate_identifier": {
+          "description": "Externally-assigned persistent identifiers for this resource — a DOI, an accession, a Handle, an ARK. `id` is DAPPER's own computed content address (`dapper:{ClassName}.{digest}`), which answers \"what exactly is this record?\". A DOI answers \"what does the publisher call this, and how do I cite it?\". Both are worth keeping, so neither displaces the other. `identifier_type` names the scheme.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "contexts": {
+          "description": "Typed settings a record applies to: what a Dataset represents or an Activity targets, where a Proposition is claimed to hold, or where an EvidenceItem's evidence was obtained. Kinds are defined in biology.yaml (ancestry, trait, tissue, cell type, cell line, organism). At most one context of each kind. Contexts are part of identity, including their order, so list them sorted by context_type. Omit when none applies.",
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/AncestryContext"
+              },
+              {
+                "$ref": "#/$defs/TraitContext"
+              },
+              {
+                "$ref": "#/$defs/TissueContext"
+              },
+              {
+                "$ref": "#/$defs/CellTypeContext"
+              },
+              {
+                "$ref": "#/$defs/CellLineContext"
+              },
+              {
+                "$ref": "#/$defs/OrganismContext"
+              }
+            ]
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "controlled_access": {
+          "description": "Whether obtaining this resource requires a controlled-access request/review.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "description": {
+          "description": "What the graph models, in words.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "equations": {
+          "description": "At most one equation per variable; none for a variable with no causes.",
+          "items": {
+            "$ref": "#/$defs/StructuralEquation"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "funded_by": {
+          "description": "Authoritative Award CURIEs supporting this resource.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "has_contributor": {
+          "description": "Contributing agents (Person/Organization CURIEs), distinct from the authoritative creators.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "has_creator": {
+          "description": "Authoritative creators (Person/Organization CURIEs).",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "has_embedding": {
+          "description": "Embedding records computed from this node (one per embedding model or text template). Available on every Node. Unhashable: attaching, replacing, or removing an embedding leaves the node's identifier unchanged. The forward, hashable direction is Embedding.embedding_of; if both are supplied they must agree.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "has_feedback": {
+          "description": "Must not be true; DAPPER's structural causal models are acyclic for now.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "has_license": {
+          "description": "CURIE/URI of the License node.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "has_mirror_provenance": {
+          "description": "Mirror-appended provenance records. Append-only; mirrors add these but must not touch authoritative fields.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "has_recommended_citation": {
+          "description": "The authoritative RecommendedCitation node.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "id": {
+          "description": "Unique identifier for a node — a CURIE shorthand or a full URI. For a Dataset this is its persistent identifier (e.g. a DOI).",
+          "type": "string"
+        },
+        "is_described_by": {
+          "description": "Authoritative primary Publication CURIEs.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "links": {
+          "description": "The graph's edges, each a CausalLink with its directness here. A link appears at most once. Order is part of identity.",
+          "items": {
+            "$ref": "#/$defs/CausalGraphLink"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "name": {
+          "description": "Human-readable name/label for a node.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "scope": {
+          "description": "Conditions under which the graph is proposed to hold, in words.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "variable_specifications": {
+          "description": "At most one entry per variable in `variables`. Order is part of identity.",
+          "items": {
+            "$ref": "#/$defs/VariableSpecification"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "variables": {
+          "description": "The variable set the graph is over. Directness is relative to it, so it is explicit rather than read off the links. Every link's cause and effect must be listed.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "was_attributed_to": {
+          "description": "Agent(s) (CURIEs) this resource is attributed to.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "was_derived_from": {
+          "description": "Upstream resource(s) (CURIEs) this one was derived from.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "was_generated_by": {
+          "description": "The Activity that generated/packaged this returned result.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "variables",
+        "id"
+      ],
+      "title": "StructuralCausalModel",
+      "type": "object"
+    },
+    "StructuralEquation": {
+      "additionalProperties": false,
+      "description": "How one variable is determined by its causes in a model. Its inputs must be exactly the variable's causes in the model's graph. An inline value.",
+      "properties": {
+        "expression": {
+          "description": "The equation, using variable names and parameter symbols, e.g. `M = b * X + e_M`. Required in spirit for CUSTOM.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "functional_form": {
+          "$ref": "#/$defs/FunctionalFormEnum",
+          "description": "The form of the equation."
+        },
+        "inputs": {
+          "description": "The outcome's causes in the model; each must have a link to the outcome.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "noise": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Distribution"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The distribution of the equation's own independent noise term."
+        },
+        "outcome": {
+          "description": "The variable a structural equation determines, or whose change an estimand measures.",
+          "type": "string"
+        },
+        "parameters": {
+          "description": "The equation's parameters.",
+          "items": {
+            "$ref": "#/$defs/Parameter"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "outcome"
+      ],
+      "title": "StructuralEquation",
+      "type": "object"
+    },
     "Supersedes": {
       "additionalProperties": false,
       "description": "Nanopublication → Nanopublication. The update mechanism for immutable trusty-URI artifacts.",
@@ -10020,19 +13449,51 @@
       "title": "Supersedes",
       "type": "object"
     },
-    "TraitContext": {
+    "TissueContext": {
       "additionalProperties": false,
-      "description": "Optional trait scope for datasets and analyses.",
+      "description": "The tissue or anatomical structure a record applies to: where a proposition is claimed to hold, or where evidence was obtained.",
       "properties": {
-        "trait": {
-          "description": "Identifier of the trait measured by a Dataset or targeted by an Activity. Prefer a stable catalog CURIE, such as KPN.TRAIT:0000096 for atrial fibrillation, over a source abbreviation such as AF. External trait definitions remain in their catalog; no local trait node is required.",
+        "context_type": {
+          "description": "The concrete Context class, e.g. `AncestryContext`. Hashed with the rest of the context, so different kinds never collide.",
+          "enum": [
+            "TissueContext"
+          ],
+          "type": "string"
+        },
+        "tissue": {
+          "description": "UBERON term for the tissue or anatomical structure, e.g. UBERON:0001155 for colon. Use the most specific term the source supports.",
           "pattern": "^[A-Za-z][A-Za-z0-9._-]*:\\S+$",
-          "type": [
-            "string",
-            "null"
-          ]
+          "type": "string"
         }
       },
+      "required": [
+        "tissue",
+        "context_type"
+      ],
+      "title": "TissueContext",
+      "type": "object"
+    },
+    "TraitContext": {
+      "additionalProperties": false,
+      "description": "Trait scope for datasets and analyses: the trait a Dataset measures or an Activity targets, as a catalog CURIE.",
+      "properties": {
+        "context_type": {
+          "description": "The concrete Context class, e.g. `AncestryContext`. Hashed with the rest of the context, so different kinds never collide.",
+          "enum": [
+            "TraitContext"
+          ],
+          "type": "string"
+        },
+        "trait": {
+          "description": "Identifier of the trait or disease measured by a Dataset, targeted by an Activity, or in which a proposition is claimed to hold. Prefer a stable catalog CURIE: KPN.TRAIT:0000096 for atrial fibrillation as the KPN catalog names it, or a MONDO disease or EFO trait term, over a source abbreviation such as AF. External trait definitions remain in their catalog; no local trait node is required.",
+          "pattern": "^[A-Za-z][A-Za-z0-9._-]*:\\S+$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "trait",
+        "context_type"
+      ],
       "title": "TraitContext",
       "type": "object"
     },
@@ -10067,6 +13528,141 @@
         }
       },
       "title": "Used",
+      "type": "object"
+    },
+    "ValueLocator": {
+      "additionalProperties": false,
+      "description": "A verifiable pointer to one serialized value inside a referenced File: the exact byte span where the value appears, the value as read, and a structured selector. Evidence can then ground directly in the result file that provenance ends at: a verifier re-reads file[byte_start : byte_start + byte_length] and compares it with value_text, and the File's sha256 establishes which bytes those are. The selector is for people and format-aware tools; the byte span is the contract. Added in 0.3.0-a1.",
+      "properties": {
+        "byte_length": {
+          "description": "Number of bytes in the serialized value.",
+          "minimum": 1,
+          "type": "integer"
+        },
+        "byte_start": {
+          "description": "0-based offset of the first byte of the serialized value.",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "file": {
+          "description": "The File whose bytes the span addresses.",
+          "type": "string"
+        },
+        "has_embedding": {
+          "description": "Embedding records computed from this node (one per embedding model or text template). Available on every Node. Unhashable: attaching, replacing, or removing an embedding leaves the node's identifier unchanged. The forward, hashable direction is Embedding.embedding_of; if both are supplied they must agree.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "id": {
+          "description": "Unique identifier for a node — a CURIE shorthand or a full URI. For a Dataset this is its persistent identifier (e.g. a DOI).",
+          "type": "string"
+        },
+        "media_type": {
+          "description": "IANA media type the selector assumes, e.g. application/x-ndjson.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "description": "Human-readable name/label for a node.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "selector": {
+          "description": "Structured, human-readable address of the value within the file's format, e.g. 'line=1; gene=CXCR2; key=combined' for NDJSON or a row/column pair for TSV. Advisory; the byte span is authoritative.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "value_text": {
+          "description": "The span's bytes decoded as UTF-8, exactly as serialized in the file (e.g. '10.5', not '10.50'). Verification is byte equality, not numeric equality.",
+          "pattern": "\\S",
+          "type": "string"
+        }
+      },
+      "required": [
+        "file",
+        "byte_start",
+        "byte_length",
+        "value_text",
+        "id"
+      ],
+      "title": "ValueLocator",
+      "type": "object"
+    },
+    "VariableDomainEnum": {
+      "description": "The values a variable can take in one model.",
+      "enum": [
+        "BINARY",
+        "CATEGORICAL",
+        "ORDINAL",
+        "CONTINUOUS",
+        "COUNT"
+      ],
+      "title": "VariableDomainEnum",
+      "type": "string"
+    },
+    "VariableSpecification": {
+      "additionalProperties": false,
+      "description": "How one model treats one of its variables: its domain, whether it is observed, and, for a variable with no causes in the model, its distribution. An inline value: the same CausalVariable can be binary in one model and continuous in another without changing its identifier.",
+      "properties": {
+        "distribution": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Distribution"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Distribution of a variable with no causes in this model. A variable with causes gets a StructuralEquation instead."
+        },
+        "domain": {
+          "$ref": "#/$defs/VariableDomainEnum",
+          "description": "The values the variable takes in this model."
+        },
+        "levels": {
+          "description": "The named values of a BINARY, CATEGORICAL or ORDINAL variable, in order.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "observed": {
+          "description": "False for a latent variable, such as an unmeasured common cause. Omission means observed.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "unit": {
+          "description": "Unit of a CONTINUOUS or COUNT variable.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "variable": {
+          "description": "The CausalVariable an entry is about.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "variable"
+      ],
+      "title": "VariableSpecification",
       "type": "object"
     },
     "WasAttributedTo": {

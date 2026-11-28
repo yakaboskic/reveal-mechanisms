@@ -14,6 +14,7 @@ from urllib.parse import quote, urlencode
 
 from . import analysis_outcomes, publication, votes
 from .auth import Problem
+from .evidence_package import account_question
 from .repository import digest, now
 
 SCORE_VERSION = 'public-contribution-v1'
@@ -144,7 +145,7 @@ def build(tx, evidence='all', scope='published'):
         roots = [node for node in document.get('scientific_accounts', []) if node.get('id') == identity]
         if fixture(data, frozen, summary, *roots): fixture_ids.add(identity); continue
         if (frozen.get('account_id') != identity or len(roots) != 1 or summary.get('account') != roots[0]
-                or not roots[0].get('component_claims') or roots[0].get('question') != summary.get('knowledge_gap', {}).get('id')):
+                or not roots[0].get('component_claims') or account_question(roots[0]) != summary.get('knowledge_gap', {}).get('id')):
             invalid_ids.add(identity); continue
         copies[identity].append(frozen); frozen_sources[identity].append((pub['owner'], data['snapshot_id']))
     # A flagged canonical identity must not gain credit through an unflagged copy.

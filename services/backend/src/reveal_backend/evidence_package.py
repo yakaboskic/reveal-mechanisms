@@ -33,6 +33,16 @@ def require(condition, message):
         raise EvidenceBuildError(message)
 
 
+def account_question(account):
+    """The KnowledgeGap an account addresses: DAPPER 0.3's first `framing` entry (0.2 named it `question`)."""
+    if not isinstance(account, dict):
+        return None
+    framing = account.get('framing')
+    if isinstance(framing, list) and framing:
+        return framing[0]
+    return account.get('question')
+
+
 def sha256(data):
     return hashlib.sha256(data).hexdigest()
 
@@ -193,20 +203,27 @@ class DapperRuntime:
         manifest_bytes = (directory / 'snapshot.json').read_bytes()
         self.manifest = decode(manifest_bytes)
         self.manifest_sha256 = sha256(manifest_bytes)
-        self.schema_path = directory / 'snapshot/schema'
+        from .dapper_release import runtime_paths
+        root = directory / 'snapshot'
+        paths = runtime_paths(root)
+        # 0.2.0 kept its code under schema/; a 0.3 snapshot keeps identity/, lint/ and tools/ beside schema/. Every
+        # code and schema file is checked against the manifest.
+        self.schema_path = paths['schema'].parent
         for relative, expected in self.manifest['files'].items():
-            if relative.startswith('schema/'):
-                path = (directory / 'snapshot' / relative).resolve()
-                require(path.is_relative_to(directory / 'snapshot'), 'DAPPER snapshot path escapes its root')
+            if relative.startswith(('schema/', 'identity/', 'lint/', 'tools/')):
+                path = (root / relative).resolve()
+                require(path.is_relative_to(root), 'DAPPER snapshot path escapes its root')
                 require(sha256(path.read_bytes()) == expected, f'DAPPER snapshot checksum mismatch: {relative}')
         require(self._loaded_schema in (None, self.schema_path), 'Use a separate process for a different DAPPER snapshot')
-        for name, relative in [('dapper_identity', 'identity/dapper_identity.py'), ('document_prefixes', 'document_prefixes.py'),
-                               ('lint_provenance', 'lint/lint_provenance.py')]:
+        modules = {name: next((entry / file for entry in paths['path'] if (entry / file).is_file()), None)
+                   for name, file in (('dapper_identity', 'dapper_identity.py'), ('document_prefixes', 'document_prefixes.py'),
+                                      ('lint_provenance', 'lint_provenance.py'))}
+        for name, expected in modules.items():
             cached = sys.modules.get(name)
-            require(cached is None or Path(cached.__file__).resolve() == self.schema_path / relative,
+            require(cached is None or Path(cached.__file__).resolve() == expected,
                     'A different DAPPER runtime is already imported; use a separate process')
         type(self)._loaded_schema = self.schema_path
-        sys.path[:0] = [str(self.schema_path), str(self.schema_path / 'identity'), str(self.schema_path / 'lint')]
+        sys.path[:0] = [str(entry) for entry in paths['path']]
         from dapper_identity import compute_id, load_schema, DOC_GROUPS
         from document_prefixes import PrefixResolver, transform_identifiers
         from lint_provenance import build_validator
@@ -219,7 +236,8 @@ class DapperRuntime:
         self.groups = dict(DOC_GROUPS)
         self.resolver_class = PrefixResolver
         self.transform = transform_identifiers
-        self.validator = build_validator(self.schema_path / 'dapper.yaml')
+        from .dapper_release import merged_validator
+        self.validator = merged_validator(self.schema_path / 'dapper.yaml')
 
     def resolver(self, prefixes):
         resolver = self.resolver_class(self.schema, {'prefixes': prefixes})

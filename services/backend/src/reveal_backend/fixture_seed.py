@@ -12,7 +12,7 @@ from uuid import UUID
 
 from .acceptance import LOCK, object_envelope, release_root
 from .citations import validate_record
-from .evidence_package import canonical_json, sha256
+from .evidence_package import canonical_json, sha256, account_question
 from .repository import digest, now
 from .scientific_account_lint import lint_scientific_account
 
@@ -38,7 +38,7 @@ def load_fixture(directory):
         check(path.is_file() and sha256(path.read_bytes()) == checksum, 'Fixture bytes changed: ' + name)
     document = json.loads((root / 'scientific-account.json').read_text())
     check(len(document['scientific_accounts']) == 1 and document['scientific_accounts'][0]['id'] == manifest['account_id'], 'Fixture account identity differs')
-    check(document['scientific_accounts'][0]['question'] == manifest['selected_gap']['id'], 'Fixture gap binding differs')
+    check(account_question(document['scientific_accounts'][0]) == manifest['selected_gap']['id'], 'Fixture gap binding differs')
     source = manifest['source_binding']
     source_path = 'sources/' + Path(source['source_file']).name
     check(manifest['selected_gap']['source_revision'] == source['source_file_sha256'] == manifest['contents'].get(source_path),

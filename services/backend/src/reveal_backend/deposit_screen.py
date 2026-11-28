@@ -570,12 +570,9 @@ def schema_prefixes():
     global _SCHEMA_PREFIXES
     if _SCHEMA_PREFIXES is None:
         import yaml
-        # The pinned snapshot's root schema, then every module of the vendored 0.3.0-a1 release account jobs author in
-        # (DAPPER 0.3 declares its prefixes across the modules dapper.yaml imports: core.yaml holds UBERON, GO, ...).
-        from .account_deposit import DEPOSIT_VENDOR
-        paths = [CURRENT_DAPPER_SNAPSHOT / 'snapshot/schema/dapper.yaml', *sorted((DEPOSIT_VENDOR / 'schema').glob('*.yaml'))]
+        # DAPPER 0.3 declares prefixes across the modules dapper.yaml imports (core.yaml holds MONDO, GO, ...).
         declared = {}
-        for path in paths:
+        for path in sorted((CURRENT_DAPPER_SNAPSHOT / 'snapshot/schema').glob('*.yaml'), key=lambda path: path.name != 'dapper.yaml'):
             try:
                 for key, value in (yaml.safe_load(path.read_text()).get('prefixes') or {}).items():
                     declared.setdefault(key, value)

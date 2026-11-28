@@ -392,10 +392,9 @@ def lint_tool(filename, ledger, claims=None):
 ACCOUNT_SKILL = 'services/backend/agent-skills/construct-literature-account/SKILL.md'
 ACCOUNT_SKILL_PATH = 'account/SKILL.md'
 ACCOUNT_REQUEST_FILENAME = 'account-request.json'
-# A DAPPER 0.3.0-a1 account job's kit: its skill, and the schema excerpt and references it reads under account/.
-ACCOUNT_SKILL_03 = 'services/backend/agent-skills/construct-literature-account-0.3/SKILL.md'
-ACCOUNT_KIT_03 = 'services/backend/agent-runtime/account-0.3.0-a1'
-ACCOUNT_KIT_03_FILES = ('authoring-schema-excerpt.yaml', 'causality.md', 'example-genetics-experiment.yaml')
+# An account job's kit beside its skill: the DAPPER 0.3.0-a1 schema excerpt and the references it reads under account/.
+ACCOUNT_KIT = 'services/backend/agent-runtime/account-kit'
+ACCOUNT_KIT_FILES = ('authoring-schema-excerpt.yaml', 'causality.md', 'example-genetics-experiment.yaml')
 
 
 def account_workspace(work, project, lock, agent_input, runtime):
@@ -405,7 +404,7 @@ def account_workspace(work, project, lock, agent_input, runtime):
     account excerpt: the research classes plus Activity and the provenance edges its record of sources uses).
     The package comes from the frozen input, so the run lints against exactly what was frozen when the job was queued."""
     from .authoring_contract import ACCOUNT_EXCERPT, pinned_schema
-    from .box_agent import ACCOUNT_DAPPER_LOCKS, LEGACY_ACCOUNT_DAPPER, account_dapper_version
+    from .box_agent import ACCOUNT_DAPPER_LOCKS, account_dapper_version
     from .dapper_release import clone_release
     root = BASE / 'workspace'
     root.mkdir()
@@ -419,15 +418,10 @@ def account_workspace(work, project, lock, agent_input, runtime):
     package.write_bytes(canonical(account['package']))
     folder = work / 'account'
     folder.mkdir()
-    kit = []
-    if version == LEGACY_ACCOUNT_DAPPER:
-        shutil.copyfile(project / ACCOUNT_SKILL, work / ACCOUNT_SKILL_PATH)
-        (folder / 'authoring-schema-excerpt.yaml').write_bytes(pinned_schema(project, ACCOUNT_EXCERPT))
-    else:
-        shutil.copyfile(project / ACCOUNT_SKILL_03, work / ACCOUNT_SKILL_PATH)
-        for name in ACCOUNT_KIT_03_FILES:
-            shutil.copyfile(project / ACCOUNT_KIT_03 / name, folder / name)
-        kit = [folder / name for name in ACCOUNT_KIT_03_FILES if name != 'authoring-schema-excerpt.yaml']
+    shutil.copyfile(project / ACCOUNT_SKILL, work / ACCOUNT_SKILL_PATH)
+    for name in ACCOUNT_KIT_FILES:
+        shutil.copyfile(project / ACCOUNT_KIT / name, folder / name)
+    kit = [folder / name for name in ACCOUNT_KIT_FILES if name != 'authoring-schema-excerpt.yaml']
     request_view = {'question': account['question'], 'question_id': account['package']['selection']['knowledge_gap_id'],
                     'claims': account['claims'], 'limits': runtime['agent']['limits'], 'dapper_version': version,
                     'deliverable': 'One DAPPER ' + version + ' ScientificAccount saved as output/account-1.json. Follow ' + ACCOUNT_SKILL_PATH + '.'}

@@ -66,7 +66,7 @@ def verify_vendor():
         found[version] = recorded
     # The release a 0.3.0-a1 account job authors in is this copy too, pinned by its release lock: they must agree.
     from .dapper_release import verify_release
-    lock = Path(__file__).resolve().parents[2] / 'agent-runtime/dapper-release-0.3.0-a1.json'
+    lock = Path(__file__).resolve().parents[2] / 'agent-runtime/dapper-release.json'
     if verify_release(DEPOSIT_VENDOR, lock)['commit'] != found[DAPPER_VERSION]['commit']:
         raise RuntimeError(f'The DAPPER {DAPPER_VERSION} release lock and the vendored copy name different commits')
     return found

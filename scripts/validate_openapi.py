@@ -17,7 +17,9 @@ API = ROOT / 'api'
 sys.path.insert(0, str(ROOT / 'services/backend/src'))
 from reveal_backend.runtime_config import CURRENT_DAPPER_SNAPSHOT
 DAPPER = CURRENT_DAPPER_SNAPSHOT / 'snapshot/schema'
-sys.path[:0] = [str(DAPPER / 'identity'), str(DAPPER / 'lint'), str(DAPPER)]
+from reveal_backend.dapper_release import runtime_paths
+PATHS = runtime_paths(CURRENT_DAPPER_SNAPSHOT / 'snapshot')   # 0.3: identity/, lint/, tools/ beside schema/
+sys.path[:0] = [str(entry) for entry in PATHS['path']]
 from dapper_identity import DOC_GROUPS, verify, load_schema
 from scientific_claims import check_scientific_content, index_document
 from citation_metadata import check_citation_metadata, check_citation_registry_links
@@ -88,7 +90,7 @@ def main():
                                 if line.startswith('data: '):
                                     validate(json.loads(line[6:]), response.get('x-event-schema', {'$ref': '#/components/schemas/JobEvent'}))
     sv = load_schema(DAPPER / 'dapper.yaml')
-    vocab = Vocabulary.build(sv, yaml.safe_load((DAPPER / 'lint/profiles.yaml').read_text()))
+    vocab = Vocabulary.build(sv, yaml.safe_load((PATHS['profiles']).read_text()))
     vocab.profiles.update(yaml.safe_load((API / 'paragraph-profile.yaml').read_text()))
     dapper_validator = build_validator(DAPPER / 'dapper.yaml')
     scientific = {}
@@ -195,7 +197,7 @@ def main():
     # Drafts can be empty. Server submission must check resolved gap/anchor requirements.
     requests = [x for x in exchanges if x['operation_id'] == 'getResearchRequest']
     frozen = requests[0]['responses']['200']['examples']['submitted']
-    assert frozen['question_id'] == account_doc['scientific_accounts'][0]['question'] == composer['source_gap']['id']
+    assert frozen['question_id'] == account_doc['scientific_accounts'][0]['framing'][0] == composer['source_gap']['id']
     assert frozen['document']['knowledge_gaps'][0] == account_doc['knowledge_gaps'][0]
     package_dir = API / 'examples/evidence-package'
     package = json.loads((package_dir / 'evidence-package.json').read_text())
@@ -205,12 +207,10 @@ def main():
     package_schema = json.loads((ROOT / 'schema/evidence-package.schema.json').read_text())
     validator_for(package_schema)(package_schema, format_checker=FormatChecker()).validate(package)
     validate(package, {'$ref':'#/components/schemas/EvidencePackage'})
-    # The immutable example is historical. Verify identities in an isolated
-    # runtime selected by its original approved pin, never relabel it as current.
-    pinned_check = subprocess.run([sys.executable, str(ROOT / 'scripts/evidence_package_schema.py'),
-        'validate', str(package_dir / 'evidence-package.json')], capture_output=True, text=True, check=True)
-    historical_validation = {**json.loads(pinned_check.stdout), 'package': 'examples/evidence-package/evidence-package.json',
-        'original_snapshot_sha256': package['dapper_pin']['snapshot_sha256']}
+    # The immutable example is historical: its original DAPPER snapshot is no longer installed (every job now uses
+    # 0.3.0-a1), so its identities are not replayed; its structure is checked above. It is never relabelled as current.
+    historical_validation = {'package': 'examples/evidence-package/evidence-package.json',
+        'original_snapshot_sha256': package['dapper_pin']['snapshot_sha256'], 'identity_replay': 'not run: snapshot retired'}
     assert package['selection']['knowledge_gap_id'] == composer['source_gap']['id']
     mechanism = next(x for x in exchanges if x['operation_id'] == 'getMechanism')['responses']['200']['examples']['eaggl_factor']
     assert package['pigean']['mechanisms'][mechanism['source_id']]['dapper_id'] == mechanism['object']['id']

@@ -2,6 +2,7 @@
 import json
 
 from .auth import Problem, principal
+from .evidence_package import account_question
 from .repository import digest, now
 from . import publication
 
@@ -30,8 +31,8 @@ def target(tx, catalog, kind, identity):
                     if item.get('id') == identity), None)
     if not account or snapshot.get('account_id') != identity:
         raise Problem(404, 'NOT_FOUND', 'The requested scientific resource is unavailable.')
-    gap = catalog.gap(account['question'])['object']['id']
-    if gap != account['question']:
+    gap = catalog.gap(account_question(account))['object']['id']
+    if gap != account_question(account):
         raise Problem(404, 'NOT_FOUND', 'The requested scientific resource is unavailable.')
     return identity, gap
 

@@ -63,7 +63,8 @@ def assemble_paragraph(output: dict, paragraph_input: dict, *, dapper_root: Path
         return assembled
     program = '''import json,sys
 from pathlib import Path
-sys.path.insert(0,str(Path(sys.argv[1])/'schema'))
+root=Path(sys.argv[1])
+sys.path[:0]=[str(root/'schema'),str(root/'tools'),str(root/'identity')]   # 0.2.0 kept scientific_claims under schema/; 0.3 under tools/
 from scientific_claims import assemble_cited_text
 print(json.dumps(assemble_cited_text(json.load(sys.stdin))))
 '''
