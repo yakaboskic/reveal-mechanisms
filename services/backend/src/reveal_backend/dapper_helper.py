@@ -49,7 +49,8 @@ from dapper_identity import DOC_GROUPS,assign_ids,load_schema
 from lint_provenance import Vocabulary,build_validator,lint
 SV=load_schema(PATHS['schema']); PROFILES=yaml.safe_load(PATHS['profiles'].read_text())
 profiles=copy.deepcopy(PROFILES); profiles['profiles']['reveal-paragraph']=json.loads(sys.argv[3])
-PARAGRAPH=Vocabulary.build(SV,profiles); VALIDATOR=build_validator(PATHS['schema']); STOCK=[]
+from reveal_backend.dapper_release import merged_validator
+PARAGRAPH=Vocabulary.build(SV,profiles); VALIDATOR=merged_validator(PATHS['schema']); STOCK=[]
 def stock():
     if not STOCK: STOCK.append(Vocabulary.build(SV,copy.deepcopy(PROFILES)))
     return STOCK[0]
