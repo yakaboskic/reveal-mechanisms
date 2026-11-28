@@ -52,6 +52,19 @@ VENDORED = 'vendored'
 RUNTIME_SUFFIXES = ('.py', '.yaml', '.yml', '.json', '.pyc')
 
 
+def merged_validator(schema_path):
+    """The validator DAPPER's lint_provenance.build_validator makes (closed: an unknown field is an error), built from
+    the schema with its imports merged. linkml generates a JSON Schema per class from the schema it is given; from a
+    path it reloads every imported module for each class, which in DAPPER 0.3 (a dozen modules) takes several seconds
+    per document. The findings are the same."""
+    from linkml.validator import Validator
+    from linkml.validator.plugins import JsonschemaValidationPlugin
+    from linkml_runtime.utils.schemaview import SchemaView
+    view = SchemaView(str(schema_path))
+    view.merge_imports()
+    return Validator(view.schema, validation_plugins=[JsonschemaValidationPlugin(closed=True)])
+
+
 def runtime_paths(root):
     """Where a release keeps its schema, lint profiles and modules. 0.2.0 keeps everything under schema/ (schema/lint,
     schema/identity, schema/scientific_claims.py); 0.3 has identity/, lint/ and tools/ beside schema/. {'schema':

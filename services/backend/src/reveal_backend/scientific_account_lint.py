@@ -259,7 +259,8 @@ def _lint(document_path, dapper_root, lock_path, package_path, mode, strict, led
         from dapper_identity import DOC_GROUPS, load_schema
         sv = load_schema(paths['schema'])
         vocabulary = Vocabulary.build(sv, yaml.safe_load(paths['profiles'].read_text()))
-        validator = build_validator(paths['schema'])
+        from reveal_backend.dapper_release import merged_validator
+        validator = merged_validator(paths['schema'])
     else:
         sv, vocabulary, validator, lint, DOC_GROUPS = preloaded
     # Validate the exact parsed bytes; do not reread a file the agent may edit mid-check.

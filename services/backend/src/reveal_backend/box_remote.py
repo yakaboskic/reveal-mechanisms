@@ -335,7 +335,7 @@ def lint_tool(filename, ledger, claims=None):
         timing.require_remaining(0.1)
         structure = preflight_document(document, dapper_root=runtime['dapper_root'],
             release_lock=runtime.get('dapper_lock') or BASE / 'bundle/services/backend/agent-runtime/dapper-release.json',
-            timeout=min(12, deadline - time.monotonic()))
+            timeout=min(30, deadline - time.monotonic()))
         if not structure['valid']:
             timing.phase('diagnostic_report')
             return timing.feedback(diagnostic_response(structure, output=OUTPUT, filename=filename,
@@ -792,7 +792,7 @@ def write_draft_tool(filename, document):
         timing.require_remaining(0.1)
         structure = preflight_document(document, dapper_root=runtime['dapper_root'],
             release_lock=runtime.get('dapper_lock') or BASE / 'bundle/services/backend/agent-runtime/dapper-release.json',
-            timeout=min(12, deadline - time.monotonic()))
+            timeout=min(30, deadline - time.monotonic()))
         if not structure['valid']:
             timing.phase('diagnostic_report')
             return timing.feedback(diagnostic_response(structure, output=OUTPUT, filename=filename,
