@@ -302,6 +302,26 @@ class AccountDepositTests(unittest.TestCase):
         self.assertEqual(len(deposited['causal_links']), 2)
         self.assertTrue(any('unnamed CausalVariable' in note for note in summary['conversion_notes']))
 
+    def test_a_first_step_without_a_subject_does_not_take_the_models_subject(self):
+        """A first step need not start from the model's subject (one beginning "Mucosal inflammation lowers oxygen
+        tension" does not start from the gene), so its missing subject is an unnamed variable too, and the model's
+        subject, the end of no step, stays a variable of the model in no link."""
+        document = self.model()
+        document['mechanistic_models'][0].update(subject_entity='HGNC:9999', object_entity='HP:0000855')
+        for step in document['causal_steps']:
+            if step['id'] == 'urn:t:step-1':
+                del step['step_subject']
+        deposited, summary = self.deposit(document)
+        model, = deposited['mechanistic_models']
+        variables = {node['id']: node for node in deposited['causal_variables']}
+        first = next(node for node in deposited['causal_links'] if node['id'] == model['links'][0]['link'])
+        self.assertNotIn('entity', variables[first['cause']])
+        self.assertIn('did not name', variables[first['cause']]['description'])
+        unlinked = [variables[v] for v in model['variables']
+                    if all(v not in (link['cause'], link['effect']) for link in deposited['causal_links'])]
+        self.assertEqual([node['entity'] for node in unlinked], ['HGNC:9999'])
+        self.assertTrue(any('end of no step' in note for note in summary['conversion_notes']))
+
     def test_dismech_fields_become_an_edge_to_the_disease_page_or_refuse(self):
         self.assertEqual(deposit.dismech_pages()['MONDO:0017781'],
                          'https://dismech.monarchinitiative.org/pages/disorders/12p12.1_Microdeletion_Syndrome.html')
@@ -334,7 +354,7 @@ class AccountDepositTests(unittest.TestCase):
 
     def test_the_release_deposited_in_is_the_recorded_commit_and_reproduces_its_own_vectors(self):
         vendor = json.loads((deposit.DEPOSIT_VENDOR / 'VENDOR.json').read_text())
-        self.assertEqual((vendor['version'], vendor['commit'][:7]), ('0.3.0-a1', 'a9b1acb'))
+        self.assertEqual((vendor['version'], vendor['commit'][:7]), ('0.3.0-a1', '92368e0'))
         for name, digest in vendor['files'].items():
             self.assertEqual(hashlib.sha256((deposit.DEPOSIT_VENDOR / name).read_bytes()).hexdigest(), digest, name)
         program = ("import json,sys\nfrom pathlib import Path\nroot=Path(sys.argv[1])\nsys.path[:0]=[str(root/'identity')]\n"
