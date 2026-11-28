@@ -29,7 +29,7 @@ injection (deposit_screen): the verdict travels with the record, so the commit s
 from pathlib import Path, PurePosixPath
 
 from . import source_evidence
-from .box_agent import MAX_ACCOUNT_CLAIMS, TRIPLE_SLOTS, AgentInputError
+from .box_agent import MAX_ACCOUNT_CLAIMS, TRIPLE_SLOTS, AgentInputError, account_dapper_version
 
 PACKAGE_VERSION = 'reveal.evidence-package/0.2-draft'
 # CURIE prefixes a triple in such an account may use beyond the pinned schema's own (MONDO, HGNC, KPN.TRAIT, obo, ...):
@@ -38,6 +38,29 @@ PACKAGE_VERSION = 'reveal.evidence-package/0.2-draft'
 PREFIXES = {'HGNC.SYMBOL': 'https://identifiers.org/hgnc.symbol:', 'biolink': 'https://w3id.org/biolink/vocab/'}
 GAP_DESCRIPTION = ('Question supplied by the requester of a REVEAL literature account. It is the question the account '
                    'addresses, not a knowledge gap curated from a source catalogue.')
+
+
+def account_release(account):
+    """(release root, lock) of the DAPPER release an account job authored in: the pinned 0.2.0 checkout, or a vendored
+    release (vendor/dapper-0.3.0-a1). The gate hydrates, mints and lints the account with it."""
+    from .acceptance import LOCK, release_root
+    from .box_agent import ACCOUNT_DAPPER_LOCKS, LEGACY_ACCOUNT_DAPPER
+    from .evidence_package import decode
+    version = account_dapper_version(account)
+    if version == LEGACY_ACCOUNT_DAPPER:
+        return release_root(), LOCK
+    lock = LOCK.parent / ACCOUNT_DAPPER_LOCKS[version]
+    return LOCK.parents[3] / decode(lock.read_bytes())['path'], lock
+
+
+def authoring_version():
+    """The DAPPER release new scientific_account jobs author in (REVEAL_ACCOUNT_DAPPER_VERSION; 0.3.0-a1)."""
+    from .box_agent import ACCOUNT_DAPPER_LOCKS
+    from .runtime_config import setting
+    version = setting('REVEAL_ACCOUNT_DAPPER_VERSION', '0.3.0-a1')
+    if version not in ACCOUNT_DAPPER_LOCKS:
+        raise AgentInputError(f'REVEAL_ACCOUNT_DAPPER_VERSION {version!r} is not one of ' + ', '.join(ACCOUNT_DAPPER_LOCKS))
+    return version
 
 
 def build(question, claims, dapper=None):
@@ -70,10 +93,12 @@ def build(question, claims, dapper=None):
                'dapper_pin': {'name': 'configured-snapshot', 'snapshot_sha256': dapper.manifest['snapshot_sha256'],
                               'snapshot_manifest_sha256': dapper.manifest_sha256},
                'selection': {'knowledge_gap_id': gap['id']}, 'dapper_context': context, 'source_artifacts': {}}
+    # The KnowledgeGap and Propositions mint to the same ids in 0.2.0 and 0.3.0-a1, so the package is the same for both.
+    version = authoring_version()
     return {'question': question,
             'claims': [{'statement': node['statement'], 'proposition_id': node['id'], **{slot: node[slot] for slot in TRIPLE_SLOTS if slot in node}}
                        for node in propositions],
-            'package': package}
+            'package': package, **({'dapper_version': version} if version != '0.2.0' else {})}
 
 
 # Record kinds. The account is kept with the job that made it, readable by the job's owner only; it is not entered in
@@ -174,8 +199,9 @@ def accept(root, job, attempt, account, attribution, result, output_dir, resolve
         bound_path.write_bytes(canonical_json(source_evidence.bind(draft, binding)))
         view_path = diagnostics / 'account-sources.json'
         view_path.write_bytes(canonical_json(source_evidence.ledger_view(binding, repository_claims)))
+        dapper_root, dapper_lock = account_release(account)
         document, report = assemble_account(bound_path, package_path, directory / 'account-assembled.json', attribution, job, attempt,
-                                            'box', view_path, source_record=True)
+                                            'box', view_path, source_record=True, dapper_root=dapper_root, release_lock=dapper_lock)
     except AccountValidationError as exc:
         (diagnostics / 'validation-1.json').write_bytes(canonical_json(redact(exc.report)))
         raise
@@ -183,7 +209,8 @@ def accept(root, job, attempt, account, attribution, result, output_dir, resolve
     try:
         deposit, summary = account_deposit.deposit_document(document, outputs, calls, ledger_path.parent,
                                                             attribute_requester=account.get('attribute_requester') is True,
-                                                            repository_claims=repository_claims)
+                                                            repository_claims=repository_claims,
+                                                            authored=account_dapper_version(account))
         kept = account_deposit.source_bytes(outputs, summary['papers'])
     except account_deposit.DepositError as exc:
         # The gate applies the same source rule, so this is a defect or a tampered capture, not a repairable

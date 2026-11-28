@@ -233,12 +233,19 @@ What is different about such a job:
 
   The Bash call REVEAL matched is recorded on the Activity as `observed_command`. Nothing is guessed.
 
-After the run REVEAL applies the same gate a research account passes (pinned DAPPER release, source checks), records
-what ran, and puts the account in its deposit form, minted with DAPPER 0.2.1-a1 and then converted, by DAPPER
-0.3.0-a1's own converter, to 0.3.0-a1, the release the claims repository accepts (the deposit names it in
-`dapper_version`). The mechanism's CausalSteps become CausalLinks between CausalVariables, the account's question its
-`framing`, and DISMECH fields an edge to the disease's DISMECH page; an account the converter cannot convert faithfully
-fails the job with `VALIDATION_FAILED`, naming why:
+The agent writes the account in DAPPER 0.3.0-a1, the release the claims repository accepts: the job freezes the
+release it authors in (`account.dapper_version`; `REVEAL_ACCOUNT_DAPPER_VERSION`, default 0.3.0-a1), the sandbox gets
+the vendored release (`vendor/dapper-0.3.0-a1`, pinned by `agent-runtime/dapper-release-0.3.0-a1.json`) with the 0.3
+skill (`agent-skills/construct-literature-account-0.3/SKILL.md`) and schema excerpt, and the draft and lint tools check
+against it. The account is framed by the question and a Hypothesis, and its mechanism is a CausalGraph of
+CausalVariables (each the thing that changes, with its aspect) and CausalLinks, which Claims assess one at a time; a
+link nobody has shown is a KnowledgeGap on it, with the DiscriminatingExperiment that would close it.
+
+After the run REVEAL applies the same gate a research account passes (the job's DAPPER release, source checks),
+records what ran, and puts the account in its deposit form, minted and checked with 0.3.0-a1 (the deposit names it
+in `dapper_version`). A job frozen before 0.3 authoring authored in 0.2 and is minted with 0.2.1-a1 and converted by
+DAPPER 0.3.0-a1's own converter instead (its CausalSteps become CausalLinks between CausalVariables); an account that
+cannot be minted, checked or converted faithfully fails the job with `VALIDATION_FAILED`, naming why:
 
 - each quote becomes a `ValueLocator`: the exact byte span of the quote in the saved file, the bytes there as text,
   and the line selector;

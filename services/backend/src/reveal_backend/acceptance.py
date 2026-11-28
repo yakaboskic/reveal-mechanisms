@@ -95,13 +95,19 @@ def build_validation_context(seed, *, contexts=(), source_artifacts=None):
 
 def release_root(): return Path(setting('REVEAL_DAPPER_ROOT',str(ROOT/'.runtime/dapper')))
 
+def _paths_argument(root):
+    """runtime_paths(root) as the JSON argument a DAPPER subprocess program reads: either release layout."""
+    from .dapper_release import runtime_paths
+    paths=runtime_paths(root)
+    return json.dumps({'schema':str(paths['schema']),'profiles':str(paths['profiles']),'path':[str(entry) for entry in paths['path']]})
+
 @lru_cache(maxsize=1)
 def public_runtime():
     from .evidence_package import DapperRuntime
     return DapperRuntime(CURRENT_DAPPER_SNAPSHOT)
 
-def mint(document,path):
-    root=release_root(); release=verify_release(root,LOCK)
+def mint(document,path,root=None,lock=None):
+    root=Path(root) if root else release_root(); lock=lock or LOCK; release=verify_release(root,lock)
     path.write_bytes(canonical_json(document))
     if dapper_helper.enabled():
         ok,detail=dapper_helper.request(root,release,'mint',{'path':os.path.abspath(path)},120)
@@ -109,13 +115,13 @@ def mint(document,path):
         return decode(path.read_bytes())
     program='''import json,sys
 from pathlib import Path
-root=Path(sys.argv[1]); sys.path[:0]=[str(root/'schema/identity'),str(root/'schema')]
+paths=json.loads(sys.argv[1]); sys.path[:0]=paths['path']
 from dapper_identity import assign_ids,load_schema
 path=Path(sys.argv[2]); document=json.loads(path.read_text())
-assign_ids(document,load_schema(root/'schema/dapper.yaml'))
+assign_ids(document,load_schema(paths['schema']))
 path.write_text(json.dumps(document,sort_keys=True,ensure_ascii=False,separators=(',',':'))+'\\n')
 '''
-    result=subprocess.run([sys.executable,'-I','-B','-c',program,str(root),str(path)],capture_output=True,text=True,timeout=120)
+    result=subprocess.run([sys.executable,'-I','-B','-c',program,_paths_argument(root),str(path)],capture_output=True,text=True,timeout=120)
     require(result.returncode==0,'Trusted DAPPER identity assembly failed: '+result.stderr[-1500:])
     return decode(path.read_bytes())
 
@@ -152,24 +158,23 @@ def _reference_fields(root, lock_sha256, commit=None):
         return fields
     program='''import json,sys,yaml
 from pathlib import Path
-schema=Path(sys.argv[1])/'schema'
-sys.path[:0]=[str(schema/'lint'),str(schema/'identity'),str(schema)]
+paths=json.loads(sys.argv[1]); sys.path[:0]=paths['path']
 from dapper_identity import load_schema
 from lint_provenance import Vocabulary
-sv=load_schema(schema/'dapper.yaml')
-vocab=Vocabulary.build(sv,yaml.safe_load((schema/'lint/profiles.yaml').read_text()))
+sv=load_schema(paths['schema'])
+vocab=Vocabulary.build(sv,yaml.safe_load(Path(paths['profiles']).read_text()))
 fields={group:sorted(vocab.relationship_slots.get(cls,{})) for group,cls in vocab.node_groups.items()}
 fields.update({group:['subject','object'] for group in vocab.edge_groups})
 print(json.dumps(fields))
 '''
-    result=subprocess.run([sys.executable,'-I','-B','-c',program,root],capture_output=True,text=True,timeout=120)
+    result=subprocess.run([sys.executable,'-I','-B','-c',program,_paths_argument(root)],capture_output=True,text=True,timeout=120)
     require(result.returncode==0,'Trusted reference schema could not be loaded: '+result.stderr[-1500:])
     return decode(result.stdout.encode())
 
 
-def hydrate_inputs(document,trusted,edges=(),prefixes=None):
+def hydrate_inputs(document,trusted,edges=(),prefixes=None,root=None,lock=None):
     """Hydrate exact schema-declared references, never IDs mentioned in prose, and the trusted prefixes the document uses."""
-    root=release_root(); release=verify_release(root,LOCK)
+    root=Path(root) if root else release_root(); lock=lock or LOCK; release=verify_release(root,lock)
     fields=_reference_fields(str(root.resolve()),release['lock_sha256'],release.get('commit'))
     for _ in range(len(trusted)+1):
         present={node['id'] for rows in document.values() if isinstance(rows,list)
@@ -192,14 +197,16 @@ def hydrate_inputs(document,trusted,edges=(),prefixes=None):
     return declare_trusted_prefixes(document,prefixes) if prefixes else document
 
 
-def assemble_account(raw_path,package_path,output_path,attribution,job,attempt,execution,ledger_path=None,*,source_record=False):
+def assemble_account(raw_path,package_path,output_path,attribution,job,attempt,execution,ledger_path=None,*,source_record=False,
+                     dapper_root=None,release_lock=None):
     """(the minted, attributed account, its final lint report). source_record=True is an account job's: the authored
     Activities that wrote its saved source files stay, with the Files and provenance edges the document already keeps;
     every other authored Activity is replaced by REVEAL's record of the run, as for a research account."""
     raw=Path(raw_path).read_bytes(); require(len(raw)<=4_000_000,'Account output exceeds byte limit')
     doc=decode(raw,'yaml' if Path(raw_path).suffix in ('.yaml','.yml') else 'json'); package=decode(Path(package_path).read_bytes())
     require(len(doc.get('scientific_accounts',[]))==1,'Each output must contain exactly one ScientificAccount')
-    require(doc['scientific_accounts'][0].get('question')==package['selection']['knowledge_gap_id'],'Agent changed the selected KnowledgeGap')
+    from .scientific_account_lint import frames_gap
+    require(frames_gap(doc['scientific_accounts'][0],package['selection']['knowledge_gap_id']),'Agent changed the selected KnowledgeGap')
     trusted={n['id']:(group,n) for group,rows in package['dapper_context'].items() if isinstance(rows,list) for n in rows if isinstance(n,dict) and 'id' in n}
     for group,rows in doc.items():
         if isinstance(rows,list):
@@ -213,7 +220,8 @@ def assemble_account(raw_path,package_path,output_path,attribution,job,attempt,e
     from .scientific_account_lint import AccountValidationError
     doc,unbound=bind_sources(doc,package,package_path,ledger_path)
     if unbound: raise AccountValidationError({'report_version':'reveal.account-lint/1','mode':'final','valid':False,'findings':unbound})
-    doc=hydrate_inputs(doc,trusted,retained_edges,trusted_prefixes(package))
+    root=Path(dapper_root) if dapper_root else release_root(); lock=release_lock or LOCK
+    doc=hydrate_inputs(doc,trusted,retained_edges,trusted_prefixes(package),root,lock)
     # Operational attribution comes from the frozen submitting principal and
     # actual worker, never an agent-authored Person or runtime declaration.
     actor_id='urn:reveal:actor:'+digest(['scientific-actor',attribution['user_id']])
@@ -238,7 +246,7 @@ def assemble_account(raw_path,package_path,output_path,attribution,job,attempt,e
             if node['id'] not in trusted: node['was_generated_by']=activity_id; node['was_attributed_to']=[actor_id]
     sources=sorted({ref for item in doc.get('evidence_items',[]) for ref in item.get('was_derived_from',[]) if ref in trusted})
     doc.setdefault('used_edges',[]).extend({'subject':activity_id,'predicate':'prov:used','object':ref} for ref in sources)
-    document=mint(doc,output_path)
+    document=mint(doc,output_path,root,lock)
     # An authored reference may converge on an already retained scientific
     # identity (for example the same Proposition or submitting Person). Keep
     # one exact payload; never merge different observations under one identity.
@@ -255,7 +263,7 @@ def assemble_account(raw_path,package_path,output_path,attribution,job,attempt,e
             if node not in unique: unique.append(node)
         document[group] = unique
     Path(output_path).write_bytes(canonical_json(document))
-    report=validate_scientific_account(output_path,dapper_root=release_root(),release_lock=LOCK,
+    report=validate_scientific_account(output_path,dapper_root=root,release_lock=lock,
         evidence_package=package_path,ledger_path=ledger_path)
     return document,report
 

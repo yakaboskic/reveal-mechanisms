@@ -40,15 +40,16 @@ SERVER = r'''import copy,json,os,select,sys,traceback
 from dataclasses import asdict
 from pathlib import Path
 out=os.fdopen(os.dup(1),'w',encoding='ascii',buffering=1); os.dup2(2,1)
-root=Path(sys.argv[1]); schema=root/'schema'; idle=float(sys.argv[2])
-sys.path[:0]=[str(schema/'lint'),str(schema/'identity'),str(schema),sys.argv[4]]
+root=Path(sys.argv[1]); idle=float(sys.argv[2])
+sys.path[:0]=[sys.argv[4]]
+from reveal_backend.dapper_release import runtime_paths
+PATHS=runtime_paths(root); sys.path[:0]=[str(entry) for entry in PATHS['path']]
 import yaml
 from dapper_identity import DOC_GROUPS,assign_ids,load_schema
 from lint_provenance import Vocabulary,build_validator,lint
-from scientific_claims import assemble_cited_text
-SV=load_schema(schema/'dapper.yaml'); PROFILES=yaml.safe_load((schema/'lint/profiles.yaml').read_text())
+SV=load_schema(PATHS['schema']); PROFILES=yaml.safe_load(PATHS['profiles'].read_text())
 profiles=copy.deepcopy(PROFILES); profiles['profiles']['reveal-paragraph']=json.loads(sys.argv[3])
-PARAGRAPH=Vocabulary.build(SV,profiles); VALIDATOR=build_validator(schema/'dapper.yaml'); STOCK=[]
+PARAGRAPH=Vocabulary.build(SV,profiles); VALIDATOR=build_validator(PATHS['schema']); STOCK=[]
 def stock():
     if not STOCK: STOCK.append(Vocabulary.build(SV,copy.deepcopy(PROFILES)))
     return STOCK[0]
@@ -68,7 +69,9 @@ def lint_account(request):
     return json.dumps(result,ensure_ascii=False,allow_nan=False)
 def handle(request):
     op=request['op']
-    if op=='assemble': return assemble_cited_text(request['segments'])
+    if op=='assemble':
+        from scientific_claims import assemble_cited_text
+        return assemble_cited_text(request['segments'])
     if op=='mint':
         path=Path(request['path']); document=json.loads(path.read_text())
         assign_ids(document,SV)

@@ -502,14 +502,22 @@ def _kind(group, key):
     return 'text'
 
 
-def fields(document, trusted, reveal_activities):
-    """[(group, index, key, kind, value)] for every string the agent wrote in a deposit-form document."""
+def fields(document, trusted, reveal_activities, question_gap=None):
+    """[(group, index, key, kind, value)] for every string the agent wrote in a deposit-form document.
+
+    `question_gap`: the id of the KnowledgeGap REVEAL wrote for the job's question. When it is given, only that
+    KnowledgeGap is REVEAL's; any other the account holds (a DAPPER 0.3 account's identified_gaps) is the agent's
+    and is screened like the rest."""
     found = []
     for group, rows in document.items():
-        if group.endswith('_edges') or group in REVEAL_GROUPS or not isinstance(rows, list):
+        if group.endswith('_edges') or not isinstance(rows, list):
+            continue
+        if group in REVEAL_GROUPS and not (group == 'knowledge_gaps' and question_gap is not None):
             continue
         for index, node in enumerate(rows):
             if not isinstance(node, dict) or (group == 'activities' and node.get('id') in reveal_activities):
+                continue
+            if group == 'knowledge_gaps' and node.get('id') == question_gap:
                 continue
             for key, value in node.items():
                 if key == 'id':
@@ -593,7 +601,8 @@ def fixed_checks(document, account, source_texts):
     requested = account.get('claims') or []
     requested_terms = {claim[slot] for claim in requested for slot in TRIPLE_SLOTS if isinstance(claim.get(slot), str)}
     revealed = reveal_activities(document)
-    found = fields(document, trusted_strings(account), revealed)
+    question_gap = ((account.get('package') or {}).get('selection') or {}).get('knowledge_gap_id')
+    found = fields(document, trusted_strings(account), revealed, question_gap)
     # Size first: the other checks then work on bounded text.
     total = 0
     for group, index, key, kind, value in found:
@@ -632,7 +641,9 @@ def fixed_checks(document, account, source_texts):
     propositions = {node.get('id'): node for node in listed}
     claims = [node for node in document.get('claims', []) if isinstance(node, dict)]
     if requested:
-        ids = {claim.get('proposition_id') for claim in requested}
+        # A DAPPER 0.3 account also assesses its own model: the links, estimands and genetic associations it defines
+        # and the Propositions of the Hypotheses that frame it. Claims on those answer the question asked.
+        ids = {claim.get('proposition_id') for claim in requested} | own_model_propositions(document)
         statements = {claim.get('statement') for claim in requested}
         for index, node in enumerate(listed):
             if node.get('id') not in ids and node.get('statement') not in statements:
@@ -652,6 +663,20 @@ def fixed_checks(document, account, source_texts):
             value = node.get(slot)
             if value is not None and not (isinstance(value, str) and _term_allowed(value, requested_terms, prefixes, source_texts)):
                 raise Finding('unknown_entity', 'account ' + _place('propositions', index, slot))
+
+
+MODEL_PROPOSITION_GROUPS = ('causal_links', 'causal_estimands', 'genetic_associations')
+
+
+def own_model_propositions(document):
+    """Ids of the Propositions a DAPPER 0.3 account defines for its own model: its CausalLinks, CausalEstimands and
+    GeneticAssociations, and the Proposition of each Hypothesis in an account's framing. Empty for a 0.2 account."""
+    ids = {node.get('id') for group in MODEL_PROPOSITION_GROUPS for node in document.get(group, []) or [] if isinstance(node, dict)}
+    framing = {ref for account in document.get('scientific_accounts', []) or [] if isinstance(account, dict)
+               for ref in account.get('framing', []) or [] if isinstance(ref, str)}
+    ids |= {node.get('proposition') for node in document.get('hypotheses', []) or []
+            if isinstance(node, dict) and node.get('id') in framing}
+    return ids - {None}
 
 
 # --- classifier -----------------------------------------------------------------------------------------------------
@@ -879,7 +904,8 @@ def screen(document, account, papers, kept, calls, ledger_root, *, classifier=No
             texts += [(f'ledger call {sequence} ({tool})', text, True) for sequence, tool, text in tool_texts(calls, ledger_root)]
             # The account's prose and quotes, each once (a ValueLocator repeats its EvidenceItem's snippet).
             texts += [('account ' + _place(group, index, key), value, False)
-                      for group, index, key, kind, value in fields(document, trusted_strings(account), reveal_activities(document))
+                      for group, index, key, kind, value in fields(document, trusted_strings(account), reveal_activities(document),
+                                                                   ((account.get('package') or {}).get('selection') or {}).get('knowledge_gap_id'))
                       if kind in ('text', 'command', 'identifier', 'location') or (group, key) == ('evidence_items', 'snippet')]
             verdict['texts'] = len(texts)
             verdict['score'], verdict['location'], verdict['windows'] = score_texts(classifier, texts, limit)

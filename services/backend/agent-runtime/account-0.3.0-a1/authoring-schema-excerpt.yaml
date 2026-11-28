@@ -1,0 +1,653 @@
+# DAPPER authoring excerpt generated from vendor/dapper-0.3.0-a1 (DAPPER 0.3.0-a1) at 92368e0dcf20.
+# Document arrays: activities (Activity), causal_estimands (CausalEstimand), causal_graphs (CausalGraph), causal_links (CausalLink), causal_variables (CausalVariable), claims (Claim), claim_scores (ClaimScore), discriminating_experiments (DiscriminatingExperiment), evidence_items (EvidenceItem), files (File), genetic_associations (GeneticAssociation), genetic_effect_estimates (GeneticEffectEstimate), genotype_variables (GenotypeVariable), hypotheses (Hypothesis), knowledge_gaps (KnowledgeGap), propositions (Proposition), questions (Question), scientific_accounts (ScientificAccount); edges go in was_generated_by_edges, was_derived_from_edges and used_edges.
+classes:
+  ScientificAccount:
+    is_a: HashableNode
+    description: An attributed scientific account organized as framing, context, claims, and optional closing. It
+      is not a Claim and has no aggregate proposition or score. Its framing is one or more Questions, KnowledgeGaps
+      or Hypotheses, in order; a Hypothesis proposes an existing Proposition for investigation without asserting
+      it. Membership and order do not imply causation or evidential support.
+    slots:
+      framing: "Framing, required, list \u2014 Ordered, distinct Questions, KnowledgeGaps and Hypotheses this account\
+        \ addresses. An account may, for example, pose a question and propose a hypothesis in response."
+      context: "string, required \u2014 Authored description of approach, scope and analytical model. Material proposition\
+        \ scope must also remain on the proposition when reused."
+      assumptions: "string, list \u2014 Assumptions taken as given here, not claims assessed by this work."
+      explanatory_model: "ExplanatoryModel \u2014 Optional explanatory model being considered; distinct from the\
+        \ analytical method."
+      proposed_experiments: "ProposedExperiment, list \u2014 Experiments this account proposes to test its propositions,\
+        \ such as one that would discriminate its hypothesis from an alternative or close an identified gap."
+      identified_gaps: "KnowledgeGap, list \u2014 KnowledgeGaps this account identifies as a result, such as the\
+        \ critical untested link of its model. Unlike `framing`, which says what the account set out to address,\
+        \ these are findings; a later account can take one as its framing."
+      component_claims: "Claim, required, list \u2014 Ordered, distinct claim references. At least one claim appears\
+        \ before the optional closing. Accounts do not nest in the initial profile."
+      conclusion_claims: "Claim, list \u2014 Ordered subset of component_claims expressed in the closing. New scientific\
+        \ conclusions must be explicit Claims, not just closing prose."
+      closing_remarks: "string \u2014 Optional editorial synthesis or limitations; does not create an additional\
+        \ claim."
+      was_generated_by: "uriorcurie, required \u2014 The Activity that generated/packaged this returned result."
+      was_derived_from: "uriorcurie, list \u2014 Upstream resource(s) (CURIEs) this one was derived from."
+      was_attributed_to: "uriorcurie, required, list \u2014 Agent(s) (CURIEs) this resource is attributed to."
+      id: "string, required \u2014 Unique identifier for a node \u2014 a CURIE shorthand or a full URI. For a Dataset\
+        \ this is its persistent identifier (e.g. a DOI)."
+      name: "string \u2014 Human-readable name/label for a node."
+  Proposition:
+    is_a: HashableNode
+    description: The content being asserted or evaluated, independent of a particular assessment, score, or execution.
+      A text statement is required; a structured subject-predicate-object form is optional. DAPPER identifiers address
+      the representation, not a guarantee of semantic equivalence between paraphrases.
+    slots:
+      statement: "string, required \u2014 Self-contained proposition text, including its scientific scope but excluding\
+        \ a particular assessor's confidence and execution metadata."
+      subject_entity: "uriorcurie \u2014 Subject of the optional structured proposition."
+      relation: "uriorcurie \u2014 Predicate of the optional structured proposition; does not itself assert truth."
+      relation_kind: "RelationKindEnum \u2014 Kind of dependence the content asserts (association, prediction, measurement,\
+        \ constitution or causation). Renderings use causal language only for CAUSATION. Omission means not classified."
+      object_entity: "uriorcurie \u2014 Object of the optional structured proposition."
+      scope: "string \u2014 Conditions that constrain the proposition's meaning (trait, population, tissue, or fitted-factor\
+        \ context), in words. Use `contexts` for the typed ones (ancestry, trait); for a causal proposition they\
+        \ are the range over which the dependence is claimed to hold. Input provenance alone does not imply that\
+        \ the conclusion is restricted to the input's biological context."
+      negated: "boolean \u2014 Whether the structured proposition is negated. Distinct from an assessment that disputes\
+        \ the unnegated proposition."
+      proposition_kind: "PropositionKindEnum \u2014 Result or biological interpretation; independent of whether\
+        \ a Hypothesis frames it."
+      explanatory_model: "ExplanatoryModel \u2014 Optional explanatory model (a causal graph, mechanistic model\
+        \ or structural causal model) elaborating this proposition's content."
+      contexts: "Context, list \u2014 Typed settings a record applies to: what a Dataset represents or an Activity\
+        \ targets, where a Proposition is claimed to hold, or where an EvidenceItem's evidence was obtained. Kinds\
+        \ are defined in biology.yaml (ancestry, trait, tissue, cell type, cell line, organism). At most one context\
+        \ of each kind. Contexts are part of identity, including their order, so list them sorted by context_type.\
+        \ Omit when none applies."
+      id: string, required
+      name: string
+  Claim:
+    is_a: HashableNode
+    description: An attributed assertion or assessment of a Proposition, produced by a particular activity. This
+      is DAPPER's counterpart to SEPIO Statement. It may be computational, curated, or reported by an author; being
+      a Claim does not imply established truth, causality, or a mechanistic hypothesis.
+    slots:
+      proposition: "Proposition, required \u2014 Identifier of the proposition being asserted or assessed."
+      statement: "string \u2014 Human-readable rendering of this assessment, optionally including its scores. The\
+        \ proposition text separately captures the evaluated content."
+      direction: "EvidenceDirectionEnum \u2014 Assessment direction, when reported. Omit for a simple assertion\
+        \ or when the method supplies no directional judgment; do not infer it by thresholding a score without a\
+        \ specified interpretation rule."
+      evidence_basis: "EvidenceBasisEnum \u2014 What the direction rests on relative to the proposition's contexts:\
+        \ in-context evidence, analogy, indirect evidence, or none (UNTESTED). Stated by the assessor; the evidence\
+        \ items' contexts let a reader check it. Omission means not stated."
+      status: "ClaimStatusEnum \u2014 Review status of this assessment, independent of proposition content."
+      has_score: "ClaimScore, list \u2014 Scores assessing this claim's proposition, each retaining its metric and\
+        \ meaning."
+      source_locator: "string \u2014 Record key, row selector, or passage locating this assessment in the output\
+        \ artifacts referenced by was_derived_from. Name the artifact when more than one is referenced."
+      has_evidence: "EvidenceItem, list \u2014 Evidence uses bearing on this claim's proposition. Each evidence\
+        \ item's target_proposition must match this proposition when supplied. Source claims, rationale and assumptions\
+        \ describe an explicit interpretation; computational input lineage remains in PROV links."
+      was_generated_by: uriorcurie, required
+      was_derived_from: uriorcurie, list
+      was_attributed_to: uriorcurie, required, list
+      id: string, required
+      name: string
+  EvidenceItem:
+    is_a: HashableNode
+    description: Evidence used in an attributed assessment of a target proposition. Its `contexts` say where the
+      evidence was obtained (organism, cell line, cell type, tissue); when they differ from the target proposition's
+      contexts, the evidence bears on it by analogy. Can retain a publication passage, use source Claims, or ground
+      directly in result-file values via value_locators, with a direction, rationale, and assumptions. At least
+      one grounding (source_claims, value_locators, reference, or snippet) should be present. The target is a Proposition
+      rather than the owning Claim, so Claim -> EvidenceItem -> Proposition has no back-reference cycle. Reuse across
+      Claims requires the same target and interpretation.
+    slots:
+      source_claims: "Claim, list \u2014 Source assessments used as evidence; not automatically accepted as true.\
+        \ Optional since 0.3.0-a1, so evidence read directly from a result file can ground in value_locators without\
+        \ a synthetic intermediate claim."
+      value_locators: "ValueLocator, list \u2014 Exact file spans grounding this evidence at the result-file boundary;\
+        \ the preferred grounding for evidence read directly from a result file. Added in 0.3.0-a1."
+      target_proposition: "Proposition \u2014 Proposition to which direction and explanation apply."
+      context: "string \u2014 Analytical or biological model context needed to interpret this evidence use."
+      assumptions: "string, list \u2014 Assumptions licensing this interpretation; not claims assessed by this work."
+      explanatory_model: "ExplanatoryModel \u2014 Optional explanatory model used in the interpretation."
+      reference: "uriorcurie \u2014 The publication this evidence comes from \u2014 a Publication node id, or a\
+        \ `PMID:` CURIE."
+      reference_title: "string \u2014 Title of the referenced publication."
+      direction: "EvidenceDirectionEnum \u2014 Direction of this evidence use relative to target_proposition."
+      evidence_design: "EvidenceDesignEnum \u2014 How the evidence was obtained relative to the intervention a causal\
+        \ target proposition is about. Omission means not classified."
+      measured_variables: "CausalVariable, list \u2014 The variables this evidence itself set or measured: what\
+        \ was intervened on or varied, and what was read out. For a causal target, evidence naming the target's\
+        \ own cause and effect bears on it directly (in its contexts, or by analogy in others); evidence that names\
+        \ other variables (a sibling gene, another readout) bears on it only indirectly. Add a CausalVariable for\
+        \ a variable the model lacks."
+      evidence_source: "string \u2014 Where the evidence was drawn from (database, deep-research run, ...)."
+      snippet: "string \u2014 Verbatim quoted passage supporting the claim."
+      explanation: "string \u2014 Curator/agent rationale for how the passage or source claims bear on the target\
+        \ proposition."
+      from_nanopub: "uriorcurie \u2014 The nanopublication this evidence is drawn from, when the evidence is itself\
+        \ a published, signed claim rather than a passage from a paper. Following it reaches that claim's own provenance\
+        \ graph, and from there the analysis and dataset it rests on."
+      was_generated_by: uriorcurie
+      was_derived_from: uriorcurie, list
+      was_attributed_to: uriorcurie, list
+      contexts: Context, list
+      id: string, required
+      name: string
+  ClaimScore:
+    is_a: HashableNode
+    description: One explicitly typed quantitative assessment. A Claim links the score to its proposition and provenance.
+      Values are not interchangeable across metrics, and a factor loading must not be relabeled as a probability.
+    slots:
+      score_kind: "ClaimScoreKindEnum, required \u2014 Mathematical kind of the value."
+      value: "float, required \u2014 Reported numeric value on the metric's scale."
+      metric: "string, required \u2014 Exact source metric or output-column name; never inferred from the value."
+      interpretation: "string, required \u2014 What is estimated, its scale, and (for probabilities) the event and\
+        \ conditioning data/model. A posterior for a latent variable is not automatically a probability that a biological\
+        \ mechanism is true."
+      id: string, required
+      name: string
+  File:
+    is_a: HashableNode
+    description: A single file used or generated by an Activity, including local, intermediate, and published artifacts.
+      Input, intermediate, and output are roles established by Used and WasGeneratedBy edges, not separate file
+      types. No C2M2 registration or DRS service is required. C2M2File specializes this class with C2M2 identifiers
+      and portal metadata.
+    slots:
+      description: "string \u2014 Free-text description of the file."
+      filename: "string \u2014 The file's name."
+      md5: "string \u2014 Base64-encoded MD5 checksum of the file."
+      sha256: "string \u2014 Hex SHA-256 checksum of the file."
+      size_in_bytes: "integer \u2014 Size of the file in bytes."
+      mime_type: "string \u2014 MIME type of the file."
+      location: "string \u2014 Current filesystem path, retrieval URI, or document-declared CURIE (e.g. /work/intermediate.tsv\
+        \ or s3://bucket/intermediate.tsv). Moving the file does not change its DAPPER identity. This is distinct\
+        \ from C2M2File.local_id, which is the source system's identifier and retains its hashable semantics."
+      id: string, required
+      name: string
+  Activity:
+    is_a: HashableNode
+    description: A PROV activity that generated or packaged the returned result (e.g. NIH MCP Gateway dataset packaging,
+      or a dig.geneset AnalysisType / converter step). The executable-detail attributes below map the dig.geneset
+      `analysis{}` block; richer structured parameters/environment can be carried by a linked BioComputeObject.
+    slots:
+      description: string
+      activity_type: "string \u2014 e.g. MCPResourceSerialization."
+      command: "string \u2014 The canonical (replay) command that ran this activity."
+      observed_command: "string \u2014 The original runtime command captured, if different from replay."
+      script_url: "uriorcurie \u2014 URL to the script/notebook implementing this activity."
+      repo_url: "uriorcurie \u2014 Source code repository URL."
+      code_version: "string \u2014 Version or git commit of the code that ran."
+      entrypoint: "string \u2014 CLI/module entrypoint invoked."
+      container_image: "string \u2014 Container image the activity ran in, if any."
+      software_name: "string \u2014 Name of the software that performed the activity."
+      software_version: "string \u2014 Version of the software that performed the activity."
+      generated_at_time: "datetime \u2014 When the activity ran."
+      has_lineage_step: "uriorcurie, list \u2014 LineageStep CURIEs making up this activity's ordered provenance\
+        \ lineage."
+      has_agentic_workspace: "uriorcurie, list \u2014 AgenticWorkspace id(s) from which this activity can be re-run\
+        \ by an AI agent. Complements `command` / `container_image`: those are the machine replay path, this is\
+        \ the agentic one. Multivalued because the same analysis may be reproducible in more than one workspace."
+      dcc_url: "uriorcurie \u2014 URL to the source DCC portal page for this resource."
+      drc_url: "uriorcurie \u2014 URL to the DRC (CFDE Workbench) entity/resource page."
+      contexts: Context, list
+      id: string, required
+      name: string
+  Used:
+    is_a: Edge
+    description: "Activity \u2192 an input entity it used (File, including C2M2File, or Dataset/Set). Covers the\
+      \ dig.geneset \"data input\" and \"metadata input\" edge labels; the specific role is carried by `edge_role`\
+      \ (ProvEdgeRoleEnum)."
+    slots:
+      edge_role: "ProvEdgeRoleEnum \u2014 Which dig.geneset edge label this reifies."
+      subject: "uriorcurie \u2014 The subject node of an Edge (its `id`/CURIE)."
+      predicate: "uriorcurie \u2014 The predicate (relationship type) of an Edge."
+      object: "uriorcurie \u2014 The object node of an Edge (its `id`/CURIE)."
+  CausalVariable:
+    is_a: HashableNode
+    description: 'Something that can take different values and so can be intervened on: an entity together with
+      the aspect of it that varies (CLCN5 + activity, endosomal acidification + rate), or a named state that can
+      be present or absent. The relata of a CausalLink and the nodes of a CausalGraph. A bare gene or disease identifier
+      is not a variable; say which aspect varies.'
+    slots:
+      description: "string, required \u2014 The variable in words, including where it is measured or holds."
+      entity: "uriorcurie \u2014 Optional identifier of the entity the variable is about (gene, process, cell type,\
+        \ phenotype, disease). Omit rather than invent one."
+      aspect: "AspectEnum \u2014 What about the entity varies. For a disease or phenotype, PRESENCE or SEVERITY.\
+        \ Omission means not stated."
+      id: string, required
+      name: string
+  CausalLink:
+    is_a: Proposition
+    description: 'A causal Proposition: in its contexts, some intervention on the cause variable would change the
+      effect variable, in the stated direction. General (population-level) by default. Being a Proposition, a link
+      is content only; Claims assess it and EvidenceItems target it, one link at a time. A link does not record
+      its directness, which depends on the graph it appears in (see CausalGraphLink). The statement must not say
+      more than the structure (no "directly" or "necessary" unless the structure and contexts support it).'
+    slots:
+      cause: "CausalVariable, required \u2014 The variable intervened on."
+      effect: "CausalVariable, required \u2014 The variable whose value the intervention would change."
+      causal_relation: "CausalRelationEnum \u2014 Which kind of causal dependence the link asserts. Omission means\
+        \ only that the cause makes some difference to the effect."
+      effect_direction: "EffectDirectionEnum \u2014 How raising the cause changes the effect. Omission means the\
+        \ direction is not stated."
+      statement: string, required
+      subject_entity: "uriorcurie \u2014 Not used on a CausalLink; the cause variable names the entity."
+      relation: "uriorcurie \u2014 Not used on a CausalLink; use causal_relation."
+      relation_kind: "RelationKindEnum, required, always CAUSATION \u2014 Always CAUSATION for a CausalLink. Required,\
+        \ so a link has one spelling and one identifier."
+      object_entity: "uriorcurie \u2014 Not used on a CausalLink; the effect variable names the entity."
+      scope: string
+      negated: boolean
+      proposition_kind: PropositionKindEnum
+      explanatory_model: ExplanatoryModel
+      contexts: Context, list
+      id: string, required
+      name: string
+  CausalGraph:
+    is_a: ExplanatoryModel
+    description: 'A causal model as a directed graph over an explicit set of variables. Each entry in `links` places
+      a CausalLink in the graph; an edge means the cause is a direct cause of the effect relative to `variables`.
+      Acyclic (a causal DAG) unless `has_feedback` declares a feedback loop, so tools that need a DAG can rely on
+      it. A graph is content, not an assessment: Claims assess the Proposition that references it, or its links
+      one at a time. Domain modules specialize it (mechanisms.yaml: MechanisticModel).'
+    slots:
+      description: "string \u2014 What the graph models, in words."
+      variables: "CausalVariable, required, list \u2014 The variable set the graph is over. Directness is relative\
+        \ to it, so it is explicit rather than read off the links. Every link's cause and effect must be listed."
+      links: "CausalGraphLink, list \u2014 The graph's edges, each a CausalLink with its directness here. A link\
+        \ appears at most once. Order is part of identity."
+      has_feedback: "boolean \u2014 True when the graph contains a feedback loop (a directed cycle). A cycle in\
+        \ a graph without it is an error."
+      scope: "string \u2014 Conditions under which the graph is proposed to hold, in words."
+      was_generated_by: uriorcurie
+      was_derived_from: uriorcurie, list
+      was_attributed_to: uriorcurie, list
+      contexts: Context, list
+      id: string, required
+      name: string
+  CausalGraphLink:
+    is_a: null
+    description: 'A CausalLink''s place in one CausalGraph: the link, and whether the graph leaves intermediates
+      out between its cause and effect. An inline value with no identifier of its own; the link keeps one identifier
+      however many graphs use it.'
+    slots:
+      link: "CausalLink, required \u2014 The CausalLink this entry places in the graph."
+      link_type: "CausalLinkTypeEnum \u2014 Directness of the link relative to this graph's variables. Omission\
+        \ means not recorded."
+      intermediates: "string, list \u2014 Known intermediates this graph leaves out, in words; expected when link_type\
+        \ is INDIRECT_KNOWN_INTERMEDIATES."
+  Question:
+    is_a: Framing
+    description: An inquiry to be addressed, independent of a proposed answer or assessment. Accounts can share
+      the same question and propose different hypotheses in response.
+    slots:
+      text: "string, required \u2014 The inquiry expressed in natural language."
+      scope: "string \u2014 Biological or analytical setting that bounds this framing."
+      about_entities: "uriorcurie, list \u2014 Identifiers of diseases, genes, mechanisms, phenotypes, or other\
+        \ entities that this framing concerns. These supply entity context, not proposed answers or evidence. Omit\
+        \ when unavailable; do not invent identifiers."
+      was_generated_by: uriorcurie
+      was_derived_from: uriorcurie, list
+      was_attributed_to: uriorcurie, list
+      id: string, required
+      name: string
+  Hypothesis:
+    is_a: Framing
+    description: 'A Proposition put forward for investigation in an account. The Hypothesis only frames it: it neither
+      asserts the proposition nor changes its identity, and it carries no confidence, status or evidence. Those
+      belong on Claims that assess the proposition, and any mechanistic structure on the proposition''s ExplanatoryModel.
+      Other accounts may frame the same proposition differently. Optional text records how this account phrases
+      the hypothesis when that differs from the proposition''s statement.'
+    slots:
+      proposition: "Proposition, required \u2014 The Proposition proposed for investigation."
+      alternative_to: "Hypothesis, list \u2014 Hypotheses this one competes with as an explanation of the same thing:\
+        \ if one is the whole explanation, the other is not. Each proposition carries its own explanatory model,\
+        \ and Claims assess each separately. Name the relation on the later hypothesis only; identity cannot hold\
+        \ a cycle."
+      text: "string \u2014 The framing in natural language: the question asked, the gap, or how the account frames\
+        \ its hypothesis. Required for Question and KnowledgeGap."
+      scope: string
+      about_entities: uriorcurie, list
+      was_generated_by: uriorcurie
+      was_derived_from: uriorcurie, list
+      was_attributed_to: uriorcurie, list
+      id: string, required
+      name: string
+  KnowledgeGap:
+    is_a: Framing
+    description: Knowledge identified as missing. text expresses the inquiry the gap raises; gap_description states
+      what is not yet known. Recording a gap does not assess a proposed answer or imply that work has resolved it.
+      Corresponds to a DISMECH Discussion of kind KNOWLEDGE_GAP (or HUMAN_MODEL_MISMATCH).
+    slots:
+      gap_kind: "GapKindEnum \u2014 Optional classification of the gap; omission means not classified."
+      gap_description: "string, required \u2014 The specific missing knowledge the gap identifies."
+      concerns: "Proposition, list \u2014 Propositions whose truth is the missing knowledge, e.g. the one untested\
+        \ CausalLink a mechanism depends on. The gap does not assess them."
+      text: "string, required \u2014 The inquiry the gap raises, in natural language."
+      scope: string
+      about_entities: uriorcurie, list
+      was_generated_by: uriorcurie
+      was_derived_from: uriorcurie, list
+      was_attributed_to: uriorcurie, list
+      id: string, required
+      name: string
+  GenotypeVariable:
+    is_a: CausalVariable
+    description: 'Allele dosage at one variant: the number of copies (0, 1 or 2) of `effect_allele`. Alleles are
+      on the forward strand of the current human reference assembly. A CausalLink''s effect_direction from a GenotypeVariable
+      is per added copy of the effect allele, as is any GeneticEffectEstimate on a proposition about it. Reporting
+      the risk allele as the effect allele keeps the direction readable.'
+    slots:
+      effect_allele: "string, required \u2014 The allele whose dosage the variable counts, e.g. `T`; `-` for a deletion.\
+        \ One of the variant's alleles."
+      other_allele: "string \u2014 The allele it is counted against, when the variant has more than two."
+      description: string, required
+      entity: "uriorcurie, required \u2014 The variant, as a dbSNP rsID, e.g. dbSNP:rs2066847."
+      aspect: "AspectEnum, required, always GENOTYPE \u2014 Always GENOTYPE."
+      id: string, required
+      name: string
+  GeneticAssociation:
+    is_a: Proposition
+    description: 'A genotype co-varies with a trait or molecular phenotype, in the proposition''s contexts (an ancestry
+      for a disease association, a tissue for a QTL). An association, not a causal claim: a Claim assessing it carries
+      the study''s GeneticEffectEstimate, and a CausalLink from the genotype can cite that Claim as evidence.'
+    slots:
+      genotype: "GenotypeVariable, required \u2014 The variant's allele dosage."
+      associated_variable: "CausalVariable, required \u2014 What co-varies with the genotype: a disease's presence,\
+        \ a trait's level, or a gene's expression in a tissue."
+      association_kind: "GeneticAssociationKindEnum, required \u2014 What co-varies with the genotype (a disease\
+        \ or trait, or a QTL's molecular phenotype)."
+      statement: string, required
+      subject_entity: "uriorcurie \u2014 Not used on a GeneticAssociation; the genotype names the variant."
+      relation: "uriorcurie \u2014 Not used on a GeneticAssociation."
+      relation_kind: "RelationKindEnum, required, always ASSOCIATION \u2014 Always ASSOCIATION for a GeneticAssociation."
+      object_entity: "uriorcurie \u2014 Not used on a GeneticAssociation; the associated variable names the entity."
+      scope: string
+      negated: boolean
+      proposition_kind: PropositionKindEnum
+      explanatory_model: ExplanatoryModel
+      contexts: Context, list
+      id: string, required
+      name: string
+  GeneticEffectEstimate:
+    is_a: ClaimScore
+    description: The size of a genetic effect or association per copy of the effect allele of the GenotypeVariable
+      in the assessed proposition. `value` is the estimate (a beta, log odds ratio or normalized effect size) on
+      `effect_scale`; the sign follows the effect allele.
+    slots:
+      effect_scale: "EffectScaleEnum, required \u2014 The scale an effect is expressed on."
+      standard_error: "float \u2014 Standard error of the estimate, on the same scale."
+      p_value: "float \u2014 The reported p-value."
+      sample_size: "integer \u2014 Number of individuals (or samples) in the analysis."
+      effect_allele_frequency: "float \u2014 Frequency of the effect allele in the analysed population."
+      study_scope: "GeneticStudyScopeEnum \u2014 Genome-wide or candidate-gene. Omission means not stated."
+      meta_analysis: "boolean \u2014 True when the estimate combines several studies or cohorts (state how many\
+        \ in `number_of_studies`). Omission means not stated."
+      number_of_studies: "integer \u2014 Studies or cohorts combined in a meta-analysis."
+      number_of_cases: "integer \u2014 Cases in a case-control analysis; `sample_size` is their total with controls\
+        \ when given."
+      number_of_controls: "integer \u2014 Controls in a case-control analysis."
+      score_kind: "ClaimScoreKindEnum, required, always EFFECT_ESTIMATE \u2014 Always EFFECT_ESTIMATE."
+      value: float, required
+      metric: string, required
+      interpretation: string, required
+      id: string, required
+      name: string
+  CausalEstimand:
+    is_a: Proposition
+    description: 'A causal quantity defined in a model: the effect of a treatment on an outcome under stated interventions,
+      on a stated scale. Its statement names the quantity; a Claim with an EFFECT_ESTIMATE score gives its value,
+      so estimates from different methods or data assess the same estimand. The model is the inherited `explanatory_model`.
+      `predicted_change` says which way the model predicts the outcome moves under the interventions, so a Claim''s
+      SUPPORTS or DISPUTES reads against that prediction rather than against prose.'
+    slots:
+      outcome: "CausalVariable, required \u2014 The variable a structural equation determines, or whose change an\
+        \ estimand measures."
+      effect_scale: EffectScaleEnum
+      predicted_change: "PredictedChangeEnum \u2014 The change the estimand's model predicts in the outcome under\
+        \ the interventions, composed from the signs of the links between treatment and outcome. A Claim with a\
+        \ direction on this estimand SUPPORTS it when the evidence shows this change and DISPUTES it when the evidence\
+        \ shows otherwise. Required for such a Claim."
+      estimand_kind: "EstimandKindEnum, required \u2014 Which causal quantity this is."
+      treatment: "CausalVariable, required \u2014 The variable intervened on."
+      mediator: "CausalVariable \u2014 The mediator, for a direct or indirect effect."
+      interventions: "Intervention, list \u2014 The interventions that define the contrast: the treatment's value\
+        \ and reference value, and for a CONTROLLED_DIRECT_EFFECT the mediator's fixed value."
+      statement: string, required
+      subject_entity: "uriorcurie \u2014 Not used on a CausalEstimand; the treatment variable names the entity."
+      relation: "uriorcurie \u2014 Not used on a CausalEstimand."
+      relation_kind: RelationKindEnum, required, always CAUSATION
+      object_entity: "uriorcurie \u2014 Not used on a CausalEstimand; the outcome variable names the entity."
+      scope: string
+      negated: boolean
+      proposition_kind: PropositionKindEnum
+      explanatory_model: ExplanatoryModel
+      contexts: Context, list
+      id: string, required
+      name: string
+  Intervention:
+    is_a: null
+    description: Setting one variable to a value, contrasted with a reference value (`do(X = value)` rather than
+      `do(X = reference_value)`). An inline value.
+    slots:
+      variable: "CausalVariable, required \u2014 The CausalVariable an entry is about."
+      value: "string, required \u2014 The value the variable is set to."
+      reference_value: "string \u2014 The value it is contrasted with, when the estimand is a contrast."
+  DiscriminatingExperiment:
+    is_a: ProposedExperiment
+    description: 'A proposed experiment stated causally: the causal estimands it would measure (each a treatment
+      set by an intervention, contrasted with a reference value, and an outcome read out), the instruments it would
+      use when the treatment cannot be set directly, and what each tested proposition predicts. It discriminates:
+      on at least one estimand, two predictions from different propositions (or a proposition holding and failing)
+      differ. The experimental system is its `contexts`.'
+    slots:
+      estimands: "CausalEstimand, required, list \u2014 The causal quantities the experiment would measure, such\
+        \ as the average effect of knocking out a gene on a readout, one per readout."
+      instruments: "CausalVariable, list \u2014 Instrumental variables: variables that shift a treatment, affect\
+        \ the outcome only through it, and share no cause with the outcome (e.g. a GenotypeVariable in Mendelian\
+        \ randomization). Used when the treatment cannot be set by the investigator."
+      predictions: "EffectPrediction, required, list \u2014 What each tested proposition predicts each estimand\
+        \ will show. At least two predictions on one estimand must differ. Order is part of identity."
+      description: "string, required \u2014 The experiment in words; the protocol, controls and readouts."
+      tests: "Proposition, required, list \u2014 Propositions whose truth the experiment would bear on, such as\
+        \ a hypothesis and its alternative."
+      addresses_gaps: "KnowledgeGap, list \u2014 KnowledgeGaps the experiment would close."
+      evidence_design: "EvidenceDesignEnum \u2014 The design the experiment's evidence would have, usually EXPERIMENTAL_INTERVENTION,\
+        \ or NATURAL_EXPERIMENT for one that uses an instrument such as genotype."
+      was_generated_by: uriorcurie
+      was_derived_from: uriorcurie, list
+      was_attributed_to: uriorcurie, list
+      contexts: Context, list
+      id: string, required
+      name: string
+  EffectPrediction:
+    is_a: null
+    description: 'What one proposition predicts an estimand will show: if the proposition holds (or, with `proposition_holds:
+      false`, if it fails), the outcome changes this way under the estimand''s interventions. An inline value.'
+    slots:
+      proposition: "Proposition, required \u2014 The proposition whose truth or falsity the prediction follows from."
+      predicted_change: "PredictedChangeEnum, required \u2014 What the estimand is predicted to show."
+      estimand: "CausalEstimand, required \u2014 The causal quantity the prediction is about; one of the experiment's\
+        \ estimands."
+      proposition_holds: "boolean \u2014 False for what follows if the proposition fails, such as no change when\
+        \ a link does not exist. Omission means it holds."
+      rationale: "string \u2014 Why the proposition predicts this, in words."
+  Context:
+    is_a: null
+    description: 'A typed statement of the setting a record applies to, such as the ancestry group a dataset represents
+      or the trait an analysis targets. Abstract: core says only that records can have contexts, and domain modules
+      define the kinds (biology.yaml: AncestryContext, TraitContext, TissueContext, CellTypeContext, CellLineContext,
+      OrganismContext). A value object without its own identifier; it is part of the owning record''s identity.'
+    slots:
+      context_type: "string, required \u2014 The concrete Context class, e.g. `AncestryContext`. Hashed with the\
+        \ rest of the context, so different kinds never collide."
+  OrganismContext:
+    is_a: Context
+    description: The organism a record applies to. Evidence from a mouse model for a proposition about humans differs
+      in this context.
+    slots:
+      organism: "uriorcurie, required \u2014 NCBI Taxonomy term for the organism, e.g. NCBITaxon:9606 (human) or\
+        \ NCBITaxon:10090 (mouse)."
+      context_type: string, required
+  TissueContext:
+    is_a: Context
+    description: 'The tissue or anatomical structure a record applies to: where a proposition is claimed to hold,
+      or where evidence was obtained.'
+    slots:
+      tissue: "uriorcurie, required \u2014 UBERON term for the tissue or anatomical structure, e.g. UBERON:0001155\
+        \ for colon. Use the most specific term the source supports."
+      context_type: string, required
+  CellTypeContext:
+    is_a: Context
+    description: The cell type a record applies to, as a Cell Ontology term. Use CellLineContext for a cultured
+      line.
+    slots:
+      cell_type: "uriorcurie, required \u2014 Cell Ontology term for a cell type in an organism, e.g. CL:0000066\
+        \ for epithelial cell. A cultured cell line is a CellLineContext instead."
+      context_type: string, required
+  CellLineContext:
+    is_a: Context
+    description: The cultured cell line a record applies to. Evidence from a cell line supports a proposition about
+      a cell type in an organism only by analogy; the two contexts make that difference explicit.
+    slots:
+      cell_line: "uriorcurie, required \u2014 Identifier of a cultured cell line: a Cellosaurus accession written\
+        \ cellosaurus:<number> (CVCL_0025 is cellosaurus:0025), or a CLO or EFO cell-line term."
+      context_type: string, required
+  TraitContext:
+    is_a: Context
+    description: 'Trait scope for datasets and analyses: the trait a Dataset measures or an Activity targets, as
+      a catalog CURIE.'
+    slots:
+      trait: "uriorcurie, required \u2014 Identifier of the trait or disease measured by a Dataset, targeted by\
+        \ an Activity, or in which a proposition is claimed to hold. Prefer a stable catalog CURIE: KPN.TRAIT:0000096\
+        \ for atrial fibrillation as the KPN catalog names it, or a MONDO disease or EFO trait term, over a source\
+        \ abbreviation such as AF. External trait definitions remain in their catalog; no local trait node is required."
+      context_type: string, required
+enums:
+  RelationKindEnum:
+    ASSOCIATION: Co-variation in a population or dataset, with no claim about what an intervention would do.
+    PREDICTION: One quantity predicts another under a stated model; predictive success alone is not causal or mechanistic
+      content.
+    MEASUREMENT: One quantity reads out, indicates or measures another (a marker, a factor readout, an assay of
+      a state).
+    CONSTITUTION: 'Part-whole relevance: the subject is a component or activity of the mechanism that makes up the
+      object. Parts do not cause the wholes they compose.'
+    CAUSATION: 'Interventionist dependence: in the proposition''s contexts, some intervention on the subject would
+      change the object. General (population-level) unless the proposition says otherwise.'
+  PropositionKindEnum:
+    RESULT: An observation, measurement, or output of a specified analysis.
+    BIOLOGICAL_INTERPRETATION: Content about the biological system that results are used to understand.
+    UNSPECIFIED: The scope has not been classified.
+  EvidenceDirectionEnum:
+    SUPPORTS: The assessment favors the proposition.
+    DISPUTES: The assessment argues against the proposition.
+    NEUTRAL: The assessment does not favor either direction; not missing evidence.
+    MIXED: The evidence contributes in both directions.
+    UNKNOWN: 'The direction was explicitly recorded as unknown: the evidence bears on the proposition but leaves
+      which way open, such as a link whose sign the evidence does not settle.'
+  EvidenceBasisEnum:
+    IN_CONTEXT: Evidence on the proposition's own variables (the same cause and effect), obtained in its own contexts
+      (its organism, tissue, cell type).
+    BY_ANALOGY: 'Evidence on the proposition''s own variables, obtained only in other contexts: another organism,
+      a cell line, another cell type or tissue. The same dependence, shown elsewhere; untested where it is claimed.'
+    INDIRECT: Evidence on other variables only (a sibling gene or subunit, a different readout, an upstream or downstream
+      link, an association), from which this proposition is inferred. Changing the variable makes evidence indirect;
+      changing only the context makes it an analogy.
+    UNTESTED: No evidence bearing on the proposition was found. Absence of evidence, recorded as a finding; the
+      direction is omitted or UNKNOWN, never SUPPORTS, DISPUTES, MIXED or NEUTRAL.
+  ClaimStatusEnum:
+    proposed: Put forward but not yet reviewed.
+    canonical: Regarded by the assessor as the accepted explanation in the stated scope.
+    alternative: Regarded by the assessor as a competing explanation. Which hypothesis it competes with is structure,
+      recorded on the Hypothesis framing (`alternative_to`).
+    contested: Under active dispute.
+    refuted: Judged by the assessor to be refuted.
+    retracted: Withdrawn by its creator.
+  EvidenceDesignEnum:
+    EXPERIMENTAL_INTERVENTION: The cause was set by the investigator (knockout, knockdown, CRISPR perturbation,
+      drug exposure, randomized trial).
+    NATURAL_EXPERIMENT: Nature or circumstance set the cause, as-if at random (Mendelian randomization, loss-of-function
+      carriers, other quasi-experiments).
+    OBSERVATIONAL: Co-variation observed without an intervention.
+    MECHANISTIC: Evidence that a mechanism linking cause and effect exists and operates, rather than evidence of
+      the dependence itself.
+    COMPUTATIONAL: Output of a computational model or prediction method.
+  ClaimScoreKindEnum:
+    PROBABILITY: Probability of the event specified in interpretation, in [0,1].
+    POSTERIOR_PROBABILITY: Probability conditional on the specified data and model, in [0,1].
+    EFFECT_ESTIMATE: Estimated effect on the scale named by metric; may be negative.
+    LOADING: Factor loading or membership weight; not necessarily a probability.
+    SCORE: Method-specific score whose scale is defined by interpretation.
+  ProvEdgeRoleEnum:
+    data_input: An input data entity an activity used (dig.geneset "data input").
+    metadata_input: A reference/annotation entity an activity used (dig.geneset "metadata input"); same prov:used
+      predicate, distinguished by role.
+    data_output: An entity an activity generated (dig.geneset "data output").
+  AspectEnum:
+    ACTIVITY: Functional activity (catalytic, transport, signaling, binding).
+    ABUNDANCE: Amount present (protein or metabolite level, cell count).
+    EXPRESSION: Transcript or gene-product expression level.
+    LOCALIZATION: Where the entity is (subcellular compartment, tissue).
+    STABILITY: Stability or turnover (degradation rate, half-life).
+    STRUCTURE: Structural integrity or morphology (of a molecule, cell or tissue).
+    RATE: Rate or extent of a process.
+    PRESENCE: Whether a state, phenotype or disease is present.
+    SEVERITY: Degree of a phenotype or disease when present.
+    GENOTYPE: 'Allele dosage at a genetic variant: the number of copies (0, 1 or 2) of a stated effect allele. Raising
+      it means adding a copy of that allele (genetics.yaml: GenotypeVariable).'
+  CausalRelationEnum:
+    CAUSES: In the link's contexts, changing the cause is enough to change the effect; it is the main difference-maker
+      (a monogenic loss of function, for example).
+    CONTRIBUTES_TO: 'One difference-maker among several: changing the cause shifts the effect''s value or probability
+      but does not settle it alone (a risk variant, for example).'
+    ENABLES: 'A permissive, necessary condition: without the cause the effect cannot occur, but the cause does not
+      by itself drive the effect''s level.'
+    REGULATES: 'Graded, specific control: across a range, the effect''s level tracks the cause''s level (a dose-response
+      dependence).'
+  EffectDirectionEnum:
+    INCREASES: Raising the cause raises the effect.
+    DECREASES: Raising the cause lowers the effect.
+    CHANGES: The effect changes without a single sign (non-monotone, qualitative, or sign depends on context).
+  CausalLinkTypeEnum:
+    DIRECT: Direct at this graph's granularity; the graph claims no omitted intermediates.
+    INDIRECT_KNOWN_INTERMEDIATES: The graph omits intermediates that are known; list them in `intermediates`.
+    INDIRECT_UNKNOWN_INTERMEDIATES: The graph omits intermediates that are not known.
+    UNKNOWN: Directness has not been determined.
+  GapKindEnum:
+    KNOWLEDGE_GAP: Missing knowledge about the biological system or its evidence.
+    HUMAN_MODEL_MISMATCH: An unresolved difference between human biology and an experimental or computational model.
+  GeneticAssociationKindEnum:
+    DISEASE_OR_TRAIT: Association with a disease or trait, from a genome-wide (GWAS) or candidate-gene study.
+    EQTL: Expression QTL; association with a gene's transcript level.
+    PQTL: Protein QTL; association with a protein's abundance.
+    SQTL: Splicing QTL; association with an isoform or splice-junction ratio.
+    CAQTL: Chromatin-accessibility QTL.
+    MQTL: Methylation QTL.
+    OTHER_QTL: Another molecular QTL; say which in the statement.
+  EffectScaleEnum:
+    DIFFERENCE: Difference in means or risks (treatment minus reference).
+    RATIO: Ratio of means or risks.
+    ODDS_RATIO: Ratio of odds.
+    HAZARD_RATIO: Ratio of hazards.
+    LOG_ODDS_RATIO: Natural log of the odds ratio, as a logistic-regression or GWAS beta reports it.
+    STANDARDIZED_DIFFERENCE: Difference in means on a standardized or normalized scale, such as an eQTL's normalized
+      effect size; name the normalization in the interpretation.
+  GeneticStudyScopeEnum:
+    GENOME_WIDE: Variants across the genome were tested, so the estimate survived genome-wide multiple testing (a
+      GWAS, or a genome-wide QTL scan).
+    CANDIDATE_GENE: Only variants in a gene or region chosen beforehand were tested; the estimate carries no genome-wide
+      multiple-testing correction.
+  PredictedChangeEnum:
+    INCREASES: The outcome is higher under the intervention than under the reference.
+    DECREASES: The outcome is lower under the intervention than under the reference.
+    NO_CHANGE: The outcome does not differ beyond the experiment's resolution.
+    CHANGES: The outcome differs, without a single predicted sign.
+  EstimandKindEnum:
+    AVERAGE_EFFECT: The change in the outcome's mean when the treatment is set to one value rather than the reference
+      value, across the population.
+    CONDITIONAL_AVERAGE_EFFECT: The average effect within a subpopulation stated in the contexts or scope.
+    CONTROLLED_DIRECT_EFFECT: The effect of the treatment with the mediator held at a fixed value.
+    NATURAL_DIRECT_EFFECT: The effect of the treatment with the mediator held at the value it would take under the
+      reference treatment.
+    NATURAL_INDIRECT_EFFECT: 'The part of the effect transmitted through the mediator: the change when only the
+      mediator moves to its value under the treatment.'

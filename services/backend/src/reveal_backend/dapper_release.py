@@ -45,10 +45,45 @@ def provenance_key(root, lock_bytes, lock):
     return sha256(lock_bytes), head, tuple(_stat(p) for p in paths), _stat(root / 'schema'), entries
 
 
+# A vendored release (DAPPER 0.3.0-a1, the release scientific_account jobs author in) is a directory of files pinned by
+# checksum in its lock, shipped with REVEAL rather than cloned from a git tag: `source: vendored`, with `path` the
+# directory under the project root. Its lock lists every code and schema file under the directory.
+VENDORED = 'vendored'
+RUNTIME_SUFFIXES = ('.py', '.yaml', '.yml', '.json', '.pyc')
+
+
+def runtime_paths(root):
+    """Where a release keeps its schema, lint profiles and modules. 0.2.0 keeps everything under schema/ (schema/lint,
+    schema/identity, schema/scientific_claims.py); 0.3 has identity/, lint/ and tools/ beside schema/. {'schema':
+    dapper.yaml, 'profiles': lint/profiles.yaml, 'path': sys.path entries that import lint_provenance, dapper_identity,
+    scientific_claims and document_prefixes}."""
+    root = Path(root).resolve()
+    if (root / 'schema/lint').is_dir():
+        schema = root / 'schema'
+        return {'schema': schema / 'dapper.yaml', 'profiles': schema / 'lint/profiles.yaml',
+                'path': [schema / 'lint', schema / 'identity', schema]}
+    return {'schema': root / 'schema/dapper.yaml', 'profiles': root / 'lint/profiles.yaml',
+            'path': [root / 'lint', root / 'identity', root / 'tools']}
+
+
+def _verify_vendored(root, lock_bytes, lock):
+    actual = {str(p.relative_to(root)) for p in root.rglob('*')
+              if p.is_file() and p.suffix in RUNTIME_SUFFIXES and p.name != 'VENDOR.json'}
+    require(actual == set(lock['files']), 'DAPPER runtime file set differs from release lock')
+    for relative, expected in lock['files'].items():
+        path = (root / relative).resolve()
+        require(path.is_relative_to(root), 'DAPPER release file escapes its directory')
+        require(sha256(path.read_bytes()) == expected, f'DAPPER release checksum mismatch: {relative}')
+    return {'repository': lock['repository'], 'tag': lock['version'], 'commit': lock['commit'],
+            'lock_sha256': sha256(lock_bytes), 'checked_files': len(lock['files']), 'version': lock['version']}
+
+
 def verify_release(root, lock_path):
     root, lock_path = Path(root).resolve(), Path(lock_path).resolve()
     lock_bytes = lock_path.read_bytes(); lock = decode(lock_bytes)
     require(lock['lock_version'] == 'reveal.dapper-release/1', 'Unsupported DAPPER release lock')
+    if lock.get('source') == VENDORED:
+        return _verify_vendored(root, lock_bytes, lock)
     # Taken before the checks, so a change made while they run can only cause a miss.
     key = provenance_key(root, lock_bytes, lock)
     with _VERIFIED_LOCK: known = key is not None and _VERIFIED.get(str(root)) == key
@@ -87,6 +122,13 @@ def clone_release(destination, lock_path, source=None):
     """
     destination = Path(destination).resolve(); lock = decode(Path(lock_path).read_bytes())
     require(not destination.exists(), 'Each agent start requires a fresh DAPPER clone; use a new workspace')
+    if lock.get('source') == VENDORED:
+        # A vendored release is copied from the project (or `source`), never fetched, and verified once copied.
+        import shutil
+        origin = Path(source).resolve() if source is not None else Path(lock_path).resolve().parents[3] / lock['path']
+        verify_release(origin, lock_path)
+        shutil.copytree(origin, destination, ignore=shutil.ignore_patterns('__pycache__', 'VENDOR.json'))
+        return verify_release(destination, lock_path)
     if source is not None: verify_release(source, lock_path)
     destination.parent.mkdir(parents=True, exist_ok=True)
     origin = lock['repository'] if source is None else str(Path(source).resolve())
