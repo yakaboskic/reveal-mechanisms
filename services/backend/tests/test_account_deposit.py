@@ -361,7 +361,7 @@ class AccountDepositTests(unittest.TestCase):
                    "from dapper_identity import compute_id,load_schema\nview=load_schema()\n"
                    "vectors=json.loads((root/'identity/test_vectors.json').read_text())['vectors']\n"
                    "print(json.dumps([[v['name'],v['expected_id'],compute_id(v['instance'],v['class'],view)] for v in vectors]))")
-        done = subprocess.run([sys.executable, '-I', '-c', program, str(deposit.DEPOSIT_VENDOR)], capture_output=True, text=True, check=True)
+        done = subprocess.run([sys.executable, '-I', '-B', '-c', program, str(deposit.DEPOSIT_VENDOR)], capture_output=True, text=True, check=True)
         results = json.loads(done.stdout)
         self.assertGreater(len(results), 0)
         for name, expected, computed in results:

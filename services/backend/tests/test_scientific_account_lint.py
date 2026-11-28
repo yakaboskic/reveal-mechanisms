@@ -1,6 +1,7 @@
 """Offline release/bootstrap tests and genuine upstream linter failure cases."""
 from copy import deepcopy
 import json
+import os
 from pathlib import Path
 import re
 import shutil
@@ -319,6 +320,8 @@ p.write_text(json.dumps(doc))
                 if expected:
                     self.assertIn(expected, {item['check'] for item in draft['findings']})
 
+    # A job frozen before 0.3 authoring: authored in 0.2, minted with 0.2.1-a1 and converted at deposit.
+    @patch.dict(os.environ, {'REVEAL_ACCOUNT_DAPPER_VERSION': '0.2.0'})
     def test_account_job_saves_its_sources_lints_assembles_and_deposits_located_quotes(self):
         """A scientific_account agent job end to end, offline: the agent fetched one paper as XML and one as a PDF it
         converted with pdftotext, recorded each step as an Activity and each saved file as a File, and quotes the files.
@@ -570,6 +573,8 @@ p.write_text(json.dumps(doc))
                 agent_account.accept(base / 'changed', {'id': 'account-job'}, 1, account, requester, captured, output)
             self.assertEqual([item['where'] for item in changed.exception.report['findings']], ['urn:draft:evidence-2'])
 
+    # A job frozen before 0.3 authoring: authored in 0.2, minted with 0.2.1-a1 and converted at deposit.
+    @patch.dict(os.environ, {'REVEAL_ACCOUNT_DAPPER_VERSION': '0.2.0'})
     def test_account_job_builds_on_a_repository_claim_by_id_without_containing_it(self):
         """A Claim the claims repository holds is evidence by reference: an EvidenceItem names it in source_claims,
         REVEAL resolves it in the repository while the agent drafts and again at the gate, and the deposit form
