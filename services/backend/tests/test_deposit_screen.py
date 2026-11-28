@@ -378,6 +378,23 @@ def test_claims_are_only_about_what_the_job_asked_for(deposited):
     assert (verdict(deposited, document=other)['location']) == 'account propositions[0].statement'
 
 
+def test_a_causal_account_may_assess_its_own_premises(deposited):
+    """A DAPPER 0.3 account (one with an explanatory_model) builds a causal model for the question: a Proposition it
+    assesses itself, such as a measurement premise of the model, is in scope; one it does not assess is not."""
+    document = deepcopy(deposited['document'])
+    document['scientific_accounts'][0]['explanatory_model'] = 'dapper:CausalGraph.' + 'G' * 32
+    premise = {'id': 'dapper:Proposition.' + 'P' * 32, 'statement': 'LEPR is expressed in hepatocytes.', 'relation_kind': 'MEASUREMENT'}
+    document['propositions'].append(premise)
+    document['claims'].append({**document['claims'][0], 'id': 'dapper:Claim.' + 'C' * 32, 'proposition': premise['id']})
+    assert verdict(deposited, document=document)['outcome'] == 'passed'
+    unassessed = deepcopy(document)
+    unassessed['claims'] = unassessed['claims'][:-1]
+    assert verdict(deposited, document=unassessed)['check'] == 'unrequested_claim'
+    # Without a causal model, the same premise is beyond what the job asked about.
+    plain = deepcopy(document); del plain['scientific_accounts'][0]['explanatory_model']
+    assert verdict(deposited, document=plain)['check'] == 'unrequested_claim'
+
+
 def test_without_requested_claims_the_agents_own_are_allowed_without_a_cap(deposited):
     own = {**deposited['account'], 'claims': []}
     assert verdict(deposited, account=own)['outcome'] == 'passed'
