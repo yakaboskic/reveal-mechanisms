@@ -173,9 +173,14 @@ def validate_execution_ledger(result,request,expected_model=None):
     require(runtime.get('input_sha256')==sha256(request.input_path.read_bytes()),'Execution used different input bytes')
     # A general agent job runs without the DAPPER release. One that authors a scientific account lints against it
     # inside the Box, like a research run, so it must have used the pinned release.
-    accounting=request.kind=='agent' and decode(request.input_path.read_bytes()).get('deliverable')=='scientific_account'
+    frozen_input=decode(request.input_path.read_bytes())
+    accounting=request.kind=='agent' and frozen_input.get('deliverable')=='scientific_account'
     if request.kind!='agent' or accounting:
         lock=decode(LOCK.read_bytes())
+        if accounting:
+            # An account job authors in the release its account block froze (box_agent.ACCOUNT_DAPPER_LOCKS).
+            from .box_agent import ACCOUNT_DAPPER_LOCKS, account_dapper_version
+            lock=decode((LOCK.parent/ACCOUNT_DAPPER_LOCKS[account_dapper_version(frozen_input.get('account'))]).read_bytes())
         require(runtime.get('dapper',{}).get('commit')==lock['commit'],'Execution used a different DAPPER release')
     require(runtime.get('model')==(expected_model or setting('REVEAL_CLAUDE_MODEL','claude-sonnet-4-6')),'Execution model differs from frozen input model')
     ledger_path=assert_artifact(result.ledger_manifest_path,request.output_dir); ledger=decode(ledger_path.read_bytes())

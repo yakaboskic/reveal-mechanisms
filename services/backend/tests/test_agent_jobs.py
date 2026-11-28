@@ -854,11 +854,15 @@ def test_agent_ledger_check_skips_only_the_dapper_release(workflow):
 
 def test_an_account_jobs_ledger_check_requires_the_pinned_dapper_release(workflow):
     workflow.value = account_job()
+    workflow.value['account']['dapper_version'] = '0.3.0-a1'
     workflow.capture()
     result = captured_result(workflow.request, workflow.execution['box'], json.loads((workflow.request.output_dir / CAPTURE_MARKER).read_bytes()))
     with pytest.raises(EvidenceBuildError, match='different DAPPER release'):
         validate_execution_ledger(result, workflow.request, workflow.value['model'])
-    lock = json.loads((ROOT / 'services/backend/agent-runtime/dapper-release.json').read_bytes())
+    # The release the account block froze (0.3.0-a1, vendored), not the research release the main lock pins.
+    from reveal_backend.box_agent import ACCOUNT_DAPPER_LOCKS, account_dapper_version
+    lock = json.loads((ROOT / 'services/backend/agent-runtime' / ACCOUNT_DAPPER_LOCKS[account_dapper_version(workflow.value['account'])]).read_bytes())
+    assert lock['commit'] != json.loads((ROOT / 'services/backend/agent-runtime/dapper-release.json').read_bytes())['commit']
     workflow.root.joinpath('attempt-1').rename(workflow.root / 'attempt-old')
     workflow.capture(dapper={'commit': lock['commit']})
     result = captured_result(workflow.request, workflow.execution['box'], json.loads((workflow.request.output_dir / CAPTURE_MARKER).read_bytes()))

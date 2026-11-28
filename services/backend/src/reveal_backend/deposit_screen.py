@@ -643,14 +643,19 @@ def fixed_checks(document, account, source_texts):
     listed = [node for node in document.get('propositions', []) if isinstance(node, dict)]
     propositions = {node.get('id'): node for node in listed}
     claims = [node for node in document.get('claims', []) if isinstance(node, dict)]
+    causal = any(isinstance(node, dict) and node.get('explanatory_model') for node in document.get('scientific_accounts', []) or [])
     if requested:
         # A DAPPER 0.3 account also assesses its own model: the links, estimands and genetic associations it defines
         # and the Propositions of the Hypotheses that frame it. Claims on those answer the question asked.
         ids = {claim.get('proposition_id') for claim in requested} | own_model_propositions(document)
         statements = {claim.get('statement') for claim in requested}
+        # Its scope is the causal model it builds for the question, so a Proposition it assesses itself (a measurement
+        # premise of the model, say) is in scope too; one it neither was asked about nor assesses is not.
+        assessed = {node.get('proposition') for node in claims} if causal else set()
         for index, node in enumerate(listed):
-            if node.get('id') not in ids and node.get('statement') not in statements:
+            if node.get('id') not in ids | assessed and node.get('statement') not in statements:
                 raise Finding('unrequested_claim', 'account ' + _place('propositions', index, 'statement'))
+        ids |= {node.get('id') for node in listed} if causal else set()
         for index, node in enumerate(claims):
             target = propositions.get(node.get('proposition'))
             if node.get('proposition') not in ids and (target is None or target.get('statement') not in statements):
