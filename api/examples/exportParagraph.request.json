@@ -4,9 +4,9 @@
   "method": "GET",
   "path_template": "/v1/paragraphs/{dapper_id}/export",
   "request": {
-    "url": "https://api.reveal.example.org/v1/paragraphs/dapper%3AParagraph.5KiFpEQVwr0xBSc44XxurEQsHe7Ot0j-/export?format=markdown",
+    "url": "https://api.reveal.example.org/v1/paragraphs/dapper%3AParagraph.GX38d1NHjRNVFWRfkOzAO1Py7Cq0DHMn/export?format=markdown",
     "path": {
-      "dapper_id": "dapper:Paragraph.5KiFpEQVwr0xBSc44XxurEQsHe7Ot0j-"
+      "dapper_id": "dapper:Paragraph.GX38d1NHjRNVFWRfkOzAO1Py7Cq0DHMn"
     },
     "query": {
       "format": "markdown"
@@ -21,7 +21,7 @@
       "content_type": "application/json",
       "examples": {
         "markdown": {
-          "paragraph_id": "dapper:Paragraph.5KiFpEQVwr0xBSc44XxurEQsHe7Ot0j-",
+          "paragraph_id": "dapper:Paragraph.GX38d1NHjRNVFWRfkOzAO1Py7Cq0DHMn",
           "format": "markdown",
           "filename": "research-statement.md",
           "media_type": "text/markdown",
@@ -85,7 +85,7 @@
           "warnings": []
         },
         "latex": {
-          "paragraph_id": "dapper:Paragraph.5KiFpEQVwr0xBSc44XxurEQsHe7Ot0j-",
+          "paragraph_id": "dapper:Paragraph.GX38d1NHjRNVFWRfkOzAO1Py7Cq0DHMn",
           "format": "latex",
           "filename": "research-statement.tex",
           "media_type": "application/x-tex",
@@ -153,7 +153,7 @@
           ]
         },
         "bibtex": {
-          "paragraph_id": "dapper:Paragraph.5KiFpEQVwr0xBSc44XxurEQsHe7Ot0j-",
+          "paragraph_id": "dapper:Paragraph.GX38d1NHjRNVFWRfkOzAO1Py7Cq0DHMn",
           "format": "bibtex",
           "filename": "references.bib",
           "media_type": "application/x-bibtex",
@@ -217,7 +217,7 @@
           "warnings": []
         },
         "rich-text": {
-          "paragraph_id": "dapper:Paragraph.5KiFpEQVwr0xBSc44XxurEQsHe7Ot0j-",
+          "paragraph_id": "dapper:Paragraph.GX38d1NHjRNVFWRfkOzAO1Py7Cq0DHMn",
           "format": "rich-text",
           "filename": "research-statement.html",
           "media_type": "text/html",
@@ -283,5 +283,5 @@
       }
     }
   },
-  "curl": "curl -X GET 'https://api.reveal.example.org/v1/paragraphs/dapper%3AParagraph.5KiFpEQVwr0xBSc44XxurEQsHe7Ot0j-/export?format=markdown' -H 'Accept: application/json'"
+  "curl": "curl -X GET 'https://api.reveal.example.org/v1/paragraphs/dapper%3AParagraph.GX38d1NHjRNVFWRfkOzAO1Py7Cq0DHMn/export?format=markdown' -H 'Accept: application/json'"
 }

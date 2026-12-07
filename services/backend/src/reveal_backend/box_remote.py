@@ -392,7 +392,7 @@ def lint_tool(filename, ledger, claims=None):
 ACCOUNT_SKILL = 'services/backend/agent-skills/construct-literature-account/SKILL.md'
 ACCOUNT_SKILL_PATH = 'account/SKILL.md'
 ACCOUNT_REQUEST_FILENAME = 'account-request.json'
-# An account job's kit beside its skill: the DAPPER 0.3.0-a1 schema excerpt and the references it reads under account/.
+# An account job's kit beside its skill: the DAPPER 0.3.1 schema excerpt and the references it reads under account/.
 ACCOUNT_KIT = 'services/backend/agent-runtime/account-kit'
 ACCOUNT_KIT_FILES = ('authoring-schema-excerpt.yaml', 'causality.md', 'example-genetics-experiment.yaml')
 
@@ -409,8 +409,8 @@ def account_workspace(work, project, lock, agent_input, runtime):
     root = BASE / 'workspace'
     root.mkdir()
     account = agent_input['account']
-    # The release the account is authored in: the pinned 0.2.0 tag, cloned, or a vendored release (0.3.0-a1), copied
-    # from the bundle. The draft and lint tools check against it (runtime dapper_root and dapper_lock).
+    # The release the account is authored in: the vendored release (0.3.1), copied from the bundle. The draft and lint
+    # tools check against it (runtime dapper_root and dapper_lock).
     version = account_dapper_version(account)
     lock = project / 'services/backend/agent-runtime' / ACCOUNT_DAPPER_LOCKS[version]
     release = clone_release(root / 'dapper', lock)

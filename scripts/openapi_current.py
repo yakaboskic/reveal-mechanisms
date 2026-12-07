@@ -42,20 +42,15 @@ def summarize_outcome(record):
 
 
 def as_dapper_03(b, doc, paragraph):
-    """The approved design fixture was minted in DAPPER 0.2 (`question`). Frame its account by the gap instead, as DAPPER
-    0.3.0-a1 does, re-mint it, and carry the changed ids into the paragraph that cites it."""
-    doc, paragraph = deepcopy(doc), deepcopy(paragraph)
-    for document in (doc, paragraph):
-        for account in document.get('scientific_accounts', []):
-            if 'question' in account:
-                account['framing'] = [account.pop('question')]
-    mapping = b.assign_ids(doc, b.SV)
-    def rewrite(value):
-        if isinstance(value, dict): return {key: rewrite(child) for key, child in value.items()}
-        if isinstance(value, list): return [rewrite(child) for child in value]
-        return mapping.get(value, value) if isinstance(value, str) else value
-    paragraph = rewrite(paragraph)
-    b.assign_ids(paragraph, b.SV)
+    """The approved design fixture was minted in DAPPER 0.2 (`question`). Convert it, and the paragraph document that
+    holds the same account, with DAPPER's own converter, the way a deposit is converted (account_deposit.convert: from
+    0.2.1-a1, which mints as 0.2.0 does, to the release REVEAL deposits in). The converter frames the account by the
+    gap, sets its account_kind by rule and re-mints both documents, so the paragraph cites the account's new id."""
+    from reveal_backend.account_deposit import convert
+    doc, _, _ = convert(doc)
+    paragraph, _, _ = convert(paragraph)
+    assert paragraph['scientific_accounts'] == doc['scientific_accounts']
+    assert paragraph['paragraphs'][0]['scientific_account'] == doc['scientific_accounts'][0]['id']
     return doc, paragraph
 
 
@@ -298,7 +293,7 @@ def schemas(b):
     # because the package has prefix-aware IDs rather than the API's compact-ID projection.
     package=json.loads((b.ROOT/'schema/evidence-package.schema.json').read_text())
     mapping={'#/$defs/'+k:'#/components/schemas/Package'+k for k in package['$defs']}
-    for name, definition in package['$defs'].items(): b.add('Package'+name,b.remap_refs(definition,mapping))
+    for name, definition in package['$defs'].items(): b.add('Package'+name,b.any_of_in_all_of(b.remap_refs(definition,mapping)))
     root={k:v for k,v in package.items() if k not in ['$schema','$id','$defs']}
     b.add('EvidencePackage',b.remap_refs(root,mapping))
     b.add('EvidencePackageResult',obj({'job_id':uuid,'package_sha256':digest,'package':ref('EvidencePackage')},

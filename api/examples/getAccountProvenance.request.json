@@ -4,12 +4,12 @@
   "method": "GET",
   "path_template": "/v1/accounts/{account_id}/provenance",
   "request": {
-    "url": "https://api.reveal.example.org/v1/accounts/dapper%3AScientificAccount.2NHiPvUfp0IFaE-8HIfyML9C7lwbuoCI/provenance?payload_sha256=a4dcfe8743a1ca02495e47e8e77919ee8e2bd525a466ce964ea897cf79669800&limit=100",
+    "url": "https://api.reveal.example.org/v1/accounts/dapper%3AScientificAccount.bl3pJukUqDP68mU25H_eKfcgbvgHBpa0/provenance?payload_sha256=f16f6f876bd296aa49dec3fe113bad56fa562037ea6b8b611fbd3df2505126eb&limit=100",
     "path": {
-      "account_id": "dapper:ScientificAccount.2NHiPvUfp0IFaE-8HIfyML9C7lwbuoCI"
+      "account_id": "dapper:ScientificAccount.bl3pJukUqDP68mU25H_eKfcgbvgHBpa0"
     },
     "query": {
-      "payload_sha256": "a4dcfe8743a1ca02495e47e8e77919ee8e2bd525a466ce964ea897cf79669800",
+      "payload_sha256": "f16f6f876bd296aa49dec3fe113bad56fa562037ea6b8b611fbd3df2505126eb",
       "limit": 100
     },
     "headers": {
@@ -24,7 +24,7 @@
         "account": {
           "account": {
             "record": {
-              "id": "dapper:ScientificAccount.2NHiPvUfp0IFaE-8HIfyML9C7lwbuoCI",
+              "id": "dapper:ScientificAccount.bl3pJukUqDP68mU25H_eKfcgbvgHBpa0",
               "name": "Genes and gene programs in a shared CAD-in-T2D mechanism",
               "context": "A CAD-in-T2D evidence slice used to investigate the selected broader CAD gap. This authored design packet combines captured CFDE observations with explicitly illustrative KG membership assertions. No live agent ran.",
               "component_claims": [
@@ -55,7 +55,8 @@
               ],
               "framing": [
                 "dapper:KnowledgeGap.zNV20nhHamt-a4CeAktQQPoAivOJe6xk"
-              ]
+              ],
+              "account_kind": "APPRAISAL"
             },
             "provenance": {
               "trace_count": 0,
@@ -1258,7 +1259,7 @@
               "status": "resolved"
             },
             {
-              "id": "dapper:ScientificAccount.2NHiPvUfp0IFaE-8HIfyML9C7lwbuoCI",
+              "id": "dapper:ScientificAccount.bl3pJukUqDP68mU25H_eKfcgbvgHBpa0",
               "kind": "account",
               "status": "resolved",
               "name": "Genes and gene programs in a shared CAD-in-T2D mechanism"
@@ -1307,18 +1308,6 @@
               ]
             },
             {
-              "subject": "dapper:ScientificAccount.2NHiPvUfp0IFaE-8HIfyML9C7lwbuoCI",
-              "predicate": "dapper:componentClaims",
-              "object": "dapper:Claim.uzqyfwuhf59hSTdravdcr4cTxuitWGx-",
-              "relation": "component_claims",
-              "id": "edge:16a2da56261aaaf86fad004ef2cae8f24a9320cb0fe3b660cdf4988c151c39f3",
-              "observations": [
-                {
-                  "source_field": "component_claims"
-                }
-              ]
-            },
-            {
               "subject": "dapper:Claim.I2mf6PJ0DPF5_nnbiBjAhgjlUCOiUZZ9",
               "predicate": "dapper:hasEvidence",
               "object": "dapper:EvidenceItem.4j1Kh6qQTrMLAMh2i8HOqwY-E1jBEC4G",
@@ -1327,6 +1316,30 @@
               "observations": [
                 {
                   "source_field": "has_evidence"
+                }
+              ]
+            },
+            {
+              "subject": "dapper:ScientificAccount.bl3pJukUqDP68mU25H_eKfcgbvgHBpa0",
+              "predicate": "dapper:componentClaims",
+              "object": "dapper:Claim.2idJniYU4zCtCN6puy8XZ2mzo9Mq6c5p",
+              "relation": "component_claims",
+              "id": "edge:2061e38ae095d26b3fbe6a76e31faa857cbc902304c7e6a279fb7eb0c1932e42",
+              "observations": [
+                {
+                  "source_field": "component_claims"
+                }
+              ]
+            },
+            {
+              "subject": "dapper:ScientificAccount.bl3pJukUqDP68mU25H_eKfcgbvgHBpa0",
+              "predicate": "dapper:componentClaims",
+              "object": "dapper:Claim.x7aCVQ1uTkYKLJo32ZyAGMGZaAGCSvWV",
+              "relation": "component_claims",
+              "id": "edge:2301db5960f0abd6a28f7d9eec72e5e9de69546ef220df460122bb6120540fbc",
+              "observations": [
+                {
+                  "source_field": "component_claims"
                 }
               ]
             },
@@ -1343,23 +1356,11 @@
               ]
             },
             {
-              "subject": "dapper:ScientificAccount.2NHiPvUfp0IFaE-8HIfyML9C7lwbuoCI",
+              "subject": "dapper:ScientificAccount.bl3pJukUqDP68mU25H_eKfcgbvgHBpa0",
               "predicate": "dapper:componentClaims",
-              "object": "dapper:Claim.H5icBYm5JLM3_T-b1mMfH65Nc0zMhZzH",
+              "object": "dapper:Claim.TsqJgibQNjkHLCocO-AIKxiPUgi3o5km",
               "relation": "component_claims",
-              "id": "edge:2c7595fd93d3cf31c8e056c40724ed5b9a8ac3e0dbd704e338a04cf802a7795e",
-              "observations": [
-                {
-                  "source_field": "component_claims"
-                }
-              ]
-            },
-            {
-              "subject": "dapper:ScientificAccount.2NHiPvUfp0IFaE-8HIfyML9C7lwbuoCI",
-              "predicate": "dapper:componentClaims",
-              "object": "dapper:Claim.NBafdtdEE2Uabs-8pZqurv7SoWpg7Yhi",
-              "relation": "component_claims",
-              "id": "edge:2c8ab2e9e029ed45a4e1a0b74cbc87b85961cc07f75feb9468bec1857492dc86",
+              "id": "edge:2831df58724930d7d36584b257df33e0cc7913e7d57c847cef9706832b13b6c8",
               "observations": [
                 {
                   "source_field": "component_claims"
@@ -1439,18 +1440,6 @@
               ]
             },
             {
-              "subject": "dapper:ScientificAccount.2NHiPvUfp0IFaE-8HIfyML9C7lwbuoCI",
-              "predicate": "dapper:componentClaims",
-              "object": "dapper:Claim.Uv7_cT46DdsqZMvk5nh8G48qOIKvhRgc",
-              "relation": "component_claims",
-              "id": "edge:39a9f98e84ec9e38257bd8a04cd8834de8ac7f5e7df9a50d6748b59f8cf6d747",
-              "observations": [
-                {
-                  "source_field": "component_claims"
-                }
-              ]
-            },
-            {
               "subject": "dapper:Claim.H5icBYm5JLM3_T-b1mMfH65Nc0zMhZzH",
               "predicate": "dapper:hasEvidence",
               "object": "dapper:EvidenceItem.KU2TsRllsq60RcwOPrk5OGbnX6QX4kvT",
@@ -1459,18 +1448,6 @@
               "observations": [
                 {
                   "source_field": "has_evidence"
-                }
-              ]
-            },
-            {
-              "subject": "dapper:ScientificAccount.2NHiPvUfp0IFaE-8HIfyML9C7lwbuoCI",
-              "predicate": "dapper:componentClaims",
-              "object": "dapper:Claim.Oe2UZeV7oMY4NsMHyB8h4HJO1FH4nSGF",
-              "relation": "component_claims",
-              "id": "edge:43f387de5c3e69fd7be66a1ab8e64e3cc1244e5b4a84b12cf71435bfabda7923",
-              "observations": [
-                {
-                  "source_field": "component_claims"
                 }
               ]
             },
@@ -1487,14 +1464,26 @@
               ]
             },
             {
-              "subject": "dapper:ScientificAccount.2NHiPvUfp0IFaE-8HIfyML9C7lwbuoCI",
-              "predicate": "dapper:conclusionClaims",
-              "object": "dapper:Claim.Uv7_cT46DdsqZMvk5nh8G48qOIKvhRgc",
-              "relation": "conclusion_claims",
-              "id": "edge:5316d3107fb9b905a3e594fa3772a85a81ca1c15fa44ea4addd49e0639557272",
+              "subject": "dapper:ScientificAccount.bl3pJukUqDP68mU25H_eKfcgbvgHBpa0",
+              "predicate": "dapper:componentClaims",
+              "object": "dapper:Claim.I2mf6PJ0DPF5_nnbiBjAhgjlUCOiUZZ9",
+              "relation": "component_claims",
+              "id": "edge:4b253f80b7ee0aba593f962468594a10338c91e3498fdefcd7e75498f2154031",
               "observations": [
                 {
-                  "source_field": "conclusion_claims"
+                  "source_field": "component_claims"
+                }
+              ]
+            },
+            {
+              "subject": "dapper:ScientificAccount.bl3pJukUqDP68mU25H_eKfcgbvgHBpa0",
+              "predicate": "dapper:componentClaims",
+              "object": "dapper:Claim.H5icBYm5JLM3_T-b1mMfH65Nc0zMhZzH",
+              "relation": "component_claims",
+              "id": "edge:4e0fb8e5d5ec6781e7be45e7dfad840e63f7d63c9bb49a7dc95cd332202e3cac",
+              "observations": [
+                {
+                  "source_field": "component_claims"
                 }
               ]
             },
@@ -1547,18 +1536,6 @@
               ]
             },
             {
-              "subject": "dapper:ScientificAccount.2NHiPvUfp0IFaE-8HIfyML9C7lwbuoCI",
-              "predicate": "dapper:componentClaims",
-              "object": "dapper:Claim.xzV_35EYnLl-zy03YbmhfBk_ynNbl7H9",
-              "relation": "component_claims",
-              "id": "edge:5b0892130e6ee9820d6237f4372f735545a6f3f58bbe956a2b234e5cb165be55",
-              "observations": [
-                {
-                  "source_field": "component_claims"
-                }
-              ]
-            },
-            {
               "subject": "dapper:Claim.uzqyfwuhf59hSTdravdcr4cTxuitWGx-",
               "predicate": "dapper:hasEvidence",
               "object": "dapper:EvidenceItem.-2rU_GVD34ddH6jrpbtOyP3TZq-y3c1q",
@@ -1571,6 +1548,18 @@
               ]
             },
             {
+              "subject": "dapper:ScientificAccount.bl3pJukUqDP68mU25H_eKfcgbvgHBpa0",
+              "predicate": "dapper:componentClaims",
+              "object": "dapper:Claim.xzV_35EYnLl-zy03YbmhfBk_ynNbl7H9",
+              "relation": "component_claims",
+              "id": "edge:6048b62d4f2a152c1b6c60bc1df277ad2011388246b49f5b7654acc71d12d52b",
+              "observations": [
+                {
+                  "source_field": "component_claims"
+                }
+              ]
+            },
+            {
               "subject": "dapper:Proposition.rCjXmKoJQot2L0j-JXULHltjuBgtYhnD",
               "predicate": "dapper:objectEntity",
               "object": "dapper:Mechanism.kEJMDzCkDYE94DpWaXrQg-eC4gFGQyuX",
@@ -1579,30 +1568,6 @@
               "observations": [
                 {
                   "source_field": "object_entity"
-                }
-              ]
-            },
-            {
-              "subject": "dapper:ScientificAccount.2NHiPvUfp0IFaE-8HIfyML9C7lwbuoCI",
-              "predicate": "dapper:conclusionClaims",
-              "object": "dapper:Claim.Kd3psmdr4G9AlD0UU1E1Vu6AjpKaQYWE",
-              "relation": "conclusion_claims",
-              "id": "edge:61d9ed4844e6e66efb42bfd1a45f62d07aa7f76b56a36bb50c8546f2dd139f7e",
-              "observations": [
-                {
-                  "source_field": "conclusion_claims"
-                }
-              ]
-            },
-            {
-              "subject": "dapper:ScientificAccount.2NHiPvUfp0IFaE-8HIfyML9C7lwbuoCI",
-              "predicate": "dapper:componentClaims",
-              "object": "dapper:Claim.x7aCVQ1uTkYKLJo32ZyAGMGZaAGCSvWV",
-              "relation": "component_claims",
-              "id": "edge:61fd6235a60d1769fa4be277cb7f7a246be9384b395aef752ef4662aad5a921a",
-              "observations": [
-                {
-                  "source_field": "component_claims"
                 }
               ]
             },
@@ -1691,18 +1656,6 @@
               ]
             },
             {
-              "subject": "dapper:ScientificAccount.2NHiPvUfp0IFaE-8HIfyML9C7lwbuoCI",
-              "predicate": "dapper:conclusionClaims",
-              "object": "dapper:Claim.TsqJgibQNjkHLCocO-AIKxiPUgi3o5km",
-              "relation": "conclusion_claims",
-              "id": "edge:79f468da45da4cbbfd214d3fddb9d9c9b3742f808124fe1cf8db81cc984ed66e",
-              "observations": [
-                {
-                  "source_field": "conclusion_claims"
-                }
-              ]
-            },
-            {
               "subject": "dapper:Proposition.cjK2Yz-rwiv49w9zH71aodlAHIzbNVqE",
               "predicate": "dapper:objectEntity",
               "object": "dapper:Mechanism.kEJMDzCkDYE94DpWaXrQg-eC4gFGQyuX",
@@ -1723,6 +1676,18 @@
               "observations": [
                 {
                   "source_field": "was_derived_from"
+                }
+              ]
+            },
+            {
+              "subject": "dapper:ScientificAccount.bl3pJukUqDP68mU25H_eKfcgbvgHBpa0",
+              "predicate": "dapper:componentClaims",
+              "object": "dapper:Claim.Oe2UZeV7oMY4NsMHyB8h4HJO1FH4nSGF",
+              "relation": "component_claims",
+              "id": "edge:7efbd3978022a42340a58493bb979cfcd28e91385d59ff3707da0b31ac9d92ac",
+              "observations": [
+                {
+                  "source_field": "component_claims"
                 }
               ]
             },
@@ -1751,6 +1716,30 @@
               ]
             },
             {
+              "subject": "dapper:ScientificAccount.bl3pJukUqDP68mU25H_eKfcgbvgHBpa0",
+              "predicate": "dapper:conclusionClaims",
+              "object": "dapper:Claim.I2mf6PJ0DPF5_nnbiBjAhgjlUCOiUZZ9",
+              "relation": "conclusion_claims",
+              "id": "edge:8863b1d9fac9ef296fb60be8d47f149d12099b7682a128281a43ef0c1f169978",
+              "observations": [
+                {
+                  "source_field": "conclusion_claims"
+                }
+              ]
+            },
+            {
+              "subject": "dapper:ScientificAccount.bl3pJukUqDP68mU25H_eKfcgbvgHBpa0",
+              "predicate": "dapper:componentClaims",
+              "object": "dapper:Claim.uzqyfwuhf59hSTdravdcr4cTxuitWGx-",
+              "relation": "component_claims",
+              "id": "edge:8920a4008db727fe8c44a506cfd648f416ffd4b77205d7e9258c3cbf6e0d64d1",
+              "observations": [
+                {
+                  "source_field": "component_claims"
+                }
+              ]
+            },
+            {
               "subject": "dapper:EvidenceItem.O0yC2UWrCiEd7Iw-S3hgW070oHE_x8hm",
               "predicate": "prov:wasDerivedFrom",
               "object": "dapper:File.Dt0S38v_sLn5jiOAVXMrMWTrXBLnsn83",
@@ -1763,14 +1752,26 @@
               ]
             },
             {
-              "subject": "dapper:ScientificAccount.2NHiPvUfp0IFaE-8HIfyML9C7lwbuoCI",
+              "subject": "dapper:ScientificAccount.bl3pJukUqDP68mU25H_eKfcgbvgHBpa0",
               "predicate": "dapper:componentClaims",
-              "object": "dapper:Claim.I2mf6PJ0DPF5_nnbiBjAhgjlUCOiUZZ9",
+              "object": "dapper:Claim.SYqCJXxCVXDpwflRSdZnkVLzGLO_vi_r",
               "relation": "component_claims",
-              "id": "edge:8c43e49309ab044688b32081c99cf8273d1ff4e617643314e21ae05ad55cc7a0",
+              "id": "edge:8e2be306e2c892bac581d5d4da371c2e8750658e89dd6b053c9e326a3766ca3a",
               "observations": [
                 {
                   "source_field": "component_claims"
+                }
+              ]
+            },
+            {
+              "subject": "dapper:ScientificAccount.bl3pJukUqDP68mU25H_eKfcgbvgHBpa0",
+              "predicate": "dapper:conclusionClaims",
+              "object": "dapper:Claim.Uv7_cT46DdsqZMvk5nh8G48qOIKvhRgc",
+              "relation": "conclusion_claims",
+              "id": "edge:911002544fe5545494071369a146595a5acb3f6343a8f315e83edc4f2004a720",
+              "observations": [
+                {
+                  "source_field": "conclusion_claims"
                 }
               ]
             },
@@ -1823,14 +1824,26 @@
               ]
             },
             {
-              "subject": "dapper:ScientificAccount.2NHiPvUfp0IFaE-8HIfyML9C7lwbuoCI",
-              "predicate": "dapper:componentClaims",
-              "object": "dapper:Claim.2idJniYU4zCtCN6puy8XZ2mzo9Mq6c5p",
-              "relation": "component_claims",
-              "id": "edge:a007ece086fc1ed4098612989cced366ff42366c5f4b03b7a99f96297cbaf8e1",
+              "subject": "dapper:ScientificAccount.bl3pJukUqDP68mU25H_eKfcgbvgHBpa0",
+              "predicate": "dapper:conclusionClaims",
+              "object": "dapper:Claim.TsqJgibQNjkHLCocO-AIKxiPUgi3o5km",
+              "relation": "conclusion_claims",
+              "id": "edge:a1d37e50f5a9fe607102dcb5b394b4a2315508922d27ae629619157e77cc79ce",
               "observations": [
                 {
-                  "source_field": "component_claims"
+                  "source_field": "conclusion_claims"
+                }
+              ]
+            },
+            {
+              "subject": "dapper:ScientificAccount.bl3pJukUqDP68mU25H_eKfcgbvgHBpa0",
+              "predicate": "dapper:conclusionClaims",
+              "object": "dapper:Claim.Kd3psmdr4G9AlD0UU1E1Vu6AjpKaQYWE",
+              "relation": "conclusion_claims",
+              "id": "edge:a42eff9bbe0eca37335538d4e11ebc05d986e861782227c48d5883bc7300fa69",
+              "observations": [
+                {
+                  "source_field": "conclusion_claims"
                 }
               ]
             },
@@ -1883,6 +1896,18 @@
               ]
             },
             {
+              "subject": "dapper:ScientificAccount.bl3pJukUqDP68mU25H_eKfcgbvgHBpa0",
+              "predicate": "dapper:componentClaims",
+              "object": "dapper:Claim.Kd3psmdr4G9AlD0UU1E1Vu6AjpKaQYWE",
+              "relation": "component_claims",
+              "id": "edge:acfb69387319bfe894591e2a14e6e0510873f2fda4b0882613027c9d59d5846a",
+              "observations": [
+                {
+                  "source_field": "component_claims"
+                }
+              ]
+            },
+            {
               "subject": "dapper:EvidenceItem.4j1Kh6qQTrMLAMh2i8HOqwY-E1jBEC4G",
               "predicate": "prov:wasDerivedFrom",
               "object": "dapper:File.PvSoiIqLFFGMD3LdzGXvwugdzrtD3KxZ",
@@ -1907,14 +1932,14 @@
               ]
             },
             {
-              "subject": "dapper:ScientificAccount.2NHiPvUfp0IFaE-8HIfyML9C7lwbuoCI",
-              "predicate": "dapper:componentClaims",
-              "object": "dapper:Claim.SYqCJXxCVXDpwflRSdZnkVLzGLO_vi_r",
-              "relation": "component_claims",
-              "id": "edge:b2ca505a422f168c7ab36767ceee50c9b770dccd2192f9e185732b43b824f480",
+              "subject": "dapper:ScientificAccount.bl3pJukUqDP68mU25H_eKfcgbvgHBpa0",
+              "predicate": "dapper:conclusionClaims",
+              "object": "dapper:Claim.NBafdtdEE2Uabs-8pZqurv7SoWpg7Yhi",
+              "relation": "conclusion_claims",
+              "id": "edge:b3b8a7bfc9f0d1f96b589556f04c58b4f418aa2bd6bd9936ed0679bdca3925b6",
               "observations": [
                 {
-                  "source_field": "component_claims"
+                  "source_field": "conclusion_claims"
                 }
               ]
             },
@@ -2063,6 +2088,18 @@
               ]
             },
             {
+              "subject": "dapper:ScientificAccount.bl3pJukUqDP68mU25H_eKfcgbvgHBpa0",
+              "predicate": "dapper:componentClaims",
+              "object": "dapper:Claim.Uv7_cT46DdsqZMvk5nh8G48qOIKvhRgc",
+              "relation": "component_claims",
+              "id": "edge:d4e3870109d18aaa26139ef1fd2e7170673ddb0b407c94d920ddfc6f14366772",
+              "observations": [
+                {
+                  "source_field": "component_claims"
+                }
+              ]
+            },
+            {
               "subject": "dapper:GeneSet.I1UZhVhKU-YDerPLIxtnZOGlTXNAlrgD",
               "predicate": "prov:wasGeneratedBy",
               "object": "dapper:Activity.VM0nxPd0QVsZJ-7qw4WjAvXtEiFMehqx",
@@ -2099,18 +2136,6 @@
               ]
             },
             {
-              "subject": "dapper:ScientificAccount.2NHiPvUfp0IFaE-8HIfyML9C7lwbuoCI",
-              "predicate": "dapper:conclusionClaims",
-              "object": "dapper:Claim.I2mf6PJ0DPF5_nnbiBjAhgjlUCOiUZZ9",
-              "relation": "conclusion_claims",
-              "id": "edge:f0b8634b77056b038388bcc53cad3c43b97414197420613020eb8a4ac4d1bee5",
-              "observations": [
-                {
-                  "source_field": "conclusion_claims"
-                }
-              ]
-            },
-            {
               "subject": "dapper:EvidenceItem.QMnxv6KQF0En3XH-b9ruB3myjTEYc1a9",
               "predicate": "prov:wasDerivedFrom",
               "object": "dapper:File.PvSoiIqLFFGMD3LdzGXvwugdzrtD3KxZ",
@@ -2135,18 +2160,6 @@
               ]
             },
             {
-              "subject": "dapper:ScientificAccount.2NHiPvUfp0IFaE-8HIfyML9C7lwbuoCI",
-              "predicate": "dapper:conclusionClaims",
-              "object": "dapper:Claim.NBafdtdEE2Uabs-8pZqurv7SoWpg7Yhi",
-              "relation": "conclusion_claims",
-              "id": "edge:f6020cb6fe797a6226937624863c732e953238ecb951efdcec2fe36770b516da",
-              "observations": [
-                {
-                  "source_field": "conclusion_claims"
-                }
-              ]
-            },
-            {
               "subject": "dapper:Claim.I2mf6PJ0DPF5_nnbiBjAhgjlUCOiUZZ9",
               "predicate": "dapper:proposition",
               "object": "dapper:Proposition.b06Styo26ZiZC2Sy599Uk98OKhiNgcuy",
@@ -2159,11 +2172,11 @@
               ]
             },
             {
-              "subject": "dapper:ScientificAccount.2NHiPvUfp0IFaE-8HIfyML9C7lwbuoCI",
+              "subject": "dapper:ScientificAccount.bl3pJukUqDP68mU25H_eKfcgbvgHBpa0",
               "predicate": "dapper:componentClaims",
-              "object": "dapper:Claim.Kd3psmdr4G9AlD0UU1E1Vu6AjpKaQYWE",
+              "object": "dapper:Claim.NBafdtdEE2Uabs-8pZqurv7SoWpg7Yhi",
               "relation": "component_claims",
-              "id": "edge:facbcddb3c9af5979fe8c1a73456416a02611ca2b7641d5b5e01ed33c2a614b9",
+              "id": "edge:f7ec7a0b06d59a787f8e0d66ae170b423229e0e2997a0b8b2aa4de2ae5064c9f",
               "observations": [
                 {
                   "source_field": "component_claims"
@@ -2179,18 +2192,6 @@
               "observations": [
                 {
                   "source_field": "proposition"
-                }
-              ]
-            },
-            {
-              "subject": "dapper:ScientificAccount.2NHiPvUfp0IFaE-8HIfyML9C7lwbuoCI",
-              "predicate": "dapper:componentClaims",
-              "object": "dapper:Claim.TsqJgibQNjkHLCocO-AIKxiPUgi3o5km",
-              "relation": "component_claims",
-              "id": "edge:fb0df5e67b8ea6e858282316c67dfae2bccaad9df41f6cb23560e605c617c423",
-              "observations": [
-                {
-                  "source_field": "component_claims"
                 }
               ]
             },
@@ -2326,14 +2327,14 @@
           },
           "snapshot": {
             "policy_version": "account-provenance-v2",
-            "account_id": "dapper:ScientificAccount.2NHiPvUfp0IFaE-8HIfyML9C7lwbuoCI",
-            "account_payload_sha256": "a4dcfe8743a1ca02495e47e8e77919ee8e2bd525a466ce964ea897cf79669800",
-            "document_sha256": "34258fd9c2f2016d7f7445d737503aad269f413380245e280f80b23d235ed4ca",
+            "account_id": "dapper:ScientificAccount.bl3pJukUqDP68mU25H_eKfcgbvgHBpa0",
+            "account_payload_sha256": "f16f6f876bd296aa49dec3fe113bad56fa562037ea6b8b611fbd3df2505126eb",
+            "document_sha256": "b36e12524fae8181aa6d08d4c4eae2e8a5e5dc8dfcbf0e6a274cda6fc8c52a81",
             "publication_version": 1,
             "reference_generation_ids": [],
             "supplement_ids": [],
             "source_observations": [],
-            "id": "ee87f0497a75185b575303c40ab9075cced4b7f59dd2465f21bedfd84e257b4c"
+            "id": "3c2ae1143f955e024737002233983a5496b28ff3d6a0295149e268231d20fa03"
           },
           "page": {
             "limit": 100,
@@ -2345,5 +2346,5 @@
       }
     }
   },
-  "curl": "curl -X GET 'https://api.reveal.example.org/v1/accounts/dapper%3AScientificAccount.2NHiPvUfp0IFaE-8HIfyML9C7lwbuoCI/provenance?payload_sha256=a4dcfe8743a1ca02495e47e8e77919ee8e2bd525a466ce964ea897cf79669800&limit=100' -H 'Accept: application/json'"
+  "curl": "curl -X GET 'https://api.reveal.example.org/v1/accounts/dapper%3AScientificAccount.bl3pJukUqDP68mU25H_eKfcgbvgHBpa0/provenance?payload_sha256=f16f6f876bd296aa49dec3fe113bad56fa562037ea6b8b611fbd3df2505126eb&limit=100' -H 'Accept: application/json'"
 }

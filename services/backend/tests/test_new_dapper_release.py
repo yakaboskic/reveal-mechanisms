@@ -1,4 +1,4 @@
-"""Every job authors and mints in DAPPER 0.3.0-a1, and one process runs one DAPPER runtime."""
+"""Every job authors and mints in DAPPER 0.3.1, and one process runs one DAPPER runtime."""
 import json
 from pathlib import Path
 import subprocess
@@ -49,7 +49,7 @@ except EvidenceBuildError as error:
 else: raise AssertionError('Mixed snapshot process was allowed')
 print(json.dumps({'tag':runtime.manifest['tag'],'mechanism':mechanism['id']}))
 ''')
-        self.assertEqual(result['tag'], '0.3.0-a1')
+        self.assertEqual(result['tag'], '0.3.1')
         self.assertTrue(result['mechanism'].startswith('dapper:Mechanism.'))
 
     def test_snapshot_selection_requires_approved_hash_and_original_manifest(self):
@@ -72,7 +72,7 @@ print(json.dumps({'tag':runtime.manifest['tag'],'mechanism':mechanism['id']}))
             package = json.loads((workspace/'input/evidence-package.json').read_bytes())
             manifest = json.loads((CURRENT_DAPPER_SNAPSHOT/'snapshot.json').read_bytes())
             self.assertEqual(package['dapper_pin']['snapshot_sha256'], manifest['snapshot_sha256'])
-            self.assertEqual(package['authoring_kit']['release_tag'], '0.3.0-a1')
+            self.assertEqual(package['authoring_kit']['release_tag'], '0.3.1')
             self.assertEqual(package['authoring_kit']['release_commit'], manifest['base_commit'])
 
 

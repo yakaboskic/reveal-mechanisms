@@ -89,7 +89,8 @@ def draft(proposition_id, gap_id, *, xml_snippet=XML_QUOTE, text_snippet=TEXT_QU
              'context': text_context}],
         'claims': [{'id': 'urn:draft:claim-1', 'proposition': proposition_id, 'direction': 'SUPPORTS', 'status': 'proposed',
                     'statement': 'Two mouse studies support the requester\'s claim.', 'has_evidence': ['urn:draft:evidence-1', 'urn:draft:evidence-2']}],
-        'scientific_accounts': [{'id': 'urn:draft:account-1', 'name': 'LEPR and hepatic insulin signalling', 'framing': [gap_id],
+        'scientific_accounts': [{'id': 'urn:draft:account-1', 'name': 'LEPR and hepatic insulin signalling', 'account_kind': 'APPRAISAL',
+                                 'framing': [gap_id],
                                  'context': 'Two papers, fetched and saved in this run.', 'component_claims': ['urn:draft:claim-1'],
                                  'closing_remarks': 'Mouse studies only; no human data were read.'}]}
 

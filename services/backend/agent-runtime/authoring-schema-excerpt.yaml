@@ -30,6 +30,40 @@ classes:
       The relata of a CausalLink and the nodes of a CausalGraph. A bare gene or disease
       identifier is not a variable; say which aspect varies.'
     is_a: HashableNode
+  CellRange:
+    attributes:
+      cell_range:
+        description: The block, top-left and bottom-right cells in A1 notation ('B2:B31').
+        pattern: ^[A-Z]{1,3}[1-9][0-9]*:[A-Z]{1,3}[1-9][0-9]*$
+        required: true
+      file:
+        description: The file the cells are in.
+        inlined: false
+        is_a: relationship
+        range: File
+        required: true
+      media_type:
+        description: 'IANA media type of a text table, which says how its cells are
+          delimited: text/csv (commas) or text/tab-separated-values (tabs), whatever
+          the file''s name ends in. Not given for a workbook.'
+      selector:
+        description: The block in RFC 7111 syntax, for text/csv ('cell=2,2-31,2').
+          Advisory.
+      sheet:
+        description: The worksheet, for a workbook.
+        pattern: \S
+      value_count:
+        description: How many non-empty cells the block held when the derivation was
+          written; a verifier checks it.
+        minimum_value: 0
+        range: integer
+    description: A rectangular block of cells in a table file, for a number computed
+      over many cells (a mean over a column, a row count) where one locator per cell
+      would be thousands. A value object, part of the derivation that uses it. In
+      A1 notation for a workbook ('B2:B31' on sheet 'Fig. 2c') and for a CSV or TSV
+      file (the header line is row 1), as spreadsheet formulas write a range; `selector`
+      repeats a CSV range in RFC 7111 syntax ('cell=2,2-31,2'). A verifier reads every
+      non-empty cell of the block. Added in 0.3.0-a1.
   Claim:
     annotations:
       dapper:source_standard: SEPIO LinkML Statement (conceptual alignment)
@@ -42,6 +76,15 @@ classes:
         - unhashable
         multivalued: true
         range: uriorcurie
+      assertion_strength:
+        description: 'How strongly the asserting agent commits, as its wording shows:
+          asserted, suggested or speculated. Keeps a paper''s hedges ("may", "suggests")
+          from being read as flat assertions. Omission means not recorded, not ASSERTED.'
+        is_a: literal
+        mixins:
+        - hashable
+        range: AssertionStrengthEnum
+        slot_uri: dapper:assertion_strength
       direction:
         description: Assessment direction, when reported. Omit for a simple assertion
           or when the method supplies no directional judgment; do not infer it by
@@ -115,6 +158,7 @@ classes:
     is_a: HashableNode
     mixins:
     - ProvenancedResource
+    - NameIsLabel
     see_also:
     - https://sepio-framework.github.io/sepio-linkml/Statement/
     slot_usage:
@@ -124,43 +168,211 @@ classes:
       was_generated_by:
         required: true
   ClaimScore:
+    any_of:
+    - slot_conditions:
+        value:
+          required: true
+    - slot_conditions:
+        p_value:
+          required: true
+    - slot_conditions:
+        sample_size:
+          required: true
+    - slot_conditions:
+        statistical_test:
+          required: true
+    - slot_conditions:
+        interval_lower:
+          required: true
+    - slot_conditions:
+        interval_upper:
+          required: true
+    - slot_conditions:
+        standard_error:
+          required: true
     attributes:
       interpretation:
         description: What is estimated, its scale, and (for probabilities) the event
           and conditioning data/model. A posterior for a latent variable is not automatically
-          a probability that a biological mechanism is true.
+          a probability that a biological mechanism is true. Without a value, what
+          the statistics are about ("difference in phagocytosis index between edited
+          and unedited macrophages").
         is_a: literal
         mixins:
         - hashable
         pattern: \S
         required: true
-      metric:
-        description: Exact source metric or output-column name; never inferred from
-          the value.
+      interval_kind:
+        description: What kind of interval it is. ESTIMATE_RANGE marks a span of several
+          estimates, which has no value. Added in 0.3.0-a1.
         is_a: literal
         mixins:
         - hashable
-        pattern: \S
-        required: true
-      score_kind:
-        description: Mathematical kind of the value.
-        is_a: literal
-        mixins:
-        - hashable
-        range: ClaimScoreKindEnum
-        required: true
-      value:
-        description: Reported numeric value on the metric's scale.
+        range: IntervalKindEnum
+        slot_uri: dapper:interval_kind
+      interval_lower:
+        description: Lower end of the interval reported around value, on the same
+          scale.
         is_a: literal
         mixins:
         - hashable
         range: float
-        required: true
-    description: One explicitly typed quantitative assessment. A Claim links the score
-      to its proposition and provenance. Values are not interchangeable across metrics,
-      and a factor loading must not be relabeled as a probability.
+        slot_uri: dapper:interval_lower
+      interval_type:
+        description: 'What the interval is, as reported: "95% confidence interval",
+          "interquartile range", "range". Expected with interval_lower and interval_upper.
+          For a score with no value whose interval is the span of several estimates,
+          say so and name them ("range of the hazard ratios for Black, South Asian
+          and mixed ethnicity"). Set interval_kind ESTIMATE_RANGE for such a span.'
+        is_a: literal
+        mixins:
+        - hashable
+        slot_uri: dapper:interval_type
+      interval_upper:
+        description: Upper end of the interval reported around value, on the same
+          scale.
+        is_a: literal
+        mixins:
+        - hashable
+        range: float
+        slot_uri: dapper:interval_upper
+      metric:
+        description: Exact source metric or output-column name; never inferred from
+          the value. Required with a value; without one, given only when the source
+          names it.
+        is_a: literal
+        mixins:
+        - hashable
+        pattern: \S
+      p_value:
+        description: The reported p-value of the test of this value.
+        is_a: literal
+        maximum_value: 1
+        minimum_value: 0
+        mixins:
+        - hashable
+        range: float
+        slot_uri: dapper:p_value
+      p_value_qualifier:
+        description: Set when the p-value is reported as a bound ("P < 0.001" is p_value
+          0.001, LESS_THAN).
+        is_a: literal
+        mixins:
+        - hashable
+        range: ValueQualifierEnum
+        slot_uri: dapper:p_value_qualifier
+      sample_size:
+        description: Number of individuals, samples or other units the value was computed
+          from.
+        is_a: literal
+        minimum_value: 1
+        mixins:
+        - hashable
+        range: integer
+        slot_uri: dapper:sample_size
+      sample_unit:
+        description: What sample_size counts when not individuals ("donors", "independent
+          experiments", "protein domains").
+        is_a: literal
+        mixins:
+        - hashable
+        slot_uri: dapper:sample_unit
+      score_kind:
+        description: Mathematical kind of the value. Required with a value; without
+          one, the kind of the quantity the statistics are about, only when the source
+          makes it plain (a range of hazard ratios is EFFECT_ESTIMATE).
+        is_a: literal
+        mixins:
+        - hashable
+        range: ClaimScoreKindEnum
+      standard_error:
+        description: Standard error of the value, on the same scale.
+        is_a: literal
+        minimum_value: 0
+        mixins:
+        - hashable
+        range: float
+        slot_uri: dapper:standard_error
+      statistical_test:
+        description: The test that gave the p-value, as named in the source ("two-sided
+          Wilcoxon signed-rank test").
+        is_a: literal
+        mixins:
+        - hashable
+        slot_uri: dapper:statistical_test
+      unit:
+        description: "Unit or scale of value as the source gives it (\"%\", \"fold\"\
+          , \"\xC5\", \"mmol/l\", \"days\"). Omit for a pure number."
+        is_a: literal
+        mixins:
+        - hashable
+        slot_uri: dapper:unit
+      value:
+        description: Reported numeric value on the metric's scale. Omitted when the
+          source reports the result without a point estimate.
+        is_a: literal
+        mixins:
+        - hashable
+        range: float
+      value_approximate:
+        description: 'True when a bound is itself approximate: "less than around 30"
+          is value 30, LESS_THAN, value_approximate true. Only with a bound (GREATER_THAN,
+          AT_LEAST, LESS_THAN, AT_MOST); "around 30" alone is APPROXIMATELY. Added
+          in 0.3.0-a1.'
+        is_a: literal
+        mixins:
+        - hashable
+        range: boolean
+        slot_uri: dapper:value_approximate
+      value_qualifier:
+        description: 'Set when the source gives a bound or an approximation: "over
+          fourfold" is value 4, unit fold, GREATER_THAN. Omission means the value
+          is exact as reported. A bound that is itself approximate ("less than around
+          30") is the bound with value_approximate.'
+        is_a: literal
+        mixins:
+        - hashable
+        range: ValueQualifierEnum
+        slot_uri: dapper:value_qualifier
+    close_mappings:
+    - STATO:0000039
+    description: 'One explicitly typed quantitative assessment. A Claim links the
+      score to its proposition and provenance. Values are not interchangeable across
+      metrics, and a factor loading must not be relabeled as a probability. A score
+      usually reports a value. A result reported without one ("n = 7, P < 0.05", "p
+      = 0.83", "across 18,249 patients") is a score with no value that carries the
+      statistics given: a p-value, a test, a sample size, an interval. A span of several
+      estimates ("hazard ratios ranged from 1.62 to 1.88 across three groups") is
+      a score with no value whose interval is that span. Without a value, score_kind
+      and metric are given only when the source names them, and at least one statistic
+      is given. STATO calls each such number a statistic (STATO:0000039); OBI:0000175
+      is p-value. Since 0.3.0-a1 `value` is optional.'
     is_a: HashableNode
+    mixins:
+    - NameIsLabel
     rules:
+    - postconditions:
+        slot_conditions:
+          interval_lower:
+            required: true
+          interval_upper:
+            required: true
+          value:
+            value_presence: ABSENT
+      preconditions:
+        slot_conditions:
+          interval_kind:
+            equals_string: ESTIMATE_RANGE
+    - postconditions:
+        slot_conditions:
+          metric:
+            required: true
+          score_kind:
+            required: true
+      preconditions:
+        slot_conditions:
+          value:
+            value_presence: PRESENT
     - postconditions:
         slot_conditions:
           value:
@@ -179,6 +391,25 @@ classes:
         slot_conditions:
           score_kind:
             equals_string: POSTERIOR_PROBABILITY
+    slot_usage:
+      value_derivations:
+        description: How the score's value is computed from values read in deposited
+          files, when no single cell holds it (a sum, a mean, a percentage of two
+          counts). Not part of the score's identity, as value_locators.
+        mixins:
+        - unhashable
+      value_locators:
+        description: 'Where the score''s numbers are found in deposited files: the
+          value, or for a score with no value one of its statistics, each read by
+          a ValueLocator (a byte span of a text file, a cell of a workbook). Not part
+          of the score''s identity: finding a number in a file says nothing new about
+          what the paper reported, and must not give a deposited encoding new ids.
+          Added in 0.3.0-a1.'
+        mixins:
+        - unhashable
+    slots:
+    - value_locators
+    - value_derivations
   Collection:
     abstract: true
     aliases:
@@ -236,8 +467,8 @@ classes:
       ancestry group a dataset represents or the trait an analysis targets. Abstract:
       core says only that records can have contexts, and domain modules define the
       kinds (biology.yaml: AncestryContext, TraitContext, TissueContext, CellTypeContext,
-      CellLineContext, OrganismContext). A value object without its own identifier;
-      it is part of the owning record''s identity.'
+      CellLineContext, OrganismContext, DevelopmentalStageContext). A value object
+      without its own identifier; it is part of the owning record''s identity.'
   Contextual:
     description: Lets a record state the typed Contexts it applies to.
     mixin: true
@@ -460,7 +691,10 @@ classes:
       snippet:
         close_mappings:
         - dismech:snippet
-        description: Verbatim quoted passage supporting the claim.
+        description: 'Verbatim quoted passage supporting the claim, taken from the
+          source this item names (`reference`, or the File in `was_derived_from`).
+          A sentence of one paper that cites another is not a passage of the cited
+          paper: quote it only on evidence whose source is the citing paper.'
         is_a: literal
         mixins:
         - hashable
@@ -481,17 +715,6 @@ classes:
         mixins:
         - hashable
         range: Proposition
-      value_locators:
-        description: Exact file spans grounding this evidence at the result-file boundary;
-          the preferred grounding for evidence read directly from a result file. Added
-          in 0.3.0-a1.
-        inlined: false
-        is_a: relationship
-        mixins:
-        - hashable
-        multivalued: true
-        range: ValueLocator
-        slot_uri: dapper:value_locators
     close_mappings:
     - dismech:EvidenceItem
     description: Evidence used in an attributed assessment of a target proposition.
@@ -507,6 +730,7 @@ classes:
     mixins:
     - ProvenancedResource
     - Contextual
+    - NameIsLabel
     rules:
     - postconditions:
         slot_conditions:
@@ -534,6 +758,13 @@ classes:
             required: true
     see_also:
     - https://sepio-framework.github.io/sepio-linkml/EvidenceLine/
+    slot_usage:
+      value_locators:
+        description: Exact file spans grounding this evidence at the result-file boundary;
+          the preferred grounding for evidence read directly from a result file. Added
+          in 0.3.0-a1.
+    slots:
+    - value_locators
   ExplanatoryModel:
     abstract: true
     description: 'Abstract base for explicit structure that a Proposition elaborates,
@@ -623,20 +854,18 @@ classes:
       intermediate, and published artifacts. Input, intermediate, and output are roles
       established by Used and WasGeneratedBy edges, not separate file types. No C2M2
       registration or DRS service is required. C2M2File specializes this class with
-      C2M2 identifiers and portal metadata.
+      C2M2 identifiers and portal metadata. A figure or table of a paper is a File;
+      the source-data slots say where the values it shows are, or that a search found
+      none a reader can get.
     is_a: HashableNode
+    slots:
+    - source_data
+    - source_data_sheet
+    - source_data_status
+    - source_data_searched
   Framing:
     abstract: true
     attributes:
-      about_entities:
-        description: Identifiers of diseases, genes, mechanisms, phenotypes, or other
-          entities that this framing concerns. These supply entity context, not proposed
-          answers or evidence. Omit when unavailable; do not invent identifiers.
-        is_a: relationship
-        mixins:
-        - hashable
-        multivalued: true
-        range: uriorcurie
       scope:
         description: Biological or analytical setting that bounds this framing.
         is_a: literal
@@ -659,6 +888,14 @@ classes:
     is_a: HashableNode
     mixins:
     - ProvenancedResource
+    - NameIsLabel
+    slot_usage:
+      about_entities:
+        description: Identifiers of diseases, genes, mechanisms, phenotypes, or other
+          entities that this framing concerns. These supply entity context, not proposed
+          answers or evidence. Omit when unavailable; do not invent identifiers.
+    slots:
+    - about_entities
   GeneSet:
     aliases:
     - gene set
@@ -912,6 +1149,36 @@ classes:
       text:
         description: The inquiry the gap raises, in natural language.
         required: true
+  LocatedSpan:
+    attributes:
+      end:
+        description: Exclusive end offset.
+        minimum_value: 1
+        range: integer
+        required: true
+        slot_uri: oa:end
+      not_located:
+        description: True when the span was not found in the file; it then has no
+          regions.
+        range: boolean
+      regions:
+        description: The rectangles that cover the span, in reading order.
+        inlined: true
+        inlined_as_list: true
+        multivalued: true
+        range: PageRegion
+      start:
+        description: Zero-based inclusive start offset in `value_text`.
+        minimum_value: 0
+        range: integer
+        required: true
+        slot_uri: oa:start
+    close_mappings:
+    - oa:TextPositionSelector
+    description: 'Where one span of a ValueLocator''s `value_text` sits on the page:
+      the span by Unicode code-point offsets, as a Paragraph''s citations and pointers
+      give theirs, and the regions that cover it. A span that could not be found says
+      so with `not_located`. A value object with no identifier.'
   Mechanism:
     attributes:
       biological_process:
@@ -932,6 +1199,24 @@ classes:
       (cell types, pathways, locations) can be linked from an external resource with
       a CorrespondsTo edge (e.g. CorrespondsToDismech) rather than copied here.'
     is_a: HashableNode
+  NameIsLabel:
+    description: Marks a record whose `name` is a reader's label and no part of what
+      the record is. Such a record states its content in another required field (a
+      Proposition's statement, a Question's text, a Paragraph's text, the Proposition
+      a Claim assesses), so two records that say the same thing have the same `id`
+      whatever either was called. Classes without this mixin (Activity, Publication,
+      Person, Organization, Dataset, File, GeneSet and the rest) keep `name` in their
+      identity, because there the name is often the only thing that tells two records
+      apart.
+    mixin: true
+    slot_usage:
+      name:
+        description: 'Optional human-readable label. Excluded from the digest: renaming
+          the record, or leaving the name off, does not change its `id`.'
+        mixins:
+        - unhashable
+    slots:
+    - name
   Node:
     abstract: true
     description: Abstract base for all DAPPER entities (datasets, agents, awards,
@@ -940,6 +1225,38 @@ classes:
     - id
     - name
     - has_embedding
+  PageRegion:
+    attributes:
+      page:
+        description: Page number, counted from 1 in the order the file holds its pages.
+        minimum_value: 1
+        range: integer
+        required: true
+      x0:
+        description: Left edge, in points from the page's origin.
+        range: float
+        required: true
+      x1:
+        description: Right edge; greater than x0.
+        range: float
+        required: true
+      y0:
+        description: Lower edge, in points from the page's origin.
+        range: float
+        required: true
+      y1:
+        description: Upper edge; greater than y0.
+        range: float
+        required: true
+    close_mappings:
+    - oa:FragmentSelector
+    description: 'One rectangle on one page of a paged document. Coordinates are in
+      the PDF''s own default user space: points (1/72 inch), origin at the lower-left
+      corner the page defines, y upward, before any page rotation. Pages count from
+      1. A span of text that wraps a line or a column is several regions. W3C''s PDF
+      fragment selector (`page=10&viewrect=...`) holds one rectangle; GROBID''s `page,x,y,width,height`
+      lists are the same idea with a top-left origin. A value object with no identifier
+      of its own.'
   PortalLinked:
     attributes:
       dcc_url:
@@ -1099,6 +1416,7 @@ classes:
     is_a: HashableNode
     mixins:
     - Contextual
+    - NameIsLabel
     rules:
     - postconditions:
         slot_conditions:
@@ -1132,6 +1450,16 @@ classes:
             required: true
     see_also:
     - https://sepio-framework.github.io/sepio-linkml/Proposition/
+    slot_usage:
+      about_entities:
+        description: 'Identifiers of the entities the statement names (genes, variants,
+          diseases, cell types, compounds, datasets, software), in the order it names
+          them. For a statement that is not written as a subject-relation-object triple,
+          or that names more than two entities, so it can still be found and joined
+          by what it is about. Entity context only: the list asserts no relation between
+          its members. Omit rather than invent an identifier.'
+    slots:
+    - about_entities
   ProvenancedResource:
     attributes:
       access_level:
@@ -1294,6 +1622,14 @@ classes:
     mixin: true
   ScientificAccount:
     attributes:
+      account_kind:
+        description: What the account is an account of. The checks require the fields
+          that kind has and refuse the ones it must not have.
+        is_a: literal
+        mixins:
+        - hashable
+        range: AccountKindEnum
+        required: true
       assumptions:
         description: Assumptions taken as given here, not claims assessed by this
           work.
@@ -1310,14 +1646,14 @@ classes:
       component_claims:
         description: Ordered, distinct claim references. At least one claim appears
           before the optional closing. Accounts do not nest in the initial profile.
+          An account that argues has at least one; an account that `describes` something
+          has none.
         inlined: false
         is_a: relationship
-        minimum_cardinality: 1
         mixins:
         - hashable
         multivalued: true
         range: Claim
-        required: true
       conclusion_claims:
         description: Ordered subset of component_claims expressed in the closing.
           New scientific conclusions must be explicit Claims, not just closing prose.
@@ -1328,13 +1664,25 @@ classes:
         multivalued: true
         range: Claim
       context:
-        description: Authored description of approach, scope and analytical model.
+        description: 'Authored description of approach, scope and analytical model.
           Material proposition scope must also remain on the proposition when reused.
+          Optional: a describing account, and an account whose approach is fully given
+          by the Activities its Claims name, has none.'
         is_a: literal
         mixins:
         - hashable
         pattern: \S
-        required: true
+      describes:
+        description: 'What a describing account is an account of, in order: the Activities
+          of a PROCEDURE account, the File of a DISPLAY account, the Activity (and
+          any File) of a MODEL account. An account has component Claims or describes
+          something, not both.'
+        is_a: relationship
+        mixins:
+        - hashable
+        multivalued: true
+        range: uriorcurie
+        slot_uri: dapper:describes
       explanatory_model:
         description: Optional explanatory model being considered; distinct from the
           analytical method.
@@ -1344,18 +1692,18 @@ classes:
         - hashable
         range: ExplanatoryModel
       framing:
-        description: Ordered, distinct Questions, KnowledgeGaps and Hypotheses this
+        description: 'Ordered, distinct Questions, KnowledgeGaps and Hypotheses this
           account addresses. An account may, for example, pose a question and propose
-          a hypothesis in response.
+          a hypothesis in response. Optional: an account that sets out no question,
+          gap or hypothesis of its own (a methods paragraph, a figure legend, a description)
+          has none, and must not be given one written to fill the field.'
         inlined: false
         is_a: relationship
-        minimum_cardinality: 1
         mixins:
         - hashable
         multivalued: true
         pattern: \S
         range: Framing
-        required: true
       identified_gaps:
         description: KnowledgeGaps this account identifies as a result, such as the
           critical untested link of its model. Unlike `framing`, which says what the
@@ -1379,14 +1727,16 @@ classes:
         multivalued: true
         range: ProposedExperiment
         slot_uri: dapper:proposed_experiments
-    description: An attributed scientific account organized as framing, context, claims,
-      and optional closing. It is not a Claim and has no aggregate proposition or
-      score. Its framing is one or more Questions, KnowledgeGaps or Hypotheses, in
-      order; a Hypothesis proposes an existing Proposition for investigation without
-      asserting it. Membership and order do not imply causation or evidential support.
+    description: An attributed scientific account organized as optional framing, context,
+      claims, and optional closing. It is not a Claim and has no aggregate proposition
+      or score. Its framing, when it has one, is one or more Questions, KnowledgeGaps
+      or Hypotheses, in order; a Hypothesis proposes an existing Proposition for investigation
+      without asserting it. Membership and order do not imply causation or evidential
+      support.
     is_a: HashableNode
     mixins:
     - ProvenancedResource
+    - NameIsLabel
     slot_usage:
       was_attributed_to:
         minimum_cardinality: 1
@@ -1446,6 +1796,69 @@ classes:
     mixins:
     - ProvenancedResource
     - PortalLinked
+  ValueDerivation:
+    any_of:
+    - slot_conditions:
+        operands:
+          required: true
+    - slot_conditions:
+        ranges:
+          required: true
+    attributes:
+      operands:
+        any_of:
+        - range: ValueLocator
+        - range: ValueDerivation
+        description: 'The values the number is computed from, in order: located values
+          (ValueLocators), or numbers computed in turn (ValueDerivations: a percentage
+          of a sum names the sum''s derivation). A derivation does not name itself,
+          directly or through another.'
+        inlined: false
+        is_a: relationship
+        mixins:
+        - hashable
+        multivalued: true
+        range: HashableNode
+      operation:
+        description: What is computed. For DIFFERENCE, RATIO and PERCENTAGE the order
+          of the operands matters.
+        is_a: literal
+        mixins:
+        - hashable
+        range: DerivationOperationEnum
+        required: true
+      ranges:
+        description: Blocks of cells whose non-empty values are operands, after `operands`.
+        inlined: true
+        inlined_as_list: true
+        mixins:
+        - hashable
+        multivalued: true
+        range: CellRange
+      result:
+        description: 'The number the operation gives, as computed when the derivation
+          was written. Not part of the identity: it follows from the operands, and
+          a verifier computes it again.'
+        is_a: literal
+        mixins:
+        - unhashable
+        range: float
+    close_mappings:
+    - prov:Derivation
+    description: 'A number computed from values read in files: an operation over located
+      values (`operands`, ValueLocators, in order) or blocks of cells (`ranges`).
+      A paper''s "1,203 of 1,350 cells (89.1%)" or "a mean of 88.8% across four donors"
+      is often in no single cell; the cells it is computed from are, and a verifier
+      recomputes it from them and compares the result with the reported number. This
+      is PROV''s qualified derivation (prov:Derivation) of the number from those values,
+      and an OBI data transformation (OBI:0200000) of the simplest kind; neither says
+      which arithmetic was done, so the operation is a STATO statistic where STATO
+      has one (DerivationOperationEnum). A computation a verifier cannot redo from
+      the values alone (a fitted model, a test) is an Activity. Identity is the operation
+      and its operands. Added in 0.3.0-a1.'
+    is_a: HashableNode
+    related_mappings:
+    - OBI:0200000
   ValueLocator:
     attributes:
       byte_length:
@@ -1455,17 +1868,31 @@ classes:
         mixins:
         - hashable
         range: integer
-        required: true
       byte_start:
-        description: 0-based offset of the first byte of the serialized value.
+        close_mappings:
+        - oa:start
+        description: 0-based offset of the first byte of the serialized value. Given
+          together with byte_length, for a file whose bytes are its text.
         is_a: literal
         minimum_value: 0
         mixins:
         - hashable
         range: integer
-        required: true
+      cell:
+        description: 'The cell of a spreadsheet workbook the value is in, in A1 notation:
+          column letters, then the row counted from 1 (''C12''), as spreadsheet formulas
+          write a cell reference. No IETF or W3C fragment syntax addresses a cell
+          of a zipped workbook; RFC 7111, the one for cells, covers text/csv only,
+          and a CSV file is located by a byte span. Given with `sheet`, and with neither
+          a byte span nor regions.'
+        is_a: literal
+        mixins:
+        - hashable
+        pattern: ^[A-Z]{1,3}[1-9][0-9]*$
       file:
-        description: The File whose bytes the span addresses.
+        close_mappings:
+        - oa:hasSource
+        description: The File the value is in.
         inlined: false
         is_a: relationship
         mixins:
@@ -1474,43 +1901,194 @@ classes:
         required: true
         slot_uri: dapper:file
       media_type:
-        description: IANA media type the selector assumes, e.g. application/x-ndjson.
+        description: IANA media type the selector assumes, e.g. text/csv, text/plain,
+          application/x-ndjson.
         is_a: literal
         mixins:
         - hashable
+      not_located:
+        description: True when the value could not be found in a paged document. The
+          locator then has no regions and proves nothing but the claim that the value
+          is in the File.
+        is_a: literal
+        mixins:
+        - unhashable
+        range: boolean
+      regions:
+        description: 'Where the value sits in a paged document, as rectangles in reading
+          order. Not part of the locator''s identity: another extractor, or another
+          version of one, gives slightly different rectangles for the same words.'
+        inlined: true
+        inlined_as_list: true
+        mixins:
+        - unhashable
+        multivalued: true
+        range: PageRegion
       selector:
-        description: Structured, human-readable address of the value within the file's
-          format, e.g. 'line=1; gene=CXCR2; key=combined' for NDJSON or a row/column
-          pair for TSV. Advisory; the byte span is authoritative.
+        description: 'Human-readable address of the value within the file''s format,
+          in the fragment syntax Web Annotation''s fragment selector names for the
+          media type when there is one: RFC 7111 for text/csv (''cell=12,3'', row
+          and column counted from 1, the header line being row 1; used for a tab-separated
+          file by analogy, which RFC 7111 does not cover) and RFC 5147 for text/plain
+          (''line=119,120'' is line 120: positions count the boundaries between lines
+          from 0). Otherwise a structured address, e.g. ''line=1; gene=CXCR2; key=combined''
+          for NDJSON. Advisory; the byte span is authoritative.'
         is_a: literal
         mixins:
         - hashable
+      sheet:
+        description: The worksheet a cell is on, by its name in the workbook. Given
+          with `cell`.
+        is_a: literal
+        mixins:
+        - hashable
+        pattern: \S
+      spans:
+        description: 'Where parts of the value sit: one entry per span of `value_text`
+          that something points at (a Paragraph''s citations and pointers), so a Claim,
+          a framing or a step can be shown at its own words. Not part of the locator''s
+          identity.'
+        inlined: true
+        inlined_as_list: true
+        mixins:
+        - unhashable
+        multivalued: true
+        range: LocatedSpan
+      text_end:
+        close_mappings:
+        - oa:end
+        description: Exclusive end of value_text in the cell's text. Given with text_start.
+        is_a: literal
+        minimum_value: 1
+        mixins:
+        - hashable
+        range: integer
+      text_start:
+        close_mappings:
+        - oa:start
+        description: When the value is part of a cell's text ('1.59' in '1.59 (1.53-1.65)'),
+          the zero-based start of value_text in that text, in Unicode code points,
+          as a Paragraph's spans count. Web Annotation refines the cell by a text
+          position selector (oa:refinedBy). Given with text_end.
+        is_a: literal
+        minimum_value: 0
+        mixins:
+        - hashable
+        range: integer
       value_text:
-        description: The span's bytes decoded as UTF-8, exactly as serialized in the
-          file (e.g. '10.5', not '10.50'). Verification is byte equality, not numeric
-          equality.
+        close_mappings:
+        - oa:exact
+        description: 'The value as read. For a byte span, the span''s bytes decoded
+          as UTF-8, exactly as serialized in the file (e.g. ''10.5'', not ''10.50''):
+          verification is byte equality, not numeric equality. For a cell, the value
+          the workbook stores, as text: a string as stored; a number in its shortest
+          decimal form that reads back as the same number (''0.888'', ''42''), not
+          as the sheet displays it (''88.8%''); for a formula, its stored result.
+          With text_start and text_end, only that part of the cell''s text. For page
+          regions, the text as it reads; verification ignores line breaks and hyphenation,
+          which a page introduces.'
         is_a: literal
         mixins:
         - hashable
         pattern: \S
         required: true
-    description: 'A verifiable pointer to one serialized value inside a referenced
-      File: the exact byte span where the value appears, the value as read, and a
-      structured selector. Evidence can then ground directly in the result file that
-      provenance ends at: a verifier re-reads file[byte_start : byte_start + byte_length]
-      and compares it with value_text, and the File''s sha256 establishes which bytes
-      those are. The selector is for people and format-aware tools; the byte span
-      is the contract. Added in 0.3.0-a1.'
+    close_mappings:
+    - oa:SpecificResource
+    description: 'A verifiable pointer to one value inside a referenced File: the
+      value as read, and where it is. There are three ways to say where, and a locator
+      uses exactly one. In a file whose bytes are its text (a result table, a CSV
+      or TSV file, a JSON line, a log), the place is a byte span: a verifier re-reads
+      file[byte_start : byte_start + byte_length] and compares it with value_text,
+      and the File''s sha256 establishes which bytes those are. The span can be a
+      number inside a cell or a line ("1.59" in "1.59 (1.53-1.65)"), and `selector`
+      names the cell or line in the standard fragment syntax. In a spreadsheet workbook
+      (.xlsx), whose bytes are zipped, the place is a cell: `sheet` and `cell`, and
+      `text_start` and `text_end` when the value is part of the cell''s text. In a
+      paged document such as a PDF, whose bytes are compressed and cannot be read
+      as text, the place is one or more page regions: a verifier extracts the words
+      inside the regions and compares them with value_text. The value, the File and
+      a byte span or cell are the locator''s identity; the regions are not, because
+      they are what an extractor measured and can be measured again. This is W3C Web
+      Annotation''s specific resource: a source with a text quote selector (`value_text`)
+      and a data position selector (the byte span), a fragment selector (the regions,
+      or `selector`), or a cell refined by a text position selector. Added in 0.3.0-a1;
+      cells in 0.3.0-a1 as well.'
     is_a: HashableNode
 default_prefix: dapper
 default_range: string
 enums:
   AccessLevelEnum:
-    description: Coarse access classification for the dataset.
+    description: 'Coarse access classification for the dataset: what a reader must
+      do to obtain it. The values map to the COAR Access Rights vocabulary (open,
+      embargoed, restricted, metadata only) and to the GA4GH tiers of Dyke et al.
+      2018 (doi:10.1038/s41431-018-0219-y): open, registered and controlled access.
+      `registered`, `embargoed` and `in_place` were added in 0.3.0-a1 for data that
+      papers deposit that way and that `public` and `controlled` misdescribe. No ontology
+      term was found for registered access or for analysis in place: the Ontology
+      Lookup Service (all ontologies, DUO and NCIT among them) was searched on 2026-12-03
+      for "registered access", "trusted research environment" and "data enclave".
+      The conditions of use themselves are DUO terms (DataUseTerm).'
     permissible_values:
-      controlled: null
-      mixed: null
-      public: null
+      controlled:
+        broad_mappings:
+        - coar_access:c_16ec
+        description: Released to qualified researchers who apply, project by project,
+          and whose application a data access committee reviews (GA4GH controlled
+          access, also called managed access; EGA, dbGaP).
+      embargoed:
+        description: Deposited but not yet released; open from a stated date or event
+          (COAR embargoed access). A deposit a paper cites that is not yet public.
+        meaning: coar_access:c_f1cf
+      in_place:
+        description: 'Never released: approved users analyse the data where they are
+          held (a trusted research environment or safe haven) and only reviewed outputs
+          leave. Anyone else gets the metadata and the outputs (COAR metadata only
+          access describes what an outside reader gets).'
+        related_mappings:
+        - coar_access:c_14cb
+      mixed:
+        description: The resource combines parts with different access levels.
+      public:
+        description: 'Open access: online and free to all without registration (COAR
+          open access).'
+        meaning: coar_access:c_abf2
+      registered:
+        broad_mappings:
+        - coar_access:c_16ec
+        description: 'Open to anyone who registers and accepts the terms of use, with
+          no review of a project: GA4GH registered access (a sign-in to a repository,
+          a click-through agreement).'
+  AccountKindEnum:
+    description: 'What a ScientificAccount is an account of. The first three argue:
+      they hold Claims. The last three describe a thing and hold none. The kinds come
+      from labelling every sentence of three papers for what it does (experiments/paper-encoding/taxonomy);
+      MODEL was added in 0.3.0-a1 for the main text of a paper that presents a model.'
+    permissible_values:
+      APPRAISAL:
+        description: 'What findings mean, their limits and what should follow: Claims
+          whose evidence names other Claims.'
+      DISPLAY:
+        description: What a figure or table shows. The account `describes` its File
+          and holds no Claims.
+      MODEL:
+        description: 'What a model or system built for the work is and how its parts
+          fit together: a neural network''s architecture, the structure of a statistical
+          or simulation model, a software pipeline''s design. The account `describes`
+          the Activity that is the model''s computation, whose `steps` are its stages
+          in order (the precedent is BioCompute''s pipeline steps), and may describe
+          the File of its code or weights; it holds no Claims. What the model achieves
+          is a REPORT, and why it was built so an APPRAISAL. Not an ExplanatoryModel,
+          which is a scientific account of how something works in the world; not a
+          PROCEDURE, which says how the work was done.'
+      PREMISE:
+        description: 'What was known and what was missing: Claims of earlier work,
+          each with its reference, arriving at a gap, a question or an aim.'
+      PROCEDURE:
+        description: How work was done. The account `describes` one or more Activities,
+          whose `steps` carry the content, and holds no Claims.
+      REPORT:
+        description: One piece of work and what it showed. Its Claims were generated
+          by an Activity.
   AspectEnum:
     description: 'What about an entity a CausalVariable tracks: the kind of change
       an intervention makes or an effect undergoes. Paired with EffectDirectionEnum
@@ -1539,13 +2117,34 @@ enums:
         description: Stability or turnover (degradation rate, half-life).
       STRUCTURE:
         description: Structural integrity or morphology (of a molecule, cell or tissue).
+  AssertionStrengthEnum:
+    description: 'How strongly the asserting agent commits to a Claim''s proposition,
+      as its own words show. It records the wording, not the evidence: direction says
+      which way an assessment points, evidence_basis what it rests on, and status
+      how a reviewer regards it.'
+    permissible_values:
+      ASSERTED:
+        description: Stated without a hedge, or with emphasis ("X is", "we show",
+          "we demonstrate").
+      SPECULATED:
+        description: Raised as a possibility or an expectation ("may", "might", "could",
+          "we hypothesize", "we expect").
+      SUGGESTED:
+        description: Offered as the reading the evidence favours ("suggests", "indicates",
+          "consistent with", "most likely").
   ClaimScoreKindEnum:
     description: Mathematical meaning of a reported value, independent of its magnitude.
     permissible_values:
+      COUNT:
+        description: A number of things (donors, loci, sequences); a non-negative
+          whole number.
       EFFECT_ESTIMATE:
         description: Estimated effect on the scale named by metric; may be negative.
       LOADING:
         description: Factor loading or membership weight; not necessarily a probability.
+      MEASUREMENT:
+        description: A measured or descriptive quantity named by metric (a mean, median,
+          proportion, rate, accuracy, length or duration), on the scale given by unit.
       POSTERIOR_PROBABILITY:
         description: Probability conditional on the specified data and model, in [0,1].
       PROBABILITY:
@@ -1570,6 +2169,45 @@ enums:
         description: Judged by the assessor to be refuted.
       retracted:
         description: Withdrawn by its creator.
+  DerivationOperationEnum:
+    description: 'How a number is computed from values read in files, so a verifier
+      can compute it again. Each value is a STATO statistic where STATO has one; STATO
+      has no product or percentage. Only operations a verifier can recompute exactly
+      from the values it reads: a fitted model or a test statistic is an Activity,
+      not a derivation. Added in 0.3.0-a1.'
+    permissible_values:
+      COUNT:
+        close_mappings:
+        - STATO:0000047
+        description: How many values there are (the non-empty cells of a range; "a
+          row count").
+      DIFFERENCE:
+        description: The first value minus the second.
+        meaning: STATO:0000613
+      MAXIMUM:
+        description: The largest value.
+        meaning: STATO:0000151
+      MEAN:
+        description: The arithmetic mean of the values.
+        meaning: STATO:0000573
+      MEDIAN:
+        description: The median of the values.
+        meaning: STATO:0000574
+      MINIMUM:
+        description: The smallest value.
+        meaning: STATO:0000150
+      PERCENTAGE:
+        description: 100 times the first value divided by the second. No STATO term.
+        related_mappings:
+        - STATO:0000184
+      PRODUCT:
+        description: The values multiplied. No STATO term.
+      RATIO:
+        description: The first value divided by the second ("fold").
+        meaning: STATO:0000184
+      SUM:
+        description: The values added.
+        meaning: STATO:0000669
   EmbeddingDtypeEnum:
     description: Element type of the stored embedding vector. Names follow NumPy dtype
       spelling; the bytes hashed into `Embedding.vector_sha256` are the row in this
@@ -1654,12 +2292,47 @@ enums:
           or computational model.
       KNOWLEDGE_GAP:
         description: Missing knowledge about the biological system or its evidence.
+  IntervalKindEnum:
+    description: 'What a score''s interval is: the kinds a reader would otherwise
+      have to guess from `interval_type`''s words, above all whether the ends bound
+      one estimate or are the lowest and highest of several. Added in 0.3.0-a1.'
+    permissible_values:
+      CONFIDENCE_INTERVAL:
+        description: A confidence interval around the value (interval_type gives its
+          level, "95%").
+        meaning: STATO:0000196
+      CREDIBLE_INTERVAL:
+        description: A Bayesian credible interval around the value.
+        meaning: STATO:0000455
+      ESTIMATE_RANGE:
+        description: 'The lowest and highest of several estimates, one per group or
+          analysis ("hazard ratios from 1.62 to 1.88 for Black, South Asian and mixed
+          ethnicity"). Not an interval around one estimate: the score has no value,
+          and interval_type names the estimates. No vocabulary has this; STATO''s
+          range is of observations.'
+      INTERQUARTILE_RANGE:
+        close_mappings:
+        - STATO:0000164
+        description: The first and third quartiles. STATO's interquartile range is
+          their difference, one number; here the two ends are given.
+      OBSERVED_RANGE:
+        description: The smallest and largest observation (STATO minimum and maximum
+          observed value). STATO's range (STATO:0000035) is their difference, one
+          number; here the two ends are given.
+        related_mappings:
+        - STATO:0000150
+        - STATO:0000151
   PropositionKindEnum:
     description: Scope of the content, independent of paragraph role or confidence.
     permissible_values:
       BIOLOGICAL_INTERPRETATION:
         description: Content about the biological system that results are used to
           understand.
+      METHOD:
+        description: 'Content about how the work was done or how a method, model or
+          instrument is built: a procedure, a design, a parameter, a definition. True
+          or false like any proposition (cells were stimulated for 24 hours; the network
+          has 48 blocks), but about the work, not about what it found.'
       RESULT:
         description: An observation, measurement, or output of a specified analysis.
       UNSPECIFIED:
@@ -1689,6 +2362,49 @@ enums:
       PREDICTION:
         description: One quantity predicts another under a stated model; predictive
           success alone is not causal or mechanistic content.
+  SourceDataStatusEnum:
+    description: 'Whether the values a figure, panel or table shows were found in
+      a file a reader can get, as a provenance trace found it after searching the
+      paper''s supplementary files, its data and code availability statements, and
+      the deposits and repositories it names. Where the files are and what access
+      they need are on the Files and Datasets themselves; this says what the search
+      found. NCIT''s "Source Data Not Available" (NCIT:C67329: not present, accessible
+      or ready for use) is broader than either value that means a reader cannot get
+      the data, and no vocabulary has the other states. Added in 0.3.0-a1.'
+    permissible_values:
+      NOT_OPEN:
+        broad_mappings:
+        - NCIT:C67329
+        description: The values are in a deposit a reader must apply for, or are analysed
+          in place and never released. `source_data_searched` names the deposit; its
+          Dataset carries the access_level.
+      NO_SOURCE_DATA:
+        broad_mappings:
+        - NCIT:C67329
+        description: 'No source data: the search found no file, deposit or repository
+          holding the displayed values. `source_data_searched` says where it looked.'
+      ON_REQUEST:
+        description: The paper says the data are available from the authors on request,
+          and nothing is deposited.
+      RELEASED:
+        description: A released file holds the displayed values (a journal's source
+          data, a supplementary table, a released results file); `source_data` names
+          it.
+  ValueQualifierEnum:
+    description: How a reported number relates to the quantity when the source gives
+      a bound or an approximation instead of an exact value. Omission means the value
+      is as reported, exactly.
+    permissible_values:
+      APPROXIMATELY:
+        description: The quantity is near the value ("around 90%", "nearly 5%").
+      AT_LEAST:
+        description: The quantity is the value or above ("at least three donors").
+      AT_MOST:
+        description: The quantity is the value or below ("up to 20%").
+      GREATER_THAN:
+        description: The quantity is above the value ("over fourfold", "P > 0.05").
+      LESS_THAN:
+        description: The quantity is below the value ("fewer than 10", "P < 0.001").
 external_dependencies:
   linkml:types:
     license: https://creativecommons.org/publicdomain/zero/1.0/
@@ -1703,24 +2419,42 @@ note: Exact transitive definitions from the locked release, including inherited 
   slots, mixins, ranges, enums and reference semantics. This excerpt is not an installed
   validator.
 prefixes:
+  BFO: http://purl.obolibrary.org/obo/BFO_
+  CHEBI: http://purl.obolibrary.org/obo/CHEBI_
   CL: http://purl.obolibrary.org/obo/CL_
   CLO: http://purl.obolibrary.org/obo/CLO_
+  COB: http://purl.obolibrary.org/obo/COB_
   DUO: http://purl.obolibrary.org/obo/DUO_
   DataCite: http://purl.org/spar/datacite/
+  DoCO: http://purl.org/spar/doco/
+  EDAM: http://identifiers.org/edam/
   EFO: http://identifiers.org/efo/
+  EUPATH: http://purl.obolibrary.org/obo/EUPATH_
   FRAPO: http://purl.org/cerif/frapo/
   GO: http://purl.obolibrary.org/obo/GO_
   HANCESTRO: http://purl.obolibrary.org/obo/HANCESTRO_
   HGNC: http://identifiers.org/hgnc/
   HP: http://purl.obolibrary.org/obo/HP_
+  HsapDv: http://purl.obolibrary.org/obo/HsapDv_
+  IAO: http://purl.obolibrary.org/obo/IAO_
   KPN.TRAIT: https://broadinstitute.github.io/kpn-data-models/kpn.trait/
   MONDO: http://purl.obolibrary.org/obo/MONDO_
+  MmusDv: http://purl.obolibrary.org/obo/MmusDv_
   NCBITaxon: http://purl.obolibrary.org/obo/NCBITaxon_
+  NCIT: http://purl.obolibrary.org/obo/NCIT_
+  OBI: http://purl.obolibrary.org/obo/OBI_
+  PATO: http://purl.obolibrary.org/obo/PATO_
   PMID: http://identifiers.org/pubmed/
   RO: http://purl.obolibrary.org/obo/RO_
+  SIO: http://identifiers.org/sio/
+  SO: http://purl.obolibrary.org/obo/SO_
+  STATO: http://purl.obolibrary.org/obo/STATO_
   UBERON: http://purl.obolibrary.org/obo/UBERON_
+  UO: http://purl.obolibrary.org/obo/UO_
   biolink: https://w3id.org/biolink/vocab/
+  bioschemas: https://bioschemas.org/
   cellosaurus: https://www.cellosaurus.org/CVCL_
+  coar_access: http://purl.org/coar/access_right/
   dapper: https://broadinstitute.github.io/dapper/ns#
   dapper_class: https://broadinstitute.github.io/dapper/model/reference/classes/
   dapper_enum: https://broadinstitute.github.io/dapper/model/reference/enums/
@@ -1739,8 +2473,10 @@ prefixes:
   np: http://www.nanopub.org/nschema#
   npx: http://purl.org/nanopub/x/
   ntemplate: https://w3id.org/np/o/ntemplate/
+  oa: http://www.w3.org/ns/oa#
   obo: http://purl.obolibrary.org/obo/
   orcid: https://orcid.org/
+  pplan: http://purl.org/net/p-plan#
   prov: http://www.w3.org/ns/prov#
   rdf: http://www.w3.org/1999/02/22-rdf-syntax-ns#
   rdfs: http://www.w3.org/2000/01/rdf-schema#
@@ -1751,31 +2487,41 @@ prefixes:
   spdx: http://spdx.org/rdf/terms#
   xsd: http://www.w3.org/2001/XMLSchema#
 release:
-  commit: 92368e0dcf20ecc363b5a9e89c84ca6fc49fd9ef
-  lock_sha256: 1c9af2400d3091017b97cc2f16604add7baecb9913fd74c4fa61a79d43598849
+  commit: af6081299b8d94e718b45c8155332ec05be3cfcc
+  lock_sha256: 5a20c1155fa5289d45dc48d63c04827fa4359c44ca6e25305010305badb417e5
   source_sha256:
-    schema/biology.yaml: 321874bebe53035974c2f77efc7d52bebfb8c347883aa168567ae3c32baeec9b
-    schema/cell_programs.yaml: ffb01485dd682507ef09102651b7ecafdd77b4820d261bdabc1641488f4063b3
-    schema/cfde.yaml: 8ad3323600dffe8d96a5d0068a213d562586868d42d22aaa38dcb54f3d756fb8
-    schema/claims.yaml: c69f7ab71a11d97fbc9221a515e1ecccac46e608a3aaf8442260d2c9a5774f82
-    schema/core.yaml: a61ada209dba8637a37e1ec6d732e689459fcc46afead4464e0e12337cfc5a7f
-    schema/dapper.yaml: cbe66896ba5c4cd630972b996d16009a3632d7efac818c6d98ec80c0b11fea39
-    schema/dismech.yaml: 9a1ef6bb94eeee680baaf11f3a135053beca25b59df36cc9947c8b5232289cb0
-    schema/genesets.yaml: b7b907ff87d34ce00c512cbb2ca5a7910ff60c6a5d362fd8e961a2b2ac1d0724
-    schema/genetics.yaml: 36e08c018925b783b15255745dedd0c7b9135d7a45ff32f5c160cae0a3d65af9
-    schema/mechanisms.yaml: ed749355597f957b57aed0cd9a9285f062f207feba78fc09a119945057685941
-    schema/nanopub.yaml: 37e92e11eeeb7f2bc75b47700bf2d6e6a7b527128af8a023b72925279af5ddc9
-    schema/replay.yaml: c0beffade3dd29e51d7cad57cc6e7d0e411f3755f75e0e90b6cba733dcac2ac9
-    schema/scm.yaml: b35667ccdf03be2b8f90749ce994205a2d2428fa6f01b1fed14c446476c09217
-  tag: 0.3.0-a1
+    schema/biology.yaml: 31017d8dfa8f9d0ed74ecb4a7376bbf388f627d60e27fd8360a58d444757e28f
+    schema/cell_programs.yaml: df3434f5aca3dc5e25161855772d931955bdb7d8bea830fabb3ed3fcfe0e30f0
+    schema/cfde.yaml: 35a137552f6c3dc703db9311c206321cb8603bafe6babc444e8b56a643cca17a
+    schema/claims.yaml: 4d26b828857db1fdbe52674161fb8c47451d7ba506bdb618b8689e5be913636b
+    schema/core.yaml: 6a4d0b22e9023532051814d98c29167d34091774d78c4183678b7f9b59438d3b
+    schema/dapper.yaml: 5c559482b33110a9b06be62493a932f6f2ae68d21f20bea3ab0bb5e0d3311131
+    schema/dismech.yaml: 6db26698022de738a0a44fbfb07596d93ef43ddf173eed0e630e928e4971f71d
+    schema/genesets.yaml: 4d3f78e649dc1676f5972c2a9ef30952f9a53699145c192d0d13588b5567a1bc
+    schema/genetics.yaml: 97e1a3308cfb0647fbcb51536114499698a0016ab7e164069d683ad6328fac74
+    schema/mechanisms.yaml: 93ceaddbc5cb7f7a4d7987b7c50c07a2fc40e0da6c295ff3880df75ad9b8d225
+    schema/nanopub.yaml: ffe36f63675fbaaae7a15050dcc46eb05732216a9e6d97361bade53ba9f8206b
+    schema/replay.yaml: 7d896fbdb940c670b920bc5f2b79a6c89108f449543411ca5fb6b5a2117e6c1c
+    schema/scm.yaml: dc0c15b460a96823a2de59c49c2a39fdfd792cc5436a5fc27cdf27ee2a9bf1fc
+  tag: 0.3.1
 slots:
+  about_entities:
+    description: 'Identifiers of the entities a record names or concerns (genes, variants,
+      diseases, cell types, compounds, datasets, software). Entity context only: the
+      list asserts no relation between its members. Omit rather than invent an identifier.'
+    is_a: relationship
+    mixins:
+    - hashable
+    multivalued: true
+    range: uriorcurie
+    slot_uri: dapper:about_entities
   contexts:
     description: 'Typed settings a record applies to: what a Dataset represents or
       an Activity targets, where a Proposition is claimed to hold, or where an EvidenceItem''s
       evidence was obtained. Kinds are defined in biology.yaml (ancestry, trait, tissue,
-      cell type, cell line, organism). At most one context of each kind. Contexts
-      are part of identity, including their order, so list them sorted by context_type.
-      Omit when none applies.'
+      cell type, cell line, organism, developmental stage). At most one context of
+      each kind. Contexts are part of identity, including their order, so list them
+      sorted by context_type. Omit when none applies.'
     inlined: true
     inlined_as_list: true
     is_a: literal
@@ -1849,10 +2595,67 @@ slots:
       node''s `id`.'
     range: uriorcurie
     slot_uri: rdf:type
+  source_data:
+    close_mappings:
+    - prov:wasDerivedFrom
+    - schema:isBasedOn
+    description: Released files that hold the values a figure, panel or table shows
+      (a journal's source data, a supplementary table, a released results file). Not
+      part of the display's identity, so a trace can add it to a record the encoding
+      wrote.
+    inlined: false
+    is_a: relationship
+    mixins:
+    - unhashable
+    multivalued: true
+    range: File
+  source_data_searched:
+    description: 'Where the search for the display''s data looked, when it found none
+      a reader can get ("Source Data files 1-19, Supplementary Tables 1-6, GEO GSE123,
+      github.com/x/y at 3f2a1c9: no file with Fig. 3 values").'
+    is_a: literal
+    mixins:
+    - unhashable
+    pattern: \S
+  source_data_sheet:
+    description: The worksheet of a source_data workbook that holds the display's
+      values, by its name, when the workbook has a sheet per display.
+    is_a: literal
+    mixins:
+    - unhashable
+    pattern: \S
+  source_data_status:
+    description: 'What a provenance trace''s search for the display''s data found:
+      RELEASED with `source_data`, or why there is none a reader can get (NOT_OPEN,
+      ON_REQUEST, NO_SOURCE_DATA). Absent when no trace looked.'
+    is_a: literal
+    mixins:
+    - unhashable
+    range: SourceDataStatusEnum
   unhashable:
     description: 'Marks a slot as excluded from the digest: temporal, environmental,
       signature, mirror-observed, or a back-reference derivable from a forward edge.
       Changing it MUST NOT change the instance''s `id`.'
+  value_derivations:
+    description: Computations that give a record's number from values read in files.
+      Each class says whether they are part of its identity.
+    inlined: false
+    is_a: relationship
+    mixins:
+    - hashable
+    multivalued: true
+    range: ValueDerivation
+    slot_uri: dapper:value_derivations
+  value_locators:
+    description: Places in files where a record's value or text is found. Each class
+      says what the locators locate and whether they are part of its identity.
+    inlined: false
+    is_a: relationship
+    mixins:
+    - hashable
+    multivalued: true
+    range: ValueLocator
+    slot_uri: dapper:value_locators
 types:
   boolean:
     base: Bool

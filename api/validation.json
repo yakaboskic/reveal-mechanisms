@@ -1,9 +1,9 @@
 {
   "openapi": "3.1.1",
-  "openapi_sha256": "cef741682d586c7ae132a21d1264ea263c4d9c7c099a9a3cff50daa17b491e05",
+  "openapi_sha256": "13f68b6f7bbb01ca3f0fb0f4e1839ce8460a66c69a50de99b942594f8e94c94b",
   "paths": 84,
   "operations": 98,
-  "local_refs_resolved": 1406,
+  "local_refs_resolved": 1494,
   "request_body_examples_validated": 41,
   "response_examples_validated": 589,
   "parameter_examples_validated": 224,

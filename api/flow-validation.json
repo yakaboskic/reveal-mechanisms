@@ -1,11 +1,11 @@
 {
-  "openapi_sha256": "d49cc9d21eb8b15a7ea41cf768dcac385606bfe09c6073822c76cf85f1b3ac5a",
+  "openapi_sha256": "13f68b6f7bbb01ca3f0fb0f4e1839ce8460a66c69a50de99b942594f8e94c94b",
   "operations_mapped": 98,
   "exchanges_mapped": 123,
   "main_steps": 11,
   "support_paths": 17,
   "all_operations_mapped": true,
   "all_exchanges_reachable": true,
-  "flow_html_sha256": "bdce41ec34a383c2d1259e8f52990d3bb39b5535d4d4e61f2f290b4122db834a",
+  "flow_html_sha256": "a62bd66e20726145fd894655dd3578518da4af19700a79e0e8cff4b5d0f38fae",
   "passed": true
 }

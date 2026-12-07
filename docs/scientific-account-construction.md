@@ -118,7 +118,8 @@ A single EvidenceItem can be referenced by multiple Claims only when its target 
 
 | Account field | Use in this workflow |
 |---|---|
-| `framing` | A list whose first entry is the exact selected KnowledgeGap ID (DAPPER 0.3.0-a1). |
+| `account_kind` | `REPORT` when one of the account's Claims carries a score or assesses a `RESULT` Proposition, `APPRAISAL` otherwise (DAPPER 0.3.1 requires it). |
+| `framing` | A list whose first entry is the exact selected KnowledgeGap ID (DAPPER 0.3.1). |
 | `context` | What was investigated, the approach, relevant scope and how it relates to the gap. |
 | `component_claims` | Ordered references to all assessed claims included in this account; each has one Proposition. |
 | `hypothesis` | Optional reference to a particular Proposition investigated as a candidate explanation. Omit when no single hypothesis frames the account. |

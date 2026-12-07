@@ -208,7 +208,7 @@ def main():
     validator_for(package_schema)(package_schema, format_checker=FormatChecker()).validate(package)
     validate(package, {'$ref':'#/components/schemas/EvidencePackage'})
     # The immutable example is historical: its original DAPPER snapshot is no longer installed (every job now uses
-    # 0.3.0-a1), so its identities are not replayed; its structure is checked above. It is never relabelled as current.
+    # 0.3.1), so its identities are not replayed; its structure is checked above. It is never relabelled as current.
     historical_validation = {'package': 'examples/evidence-package/evidence-package.json',
         'original_snapshot_sha256': package['dapper_pin']['snapshot_sha256'], 'identity_replay': 'not run: snapshot retired'}
     assert package['selection']['knowledge_gap_id'] == composer['source_gap']['id']

@@ -46,7 +46,7 @@ def package(biolink=True, traits=True):
 class Account:
     """A synthetic account document built one Claim at a time."""
     def __init__(self):
-        self.doc = {'scientific_accounts': [{'id': 'urn:test:account', 'framing': [GAP], 'component_claims': []}],
+        self.doc = {'scientific_accounts': [{'id': 'urn:test:account', 'account_kind': 'APPRAISAL', 'framing': [GAP], 'component_claims': []}],
                     'propositions': [], 'claims': [], 'evidence_items': [], 'claim_scores': []}
 
     def claim(self, name, statement, triple=None, kind='RESULT', scores=(), derived=(FILE,), cites=()):
@@ -62,6 +62,8 @@ class Account:
             self.doc['claim_scores'].append(score); claim.setdefault('has_score', []).append(score['id'])
         self.doc['propositions'].append(proposition); self.doc['evidence_items'].append(evidence); self.doc['claims'].append(claim)
         self.doc['scientific_accounts'][0]['component_claims'].append(claim['id'])
+        if kind == 'RESULT' or scores:   # a scored Claim or a RESULT makes the account a REPORT
+            self.doc['scientific_accounts'][0]['account_kind'] = 'REPORT'
         return self
 
     # One conformant atomic Claim per family; overrides change single fields.

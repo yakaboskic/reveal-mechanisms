@@ -174,7 +174,7 @@ test("an oversized component collection stays inside the total display budget", 
 test("traced datasets join their claim with names, input roles and the objects they came through", () => {
   const result = traced(), sources = result.data_sources!, account = result.document.scientific_accounts![0];
   const graph = buildAccountHierarchy(result), first = graph.children[0];
-  assert.equal(first.objectId, account.component_claims[0]);
+  assert.equal(first.objectId, account.component_claims![0]);
   const datasets = first.children.filter(node => node.trace);
   assert.deepEqual(datasets.map(node => node.objectId).sort(), sources.claims![0].datasets.map(item => item.dataset_id).sort());
   for (const node of datasets) {

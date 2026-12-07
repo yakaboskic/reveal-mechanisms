@@ -13,6 +13,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'services/backend/src'))
 from reveal_backend.acceptance import LOCK, mint, object_envelope, release_root
+from reveal_backend.account_deposit import convert
 from reveal_backend.citations import validate_record
 from reveal_backend.evidence_package import canonical_json, sha256
 from reveal_backend.repository import digest
@@ -26,6 +27,13 @@ IMPORTED_SOURCE = ROOT / 'data/fixtures/bubble-account-v1-inputs/Coronary_Artery
 IMPORTED_SOURCE_SHA256 = '00f2a71dca11fd7d4a8c835ea9e978037dcbef88d3fb050c5e74192db2bd7338'
 
 
+def rename_ids(value, mapping):
+    """`value` with every id `mapping` renames replaced, in keys and in values."""
+    if isinstance(value, dict): return {mapping.get(key, key): rename_ids(item, mapping) for key, item in value.items()}
+    if isinstance(value, list): return [rename_ids(item, mapping) for item in value]
+    return mapping.get(value, value) if isinstance(value, str) else value
+
+
 def write_json(path, value):
     path.write_text(json.dumps(value, sort_keys=True, indent=2, ensure_ascii=False) + '\n')
 
@@ -33,13 +41,12 @@ def write_json(path, value):
 def build(output=DEFAULT_OUT):
     output = Path(output); (output / 'sources').mkdir(parents=True, exist_ok=True)
     original = json.loads((BASE / 'scientific-account.json').read_text())
-    document = deepcopy(original)
-    # The retained fixture was written in DAPPER 0.2 (`question`); the rebuilt one is 0.3.0-a1, framed by the gap.
-    for account in document['scientific_accounts']:
-        if 'question' in account:
-            account['framing'] = [account.pop('question')]
-    presentation = json.loads((BASE / 'presentation.json').read_text())
-    gap = original['knowledge_gaps'][0]
+    # The retained fixture was written in DAPPER 0.2 (`question`). DAPPER's own converter brings it to the release REVEAL
+    # deposits in, as a deposit is converted (account_deposit.convert): framed by the gap, its account_kind set by rule,
+    # re-minted. The presentation names records by id, so it follows the converter's id map.
+    document, converted, _ = convert(original)
+    presentation = rename_ids(json.loads((BASE / 'presentation.json').read_text()), converted)
+    gap = deepcopy(document['knowledge_gaps'][0])
     # Keep the imported source file as reproducible evidence of the revision,
     # rather than borrowing an older revision from the API contract example.
     imported_bytes = IMPORTED_SOURCE.read_bytes()

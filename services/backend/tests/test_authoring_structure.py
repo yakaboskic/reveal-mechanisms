@@ -35,7 +35,7 @@ def test_skeleton_defers_only_omitted_attribution_and_dependency_bodies(draft):
     # One account, seven Claims (six atomic families and a gap-relevance synthesis), their Propositions and
     # EvidenceItems, and seven ClaimScores; the server-declared prefixes are the only non-node key.
     assert report['counts'] == {'nodes': 29, 'errors': 0, 'warnings': 0}
-    assert report['dapper_release']['tag'] == '0.3.0-a1'
+    assert report['dapper_release']['tag'] == '0.3.1'
     assert report['document_sha256'] == hashlib.sha256(before).hexdigest()
     assert canonical_json(draft) == before
     assert set(draft) == {'prefixes', 'scientific_accounts', 'propositions', 'claims', 'evidence_items', 'claim_scores'}

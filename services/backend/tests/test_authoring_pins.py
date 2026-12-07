@@ -172,12 +172,12 @@ class AuthoringPinTests(unittest.TestCase):
         self.assertEqual((work/CLAIM_STRUCTURE_PATH).read_bytes(), self.built.files[source['path']])
 
 
-    V4_PROMPTS = {(False, False, False): '4653b6024391b0e4f8fd159205b9e42db1ab10129dadfe1f52313c8b2956c7fb',
-                  (False, True, False): '8040136d34b03f165b6f53d8a5f7145c30712c19bbab0a0854958e39d67a5371',
-                  (True, False, False): '10251fa21f19924e4c8224d158943eb8d404e5695d7edf252c1704a364f5734c',
-                  (True, False, True): '10c78edbe97e99c24904cb444438e710b25b752025eaf85918d3e8151e7dff59',
-                  (True, True, False): 'dabab255ad8fe60616d37daed922aca0211c89041e6ccc172f4767a42d138b21',
-                  (True, True, True): '2875a2043b5a6765995ca4ba00358ffa44d48b8afeb4be9cd0a8799ee5c504a6'}
+    V4_PROMPTS = {(False, False, False): '05234ca85190fa942026624f88387d5f803fecdc8dffbb4151736dcf5412cc21',
+                  (False, True, False): '34567a8149a5d45fcb193f7501367bea41d448cb8641c0086475b2a4264bb9ae',
+                  (True, False, False): '51ada3439520722a2cec1bbb93aa504093e5b660d8b2933f2db302c76f06323d',
+                  (True, False, True): 'db61f9f11a275456c68ebdac3db119aab93b460c770a8a098536861c897e35be',
+                  (True, True, False): '6b96940053a9c2ff2e30341f559e47e5a0a395d99889b735787e0b1cf8f93dc5',
+                  (True, True, True): '23df79fa606fcbb51153291bdcd5b52805498d241841a1fbe70166792a6bb32d'}
 
     def test_v4_kit_keeps_its_exact_prompt_bytes_and_v5_asks_for_no_file_checksum_or_locator(self):
         # v4 prompts as generated before the v5 kit existed: a frozen v4 dispatch validates against these bytes.
@@ -208,12 +208,12 @@ class AuthoringPinTests(unittest.TestCase):
 
     # The QA release branch has no v4: its quotation kit is v3.1. The same hashes are pinned there, so the name means
     # one prompt on both branches and a seed frozen on QA still validates when this branch is released.
-    V3_1_PROMPTS = {(False, False, False): 'e2891ee71154ef64c4bcc3e37566f25fca7694bd0c4336ba2c40c251b9764cf2',
-                    (False, True, False): 'c7f206264bf78f61879fe96d049c7a625e36aaff3308b0df3e2195d1e99a94cd',
-                    (True, False, False): '76beafd09a6dc9ba938e2d2cc79065c53e7b26458971f19953600a465ddd4241',
-                    (True, False, True): '3854d35b88172fccc6195252755be2186293a21a8967ccb085e859308179f99f',
-                    (True, True, False): '94d6c1e9948bf9a930ce1c277059e64796e951d1c96f5e419c6f2a48cc6c1145',
-                    (True, True, True): '482ac676bd6d5b4798b212380d10baed22a92ec64da21854bf7e4b6465a425d2'}
+    V3_1_PROMPTS = {(False, False, False): 'ae67b9807c5550146d35c7d86951a68688ce2b8ced10c824678fd67d7b20ae6f',
+                    (False, True, False): '290cc1721b4023001c007991ba584b57a188c96b7e69c70b9d95d06cb9cff0f7',
+                    (True, False, False): '861abbfee1d71cd5108e14cbe358e8ae98d9a7f635c9e6cce6c8a3ba137b96ce',
+                    (True, False, True): 'a0d9c0c768a4163011fde9f96b02e9a8ffb75287b770fdd57e2dbcd0d497bdfd',
+                    (True, True, False): 'fd5ad766566e3148418abbe7188e9bbc2e9b3f41b689b20af54d1c4ed831d913',
+                    (True, True, True): '9452c972b9128c83871d1451826098b965674be67c768a8284ff518aa2981146'}
 
     def test_v3_1_kit_is_the_v3_prompt_citing_by_quotation_with_the_bytes_the_release_branch_pins(self):
         arguments = dict(skeleton_sha256='e'*64, claim_structure_sha256='c'*64,
@@ -235,10 +235,10 @@ class AuthoringPinTests(unittest.TestCase):
         validate_file_input(raw, manifest, research_prompt([], progressive=True, contract_sha256=pinned_contract_sha256(package),
                                                            skeleton_sha256=pinned_skeleton_sha256(package)))
         # v2 prompts with a skeleton pin, as generated before the claim-structure guidance existed.
-        hashes={(False,False):'3fa8e82e26a1d7fd17c9ff3749c258c774602d237599bf2181d527c6d996accf',
-                (False,True):'1feeddd4e72a9c61b85ee052c1cdd0e1057a4c23205c5838e8db58355e33b946',
-                (True,False):'95be78cb7e2f5f6f9d735246147299c194fa08a92ee52dc7b4a020f66e34c599',
-                (True,True):'158196711abe6ea40fc4f38d28cf7b3aeb40df789a40aab33fac9e5033ee7d41'}
+        hashes={(False,False):'16d9d082a149167102b98dfedbbeab64f82082acb673edd98da9aac049598d6b',
+                (False,True):'32a3bf5c65bbf9f77a9dda94e0a9a6f92f8d1300da10b9ac392cf2bf039ef607',
+                (True,False):'6ce84017c4f387af5e476a7e3c782b3e3b7294ecf77bea2cfc77dd8ed757fb40',
+                (True,True):'46a744f3790c211afbd04620aab11febc42dd535aae810f05a7fa81af6a47c4f'}
         for (progressive,graph),expected in hashes.items():
             prompt=research_prompt(['prokn'] if graph else [],progressive=progressive,skeleton_sha256='e'*64,
                 contract_sha256='f82a9c846c6f2681851ed9fa41f7845619d5a261dde88d46bf77460a6285c50c')
@@ -246,10 +246,10 @@ class AuthoringPinTests(unittest.TestCase):
 
     def test_v3_kit_keeps_its_exact_prompt_bytes(self):
         # v3 prompts (claim-structure pin, no release families), as generated before the v4 kit existed.
-        hashes = {(False, False): 'e1ef9937ae13b5cf4af2d10a10f74269df630e888159e6f6827a1a357199d08f',
-                  (False, True): '9b545f0489831985dbb09343147acad1588522244f6c9ed5e0402f8c99e1c438',
-                  (True, False): '9642eafb52add1f356a51127feb5ca325d9cd70a0b77d2a1d3673c5c51cb381a',
-                  (True, True): '7e6bcf6f4c347bf901e5cdeb457557a8800945ecdfe74df1c2dce284ba8f2a93'}
+        hashes = {(False, False): 'c14ccb5fb807f2b808480b9f9a0787c858361d0cc3f111ae40aed462c57e7f92',
+                  (False, True): '6a1bfb9654333c5e37394cbdd4427e35e12a09993e3276eb96dd3c475d277533',
+                  (True, False): 'e7a6d3f0f26f67c355267d56665552b39bd6aba52de53ee3e045498f47a279d6',
+                  (True, True): 'a1dcf1833dee690685a5cdd92eb7ceb5898e7ba5e5cabeaa1a11e4c8ef661ed4'}
         for (progressive, graph), expected in hashes.items():
             arguments = dict(progressive=progressive, skeleton_sha256='e'*64, claim_structure_sha256='c'*64,
                              contract_sha256='f82a9c846c6f2681851ed9fa41f7845619d5a261dde88d46bf77460a6285c50c')

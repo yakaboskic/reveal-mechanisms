@@ -4,9 +4,9 @@
   "method": "GET",
   "path_template": "/v1/paragraphs/{dapper_id}/export",
   "request": {
-    "url": "https://api.reveal.example.org/v1/paragraphs/dapper%3AParagraph.5KiFpEQVwr0xBSc44XxurEQsHe7Ot0j-/export?format=bibtex",
+    "url": "https://api.reveal.example.org/v1/paragraphs/dapper%3AParagraph.GX38d1NHjRNVFWRfkOzAO1Py7Cq0DHMn/export?format=bibtex",
     "path": {
-      "dapper_id": "dapper:Paragraph.5KiFpEQVwr0xBSc44XxurEQsHe7Ot0j-"
+      "dapper_id": "dapper:Paragraph.GX38d1NHjRNVFWRfkOzAO1Py7Cq0DHMn"
     },
     "query": {
       "format": "bibtex"
@@ -21,7 +21,7 @@
       "content_type": "application/json",
       "examples": {
         "bibtex": {
-          "paragraph_id": "dapper:Paragraph.5KiFpEQVwr0xBSc44XxurEQsHe7Ot0j-",
+          "paragraph_id": "dapper:Paragraph.GX38d1NHjRNVFWRfkOzAO1Py7Cq0DHMn",
           "format": "bibtex",
           "filename": "references.bib",
           "media_type": "application/x-bibtex",
@@ -87,5 +87,5 @@
       }
     }
   },
-  "curl": "curl -X GET 'https://api.reveal.example.org/v1/paragraphs/dapper%3AParagraph.5KiFpEQVwr0xBSc44XxurEQsHe7Ot0j-/export?format=bibtex' -H 'Accept: application/json'"
+  "curl": "curl -X GET 'https://api.reveal.example.org/v1/paragraphs/dapper%3AParagraph.GX38d1NHjRNVFWRfkOzAO1Py7Cq0DHMn/export?format=bibtex' -H 'Accept: application/json'"
 }

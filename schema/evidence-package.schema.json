@@ -1,13 +1,244 @@
 {
   "$defs": {
     "AccessLevelEnum": {
-      "description": "Coarse access classification for the dataset.",
+      "description": "Coarse access classification for the dataset: what a reader must do to obtain it. The values map to the COAR Access Rights vocabulary (open, embargoed, restricted, metadata only) and to the GA4GH tiers of Dyke et al. 2018 (doi:10.1038/s41431-018-0219-y): open, registered and controlled access. `registered`, `embargoed` and `in_place` were added in 0.3.0-a1 for data that papers deposit that way and that `public` and `controlled` misdescribe. No ontology term was found for registered access or for analysis in place: the Ontology Lookup Service (all ontologies, DUO and NCIT among them) was searched on 2026-12-03 for \"registered access\", \"trusted research environment\" and \"data enclave\". The conditions of use themselves are DUO terms (DataUseTerm).",
       "enum": [
         "public",
+        "registered",
         "controlled",
+        "embargoed",
+        "in_place",
         "mixed"
       ],
       "title": "AccessLevelEnum",
+      "type": "string"
+    },
+    "AccountCollection": {
+      "additionalProperties": false,
+      "description": "One version of the ScientificAccounts that express one publication or other document, in reading order: the unit in which a paper encoded paragraph by paragraph is checked, deposited and versioned. `members` are its ScientificAccounts; each has a Paragraph that carries the text and its place in the document. Membership never changes an account's id, and an account may sit in more than one collection. collection_key and version are required; a re-extraction of the same paper is a new version (`was_revision_of`).",
+      "properties": {
+        "access_level": {
+          "$ref": "#/$defs/AccessLevelEnum",
+          "description": "Access tier for the resource (e.g. public, controlled)."
+        },
+        "alternate_identifier": {
+          "description": "Externally-assigned persistent identifiers for this resource — a DOI, an accession, a Handle, an ARK. `id` is DAPPER's own computed content address (`dapper:{ClassName}.{digest}`), which answers \"what exactly is this record?\". A DOI answers \"what does the publisher call this, and how do I cite it?\". Both are worth keeping, so neither displaces the other. `identifier_type` names the scheme.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "collection_key": {
+          "description": "Stable short name of the encoded document across versions, e.g. `pmc11168933`.",
+          "pattern": "^[a-z0-9][a-z0-9._-]*$",
+          "type": "string"
+        },
+        "controlled_access": {
+          "description": "Whether obtaining this resource requires a controlled-access request/review.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "dcc_url": {
+          "description": "URL to the source DCC portal page for this resource.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "description": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "drc_url": {
+          "description": "URL to the DRC (CFDE Workbench) entity/resource page.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "funded_by": {
+          "description": "Authoritative Award CURIEs supporting this resource.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "has_contributor": {
+          "description": "Contributing agents (Person/Organization CURIEs), distinct from the authoritative creators.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "has_creator": {
+          "description": "Authoritative creators (Person/Organization CURIEs).",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "has_embedding": {
+          "description": "Embedding records computed from this node (one per embedding model or text template). Available on every Node. Unhashable: attaching, replacing, or removing an embedding leaves the node's identifier unchanged. The forward, hashable direction is Embedding.embedding_of; if both are supplied they must agree.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "has_license": {
+          "description": "CURIE/URI of the License node.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "has_mirror_provenance": {
+          "description": "Mirror-appended provenance records. Append-only; mirrors add these but must not touch authoritative fields.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "has_recommended_citation": {
+          "description": "The authoritative RecommendedCitation node.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "id": {
+          "description": "Unique identifier for a node — a CURIE shorthand or a full URI. For a Dataset this is its persistent identifier (e.g. a DOI).",
+          "type": "string"
+        },
+        "is_described_by": {
+          "description": "Authoritative primary Publication CURIEs.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "member_type": {
+          "const": "scientific_account",
+          "description": "The kind of member the set collects (e.g. gene, protein, variant).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "members": {
+          "description": "The ScientificAccounts, in the reading order of the text they express. Order is part of the collection's identity.",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "n_members": {
+          "description": "Number of member accounts; when supplied agrees with members.",
+          "minimum": 1,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "name": {
+          "description": "Optional human-readable label. Excluded from the digest: renaming the record, or leaving the name off, does not change its `id`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "publication": {
+          "description": "The Publication whose text the member accounts express: a Publication record, or a `doi:` or `PMID:` CURIE.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "version": {
+          "description": "Version label of this version of the collection, e.g. \"2026.11.0\" or \"v2\".",
+          "pattern": "\\S",
+          "type": "string"
+        },
+        "was_attributed_to": {
+          "description": "Agent(s) (CURIEs) this resource is attributed to.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "was_derived_from": {
+          "description": "Upstream resource(s) (CURIEs) this one was derived from.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "was_generated_by": {
+          "description": "The Activity that generated/packaged this returned result.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "was_revision_of": {
+          "description": "The previous encoding of the same document (same collection_key).",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "collection_key",
+        "version",
+        "members",
+        "id"
+      ],
+      "title": "AccountCollection",
+      "type": "object"
+    },
+    "AccountKindEnum": {
+      "description": "What a ScientificAccount is an account of. The first three argue: they hold Claims. The last three describe a thing and hold none. The kinds come from labelling every sentence of three papers for what it does (experiments/paper-encoding/taxonomy); MODEL was added in 0.3.0-a1 for the main text of a paper that presents a model.",
+      "enum": [
+        "PREMISE",
+        "REPORT",
+        "APPRAISAL",
+        "PROCEDURE",
+        "DISPLAY",
+        "MODEL"
+      ],
+      "title": "AccountKindEnum",
       "type": "string"
     },
     "Activity": {
@@ -43,7 +274,7 @@
           ]
         },
         "contexts": {
-          "description": "Typed settings a record applies to: what a Dataset represents or an Activity targets, where a Proposition is claimed to hold, or where an EvidenceItem's evidence was obtained. Kinds are defined in biology.yaml (ancestry, trait, tissue, cell type, cell line, organism). At most one context of each kind. Contexts are part of identity, including their order, so list them sorted by context_type. Omit when none applies.",
+          "description": "Typed settings a record applies to: what a Dataset represents or an Activity targets, where a Proposition is claimed to hold, or where an EvidenceItem's evidence was obtained. Kinds are defined in biology.yaml (ancestry, trait, tissue, cell type, cell line, organism, developmental stage). At most one context of each kind. Contexts are part of identity, including their order, so list them sorted by context_type. Omit when none applies.",
           "items": {
             "anyOf": [
               {
@@ -60,6 +291,9 @@
               },
               {
                 "$ref": "#/$defs/CellLineContext"
+              },
+              {
+                "$ref": "#/$defs/DevelopmentalStageContext"
               },
               {
                 "$ref": "#/$defs/OrganismContext"
@@ -154,6 +388,13 @@
             "null"
           ]
         },
+        "pipeline": {
+          "description": "The Pipeline this activity ran. Its inputs and outputs are the activity's Used and WasGeneratedBy edges, each naming the pipeline's `port`; the intermediate files are the pipeline's business and are not recorded. Added in 0.3.0-a1.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "repo_url": {
           "description": "Source code repository URL.",
           "type": [
@@ -181,12 +422,78 @@
             "string",
             "null"
           ]
+        },
+        "steps": {
+          "description": "What was done, step by step, in the order done. The position in the list is the order (schema:position; BioCompute `step_number`; `pplan:isPreceededBy` between neighbours). Part of the activity's identity, including the order.",
+          "items": {
+            "$ref": "#/$defs/ActivityStep"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "technique": {
+          "description": "The kind of process this activity is, as an ontology term: an OBI assay, material processing or data transformation, a STATO test, an EDAM operation (OBI:0000661 for an ELISA). The term's place in its ontology says what broad kind of work it is (under OBI:0000070 assay, COB:0000110 material processing, OBI:0200000 data transformation, OBI:0001928 selection, ...), so DAPPER keeps no enumeration of activity kinds. Unlike `activity_type`, a free label.",
+          "type": [
+            "string",
+            "null"
+          ]
         }
       },
       "required": [
         "id"
       ],
       "title": "Activity",
+      "type": "object"
+    },
+    "ActivityStep": {
+      "additionalProperties": false,
+      "description": "One step of an Activity: the technique, what took part, and the settings applied. Every field is an ontology term, a reference to a record, an enumerated value or a number with a unit; the prose is the paragraph the step was read from, which points back at the step (a TextPointer of kind STEP). Why not an existing class: a LineageStep states its step as free text; a BioComputeObject points at an IEEE 2791 document outside DAPPER and covers software pipelines only (its `pipeline_steps` items are the precedent for this shape); a `prov:used` edge names a record, so it cannot say that a chemical took part or how much of it. A value object with no identifier of its own; it is part of its Activity's identity.",
+      "properties": {
+        "attributes": {
+          "description": "The settings of the step.",
+          "items": {
+            "$ref": "#/$defs/ProcessAttribute"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "has_part": {
+          "description": "Another Activity that this step consists of running (\"cells were generated as described previously\", \"sequenced as described\"). This is how one procedure builds on another without repeating it.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "participants": {
+          "description": "What took part in the step.",
+          "items": {
+            "$ref": "#/$defs/StepParticipant"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "technique": {
+          "description": "What was done, as an ontology term (OBI:0001152 transfection, OBI:0000661 enzyme-linked immunosorbent assay, STATO:0000092 Wilcoxon signed rank test).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "technique_label": {
+          "description": "What was done, as the source names it, only when no ontology term fits. A step known only by a label does not count as typed.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "title": "ActivityStep",
       "type": "object"
     },
     "Agent": {
@@ -278,6 +585,18 @@
       "title": "AgenticWorkspace",
       "type": "object"
     },
+    "AnalysisSettingEnum": {
+      "description": "Kinds of setting for which no term was found in an established ontology. A ProcessAttribute names its kind with an ontology term in `has_attribute_type` wherever one exists (EFO:0000724 timepoint, for the time a sample or observation is taken; PATO:0001309 duration, PATO:0000033 concentration of, PATO:0000146 temperature, OBI:0000984 dose, IAO:0000129 version number) and uses one of these values only otherwise. Each value records what was searched, in the Ontology Lookup Service on 2026-12-02; the searches were two or three queries per ontology, not exhaustive. Replace a value with a term when one is found.",
+      "enum": [
+        "STRATIFIED_BY",
+        "ADJUSTED_FOR",
+        "ANALYSIS_THRESHOLD",
+        "MATCHED_ON",
+        "REPLICATE_COUNT"
+      ],
+      "title": "AnalysisSettingEnum",
+      "type": "string"
+    },
     "AncestryContext": {
       "additionalProperties": false,
       "description": "Ancestry scope for genetic data and analyses: the source-reported population grouping a Dataset represents or an Activity targets.",
@@ -362,6 +681,16 @@
       },
       "title": "AssertedIn",
       "type": "object"
+    },
+    "AssertionStrengthEnum": {
+      "description": "How strongly the asserting agent commits to a Claim's proposition, as its own words show. It records the wording, not the evidence: direction says which way an assessment points, evidence_basis what it rests on, and status how a reviewer regards it.",
+      "enum": [
+        "ASSERTED",
+        "SUGGESTED",
+        "SPECULATED"
+      ],
+      "title": "AssertionStrengthEnum",
+      "type": "string"
     },
     "Award": {
       "additionalProperties": false,
@@ -664,6 +993,36 @@
             "integer",
             "null"
           ]
+        },
+        "source_data": {
+          "description": "Released files that hold the values a figure, panel or table shows (a journal's source data, a supplementary table, a released results file). Not part of the display's identity, so a trace can add it to a record the encoding wrote.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "source_data_searched": {
+          "description": "Where the search for the display's data looked, when it found none a reader can get (\"Source Data files 1-19, Supplementary Tables 1-6, GEO GSE123, github.com/x/y at 3f2a1c9: no file with Fig. 3 values\").",
+          "pattern": "\\S",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "source_data_sheet": {
+          "description": "The worksheet of a source_data workbook that holds the display's values, by its name, when the workbook has a sheet per display.",
+          "pattern": "\\S",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "source_data_status": {
+          "$ref": "#/$defs/SourceDataStatusEnum",
+          "description": "What a provenance trace's search for the display's data found: RELEASED with `source_data`, or why there is none a reader can get (NOT_OPEN, ON_REQUEST, NO_SOURCE_DATA). Absent when no trace looked."
         }
       },
       "required": [
@@ -738,8 +1097,18 @@
       ],
       "description": "A causal quantity defined in a model: the effect of a treatment on an outcome under stated interventions, on a stated scale. Its statement names the quantity; a Claim with an EFFECT_ESTIMATE score gives its value, so estimates from different methods or data assess the same estimand. The model is the inherited `explanatory_model`. `predicted_change` says which way the model predicts the outcome moves under the interventions, so a Claim's SUPPORTS or DISPUTES reads against that prediction rather than against prose.",
       "properties": {
+        "about_entities": {
+          "description": "Identifiers of the entities the statement names (genes, variants, diseases, cell types, compounds, datasets, software), in the order it names them. For a statement that is not written as a subject-relation-object triple, or that names more than two entities, so it can still be found and joined by what it is about. Entity context only: the list asserts no relation between its members. Omit rather than invent an identifier.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
         "contexts": {
-          "description": "Typed settings a record applies to: what a Dataset represents or an Activity targets, where a Proposition is claimed to hold, or where an EvidenceItem's evidence was obtained. Kinds are defined in biology.yaml (ancestry, trait, tissue, cell type, cell line, organism). At most one context of each kind. Contexts are part of identity, including their order, so list them sorted by context_type. Omit when none applies.",
+          "description": "Typed settings a record applies to: what a Dataset represents or an Activity targets, where a Proposition is claimed to hold, or where an EvidenceItem's evidence was obtained. Kinds are defined in biology.yaml (ancestry, trait, tissue, cell type, cell line, organism, developmental stage). At most one context of each kind. Contexts are part of identity, including their order, so list them sorted by context_type. Omit when none applies.",
           "items": {
             "anyOf": [
               {
@@ -756,6 +1125,9 @@
               },
               {
                 "$ref": "#/$defs/CellLineContext"
+              },
+              {
+                "$ref": "#/$defs/DevelopmentalStageContext"
               },
               {
                 "$ref": "#/$defs/OrganismContext"
@@ -814,7 +1186,7 @@
           ]
         },
         "name": {
-          "description": "Human-readable name/label for a node.",
+          "description": "Optional human-readable label. Excluded from the digest: renaming the record, or leaving the name off, does not change its `id`.",
           "type": [
             "string",
             "null"
@@ -912,7 +1284,7 @@
           ]
         },
         "contexts": {
-          "description": "Typed settings a record applies to: what a Dataset represents or an Activity targets, where a Proposition is claimed to hold, or where an EvidenceItem's evidence was obtained. Kinds are defined in biology.yaml (ancestry, trait, tissue, cell type, cell line, organism). At most one context of each kind. Contexts are part of identity, including their order, so list them sorted by context_type. Omit when none applies.",
+          "description": "Typed settings a record applies to: what a Dataset represents or an Activity targets, where a Proposition is claimed to hold, or where an EvidenceItem's evidence was obtained. Kinds are defined in biology.yaml (ancestry, trait, tissue, cell type, cell line, organism, developmental stage). At most one context of each kind. Contexts are part of identity, including their order, so list them sorted by context_type. Omit when none applies.",
           "items": {
             "anyOf": [
               {
@@ -929,6 +1301,9 @@
               },
               {
                 "$ref": "#/$defs/CellLineContext"
+              },
+              {
+                "$ref": "#/$defs/DevelopmentalStageContext"
               },
               {
                 "$ref": "#/$defs/OrganismContext"
@@ -1200,6 +1575,16 @@
       ],
       "description": "A causal Proposition: in its contexts, some intervention on the cause variable would change the effect variable, in the stated direction. General (population-level) by default. Being a Proposition, a link is content only; Claims assess it and EvidenceItems target it, one link at a time. A link does not record its directness, which depends on the graph it appears in (see CausalGraphLink). The statement must not say more than the structure (no \"directly\" or \"necessary\" unless the structure and contexts support it).",
       "properties": {
+        "about_entities": {
+          "description": "Identifiers of the entities the statement names (genes, variants, diseases, cell types, compounds, datasets, software), in the order it names them. For a statement that is not written as a subject-relation-object triple, or that names more than two entities, so it can still be found and joined by what it is about. Entity context only: the list asserts no relation between its members. Omit rather than invent an identifier.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
         "causal_relation": {
           "$ref": "#/$defs/CausalRelationEnum",
           "description": "Which kind of causal dependence the link asserts. Omission means only that the cause makes some difference to the effect."
@@ -1209,7 +1594,7 @@
           "type": "string"
         },
         "contexts": {
-          "description": "Typed settings a record applies to: what a Dataset represents or an Activity targets, where a Proposition is claimed to hold, or where an EvidenceItem's evidence was obtained. Kinds are defined in biology.yaml (ancestry, trait, tissue, cell type, cell line, organism). At most one context of each kind. Contexts are part of identity, including their order, so list them sorted by context_type. Omit when none applies.",
+          "description": "Typed settings a record applies to: what a Dataset represents or an Activity targets, where a Proposition is claimed to hold, or where an EvidenceItem's evidence was obtained. Kinds are defined in biology.yaml (ancestry, trait, tissue, cell type, cell line, organism, developmental stage). At most one context of each kind. Contexts are part of identity, including their order, so list them sorted by context_type. Omit when none applies.",
           "items": {
             "anyOf": [
               {
@@ -1226,6 +1611,9 @@
               },
               {
                 "$ref": "#/$defs/CellLineContext"
+              },
+              {
+                "$ref": "#/$defs/DevelopmentalStageContext"
               },
               {
                 "$ref": "#/$defs/OrganismContext"
@@ -1267,7 +1655,7 @@
           "type": "string"
         },
         "name": {
-          "description": "Human-readable name/label for a node.",
+          "description": "Optional human-readable label. Excluded from the digest: renaming the record, or leaving the name off, does not change its `id`.",
           "type": [
             "string",
             "null"
@@ -1426,6 +1814,57 @@
         "context_type"
       ],
       "title": "CellLineContext",
+      "type": "object"
+    },
+    "CellRange": {
+      "additionalProperties": false,
+      "description": "A rectangular block of cells in a table file, for a number computed over many cells (a mean over a column, a row count) where one locator per cell would be thousands. A value object, part of the derivation that uses it. In A1 notation for a workbook ('B2:B31' on sheet 'Fig. 2c') and for a CSV or TSV file (the header line is row 1), as spreadsheet formulas write a range; `selector` repeats a CSV range in RFC 7111 syntax ('cell=2,2-31,2'). A verifier reads every non-empty cell of the block. Added in 0.3.0-a1.",
+      "properties": {
+        "cell_range": {
+          "description": "The block, top-left and bottom-right cells in A1 notation ('B2:B31').",
+          "pattern": "^[A-Z]{1,3}[1-9][0-9]*:[A-Z]{1,3}[1-9][0-9]*$",
+          "type": "string"
+        },
+        "file": {
+          "description": "The file the cells are in.",
+          "type": "string"
+        },
+        "media_type": {
+          "description": "IANA media type of a text table, which says how its cells are delimited: text/csv (commas) or text/tab-separated-values (tabs), whatever the file's name ends in. Not given for a workbook.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "selector": {
+          "description": "The block in RFC 7111 syntax, for text/csv ('cell=2,2-31,2'). Advisory.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sheet": {
+          "description": "The worksheet, for a workbook.",
+          "pattern": "\\S",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "value_count": {
+          "description": "How many non-empty cells the block held when the derivation was written; a verifier checks it.",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "file",
+        "cell_range"
+      ],
+      "title": "CellRange",
       "type": "object"
     },
     "CellState": {
@@ -2011,7 +2450,7 @@
           "type": "integer"
         },
         "target_id": {
-          "description": "Exact Claim, Question, or KnowledgeGap identifier.",
+          "description": "Exact Claim, Question, KnowledgeGap or Hypothesis identifier.",
           "pattern": "\\S",
           "type": "string"
         }
@@ -2052,6 +2491,10 @@
             "array",
             "null"
           ]
+        },
+        "assertion_strength": {
+          "$ref": "#/$defs/AssertionStrengthEnum",
+          "description": "How strongly the asserting agent commits, as its wording shows: asserted, suggested or speculated. Keeps a paper's hedges (\"may\", \"suggests\") from being read as flat assertions. Omission means not recorded, not ASSERTED."
         },
         "controlled_access": {
           "description": "Whether obtaining this resource requires a controlled-access request/review.",
@@ -2167,7 +2610,7 @@
           ]
         },
         "name": {
-          "description": "Human-readable name/label for a node.",
+          "description": "Optional human-readable label. Excluded from the digest: renaming the record, or leaving the name off, does not change its `id`.",
           "type": [
             "string",
             "null"
@@ -2233,6 +2676,54 @@
         {
           "if": {
             "properties": {
+              "interval_kind": {
+                "const": "ESTIMATE_RANGE"
+              }
+            },
+            "required": [
+              "interval_kind"
+            ]
+          },
+          "then": {
+            "not": {
+              "required": [
+                "value"
+              ]
+            },
+            "properties": {
+              "interval_lower": {},
+              "interval_upper": {},
+              "value": {}
+            },
+            "required": [
+              "interval_lower",
+              "interval_upper"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "value": {}
+            },
+            "required": [
+              "value"
+            ]
+          },
+          "then": {
+            "properties": {
+              "metric": {},
+              "score_kind": {}
+            },
+            "required": [
+              "score_kind",
+              "metric"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
               "score_kind": {
                 "const": "PROBABILITY"
               }
@@ -2277,7 +2768,65 @@
           }
         }
       ],
-      "description": "One explicitly typed quantitative assessment. A Claim links the score to its proposition and provenance. Values are not interchangeable across metrics, and a factor loading must not be relabeled as a probability.",
+      "anyOf": [
+        {
+          "properties": {
+            "value": {}
+          },
+          "required": [
+            "value"
+          ]
+        },
+        {
+          "properties": {
+            "p_value": {}
+          },
+          "required": [
+            "p_value"
+          ]
+        },
+        {
+          "properties": {
+            "sample_size": {}
+          },
+          "required": [
+            "sample_size"
+          ]
+        },
+        {
+          "properties": {
+            "statistical_test": {}
+          },
+          "required": [
+            "statistical_test"
+          ]
+        },
+        {
+          "properties": {
+            "interval_lower": {}
+          },
+          "required": [
+            "interval_lower"
+          ]
+        },
+        {
+          "properties": {
+            "interval_upper": {}
+          },
+          "required": [
+            "interval_upper"
+          ]
+        },
+        {
+          "properties": {
+            "standard_error": {}
+          },
+          "required": [
+            "standard_error"
+          ]
+        }
+      ],
+      "description": "One explicitly typed quantitative assessment. A Claim links the score to its proposition and provenance. Values are not interchangeable across metrics, and a factor loading must not be relabeled as a probability. A score usually reports a value. A result reported without one (\"n = 7, P < 0.05\", \"p = 0.83\", \"across 18,249 patients\") is a score with no value that carries the statistics given: a p-value, a test, a sample size, an interval. A span of several estimates (\"hazard ratios ranged from 1.62 to 1.88 across three groups\") is a score with no value whose interval is that span. Without a value, score_kind and metric are given only when the source names them, and at least one statistic is given. STATO calls each such number a statistic (STATO:0000039); OBI:0000175 is p-value. Since 0.3.0-a1 `value` is optional.",
       "properties": {
         "has_embedding": {
           "description": "Embedding records computed from this node (one per embedding model or text template). Available on every Node. Unhashable: attaching, replacing, or removing an embedding leaves the node's identifier unchanged. The forward, hashable direction is Embedding.embedding_of; if both are supplied they must agree.",
@@ -2294,17 +2843,73 @@
           "type": "string"
         },
         "interpretation": {
-          "description": "What is estimated, its scale, and (for probabilities) the event and conditioning data/model. A posterior for a latent variable is not automatically a probability that a biological mechanism is true.",
+          "description": "What is estimated, its scale, and (for probabilities) the event and conditioning data/model. A posterior for a latent variable is not automatically a probability that a biological mechanism is true. Without a value, what the statistics are about (\"difference in phagocytosis index between edited and unedited macrophages\").",
           "pattern": "\\S",
           "type": "string"
+        },
+        "interval_kind": {
+          "$ref": "#/$defs/IntervalKindEnum",
+          "description": "What kind of interval it is. ESTIMATE_RANGE marks a span of several estimates, which has no value. Added in 0.3.0-a1."
+        },
+        "interval_lower": {
+          "description": "Lower end of the interval reported around value, on the same scale.",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "interval_type": {
+          "description": "What the interval is, as reported: \"95% confidence interval\", \"interquartile range\", \"range\". Expected with interval_lower and interval_upper. For a score with no value whose interval is the span of several estimates, say so and name them (\"range of the hazard ratios for Black, South Asian and mixed ethnicity\"). Set interval_kind ESTIMATE_RANGE for such a span.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "interval_upper": {
+          "description": "Upper end of the interval reported around value, on the same scale.",
+          "type": [
+            "number",
+            "null"
+          ]
         },
         "metric": {
-          "description": "Exact source metric or output-column name; never inferred from the value.",
+          "description": "Exact source metric or output-column name; never inferred from the value. Required with a value; without one, given only when the source names it.",
           "pattern": "\\S",
-          "type": "string"
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "name": {
-          "description": "Human-readable name/label for a node.",
+          "description": "Optional human-readable label. Excluded from the digest: renaming the record, or leaving the name off, does not change its `id`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "p_value": {
+          "description": "The reported p-value of the test of this value.",
+          "maximum": 1,
+          "minimum": 0,
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "p_value_qualifier": {
+          "$ref": "#/$defs/ValueQualifierEnum",
+          "description": "Set when the p-value is reported as a bound (\"P < 0.001\" is p_value 0.001, LESS_THAN)."
+        },
+        "sample_size": {
+          "description": "Number of individuals, samples or other units the value was computed from.",
+          "minimum": 1,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "sample_unit": {
+          "description": "What sample_size counts when not individuals (\"donors\", \"independent experiments\", \"protein domains\").",
           "type": [
             "string",
             "null"
@@ -2312,17 +2917,70 @@
         },
         "score_kind": {
           "$ref": "#/$defs/ClaimScoreKindEnum",
-          "description": "Mathematical kind of the value."
+          "description": "Mathematical kind of the value. Required with a value; without one, the kind of the quantity the statistics are about, only when the source makes it plain (a range of hazard ratios is EFFECT_ESTIMATE)."
+        },
+        "standard_error": {
+          "description": "Standard error of the value, on the same scale.",
+          "minimum": 0,
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "statistical_test": {
+          "description": "The test that gave the p-value, as named in the source (\"two-sided Wilcoxon signed-rank test\").",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "unit": {
+          "description": "Unit or scale of value as the source gives it (\"%\", \"fold\", \"Å\", \"mmol/l\", \"days\"). Omit for a pure number.",
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "value": {
-          "description": "Reported numeric value on the metric's scale.",
-          "type": "number"
+          "description": "Reported numeric value on the metric's scale. Omitted when the source reports the result without a point estimate.",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "value_approximate": {
+          "description": "True when a bound is itself approximate: \"less than around 30\" is value 30, LESS_THAN, value_approximate true. Only with a bound (GREATER_THAN, AT_LEAST, LESS_THAN, AT_MOST); \"around 30\" alone is APPROXIMATELY. Added in 0.3.0-a1.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "value_derivations": {
+          "description": "How the score's value is computed from values read in deposited files, when no single cell holds it (a sum, a mean, a percentage of two counts). Not part of the score's identity, as value_locators.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "value_locators": {
+          "description": "Where the score's numbers are found in deposited files: the value, or for a score with no value one of its statistics, each read by a ValueLocator (a byte span of a text file, a cell of a workbook). Not part of the score's identity: finding a number in a file says nothing new about what the paper reported, and must not give a deposited encoding new ids. Added in 0.3.0-a1.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "value_qualifier": {
+          "$ref": "#/$defs/ValueQualifierEnum",
+          "description": "Set when the source gives a bound or an approximation: \"over fourfold\" is value 4, unit fold, GREATER_THAN. Omission means the value is exact as reported. A bound that is itself approximate (\"less than around 30\") is the bound with value_approximate."
         }
       },
       "required": [
-        "score_kind",
-        "value",
-        "metric",
         "interpretation",
         "id"
       ],
@@ -2336,7 +2994,9 @@
         "POSTERIOR_PROBABILITY",
         "EFFECT_ESTIMATE",
         "LOADING",
-        "SCORE"
+        "SCORE",
+        "MEASUREMENT",
+        "COUNT"
       ],
       "title": "ClaimScoreKindEnum",
       "type": "string"
@@ -2567,7 +3227,7 @@
     },
     "Context": {
       "additionalProperties": false,
-      "description": "A typed statement of the setting a record applies to, such as the ancestry group a dataset represents or the trait an analysis targets. Abstract: core says only that records can have contexts, and domain modules define the kinds (biology.yaml: AncestryContext, TraitContext, TissueContext, CellTypeContext, CellLineContext, OrganismContext). A value object without its own identifier; it is part of the owning record's identity.",
+      "description": "A typed statement of the setting a record applies to, such as the ancestry group a dataset represents or the trait an analysis targets. Abstract: core says only that records can have contexts, and domain modules define the kinds (biology.yaml: AncestryContext, TraitContext, TissueContext, CellTypeContext, CellLineContext, OrganismContext, DevelopmentalStageContext). A value object without its own identifier; it is part of the owning record's identity.",
       "properties": {
         "context_type": {
           "description": "The concrete Context class, e.g. `AncestryContext`. Hashed with the rest of the context, so different kinds never collide.",
@@ -2588,7 +3248,7 @@
       "description": "Lets a record state the typed Contexts it applies to.",
       "properties": {
         "contexts": {
-          "description": "Typed settings a record applies to: what a Dataset represents or an Activity targets, where a Proposition is claimed to hold, or where an EvidenceItem's evidence was obtained. Kinds are defined in biology.yaml (ancestry, trait, tissue, cell type, cell line, organism). At most one context of each kind. Contexts are part of identity, including their order, so list them sorted by context_type. Omit when none applies.",
+          "description": "Typed settings a record applies to: what a Dataset represents or an Activity targets, where a Proposition is claimed to hold, or where an EvidenceItem's evidence was obtained. Kinds are defined in biology.yaml (ancestry, trait, tissue, cell type, cell line, organism, developmental stage). At most one context of each kind. Contexts are part of identity, including their order, so list them sorted by context_type. Omit when none applies.",
           "items": {
             "anyOf": [
               {
@@ -2605,6 +3265,9 @@
               },
               {
                 "$ref": "#/$defs/CellLineContext"
+              },
+              {
+                "$ref": "#/$defs/DevelopmentalStageContext"
               },
               {
                 "$ref": "#/$defs/OrganismContext"
@@ -2828,7 +3491,7 @@
           ]
         },
         "contexts": {
-          "description": "Typed settings a record applies to: what a Dataset represents or an Activity targets, where a Proposition is claimed to hold, or where an EvidenceItem's evidence was obtained. Kinds are defined in biology.yaml (ancestry, trait, tissue, cell type, cell line, organism). At most one context of each kind. Contexts are part of identity, including their order, so list them sorted by context_type. Omit when none applies.",
+          "description": "Typed settings a record applies to: what a Dataset represents or an Activity targets, where a Proposition is claimed to hold, or where an EvidenceItem's evidence was obtained. Kinds are defined in biology.yaml (ancestry, trait, tissue, cell type, cell line, organism, developmental stage). At most one context of each kind. Contexts are part of identity, including their order, so list them sorted by context_type. Omit when none applies.",
           "items": {
             "anyOf": [
               {
@@ -2845,6 +3508,9 @@
               },
               {
                 "$ref": "#/$defs/CellLineContext"
+              },
+              {
+                "$ref": "#/$defs/DevelopmentalStageContext"
               },
               {
                 "$ref": "#/$defs/OrganismContext"
@@ -3092,6 +3758,47 @@
       "title": "Dataset",
       "type": "object"
     },
+    "DerivationOperationEnum": {
+      "description": "How a number is computed from values read in files, so a verifier can compute it again. Each value is a STATO statistic where STATO has one; STATO has no product or percentage. Only operations a verifier can recompute exactly from the values it reads: a fitted model or a test statistic is an Activity, not a derivation. Added in 0.3.0-a1.",
+      "enum": [
+        "SUM",
+        "MEAN",
+        "MEDIAN",
+        "COUNT",
+        "MINIMUM",
+        "MAXIMUM",
+        "DIFFERENCE",
+        "RATIO",
+        "PRODUCT",
+        "PERCENTAGE"
+      ],
+      "title": "DerivationOperationEnum",
+      "type": "string"
+    },
+    "DevelopmentalStageContext": {
+      "additionalProperties": false,
+      "description": "The developmental or life-cycle stage a record applies to: an embryonic day, a postnatal age, a fetal week. Developmental findings often hold at one stage only, so the stage is part of where a proposition holds.",
+      "properties": {
+        "context_type": {
+          "description": "The concrete Context class, e.g. `AncestryContext`. Hashed with the rest of the context, so different kinds never collide.",
+          "enum": [
+            "DevelopmentalStageContext"
+          ],
+          "type": "string"
+        },
+        "developmental_stage": {
+          "description": "Life-cycle stage term: Mouse Developmental Stages (MmusDv) for mouse, e.g. MmusDv:0000026 (Theiler stage 19, embryonic day 11.5); Human Developmental Stages (HsapDv) for human, e.g. HsapDv:0000054 (17th week post-fertilization); UBERON life-cycle stages for other species, e.g. UBERON:0000068 (embryo stage). The same choice as the CELLxGENE 5.3.0 schema's development stage. Use the most specific term the source supports.",
+          "pattern": "^[A-Za-z][A-Za-z0-9._-]*:\\S+$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "developmental_stage",
+        "context_type"
+      ],
+      "title": "DevelopmentalStageContext",
+      "type": "object"
+    },
     "DimensionValue": {
       "additionalProperties": false,
       "description": "One Dataset's position along one of its collection's dimensions, e.g. dimension `trait` with dimension_value `KPN.TRAIT:0000505`. A value object without its own identifier; it contributes to the owning Dataset's identity.",
@@ -3143,7 +3850,7 @@
           ]
         },
         "contexts": {
-          "description": "Typed settings a record applies to: what a Dataset represents or an Activity targets, where a Proposition is claimed to hold, or where an EvidenceItem's evidence was obtained. Kinds are defined in biology.yaml (ancestry, trait, tissue, cell type, cell line, organism). At most one context of each kind. Contexts are part of identity, including their order, so list them sorted by context_type. Omit when none applies.",
+          "description": "Typed settings a record applies to: what a Dataset represents or an Activity targets, where a Proposition is claimed to hold, or where an EvidenceItem's evidence was obtained. Kinds are defined in biology.yaml (ancestry, trait, tissue, cell type, cell line, organism, developmental stage). At most one context of each kind. Contexts are part of identity, including their order, so list them sorted by context_type. Omit when none applies.",
           "items": {
             "anyOf": [
               {
@@ -3160,6 +3867,9 @@
               },
               {
                 "$ref": "#/$defs/CellLineContext"
+              },
+              {
+                "$ref": "#/$defs/DevelopmentalStageContext"
               },
               {
                 "$ref": "#/$defs/OrganismContext"
@@ -7039,7 +7749,7 @@
           ]
         },
         "contexts": {
-          "description": "Typed settings a record applies to: what a Dataset represents or an Activity targets, where a Proposition is claimed to hold, or where an EvidenceItem's evidence was obtained. Kinds are defined in biology.yaml (ancestry, trait, tissue, cell type, cell line, organism). At most one context of each kind. Contexts are part of identity, including their order, so list them sorted by context_type. Omit when none applies.",
+          "description": "Typed settings a record applies to: what a Dataset represents or an Activity targets, where a Proposition is claimed to hold, or where an EvidenceItem's evidence was obtained. Kinds are defined in biology.yaml (ancestry, trait, tissue, cell type, cell line, organism, developmental stage). At most one context of each kind. Contexts are part of identity, including their order, so list them sorted by context_type. Omit when none applies.",
           "items": {
             "anyOf": [
               {
@@ -7056,6 +7766,9 @@
               },
               {
                 "$ref": "#/$defs/CellLineContext"
+              },
+              {
+                "$ref": "#/$defs/DevelopmentalStageContext"
               },
               {
                 "$ref": "#/$defs/OrganismContext"
@@ -7199,7 +7912,7 @@
           ]
         },
         "name": {
-          "description": "Human-readable name/label for a node.",
+          "description": "Optional human-readable label. Excluded from the digest: renaming the record, or leaving the name off, does not change its `id`.",
           "type": [
             "string",
             "null"
@@ -7220,7 +7933,7 @@
           ]
         },
         "snippet": {
-          "description": "Verbatim quoted passage supporting the claim.",
+          "description": "Verbatim quoted passage supporting the claim, taken from the source this item names (`reference`, or the File in `was_derived_from`). A sentence of one paper that cites another is not a passage of the cited paper: quote it only on evidence whose source is the citing paper.",
           "type": [
             "string",
             "null"
@@ -7422,7 +8135,7 @@
     },
     "File": {
       "additionalProperties": false,
-      "description": "A single file used or generated by an Activity, including local, intermediate, and published artifacts. Input, intermediate, and output are roles established by Used and WasGeneratedBy edges, not separate file types. No C2M2 registration or DRS service is required. C2M2File specializes this class with C2M2 identifiers and portal metadata.",
+      "description": "A single file used or generated by an Activity, including local, intermediate, and published artifacts. Input, intermediate, and output are roles established by Used and WasGeneratedBy edges, not separate file types. No C2M2 registration or DRS service is required. C2M2File specializes this class with C2M2 identifiers and portal metadata. A figure or table of a paper is a File; the source-data slots say where the values it shows are, or that a search found none a reader can get.",
       "properties": {
         "description": {
           "description": "Free-text description of the file.",
@@ -7503,6 +8216,36 @@
             "integer",
             "null"
           ]
+        },
+        "source_data": {
+          "description": "Released files that hold the values a figure, panel or table shows (a journal's source data, a supplementary table, a released results file). Not part of the display's identity, so a trace can add it to a record the encoding wrote.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "source_data_searched": {
+          "description": "Where the search for the display's data looked, when it found none a reader can get (\"Source Data files 1-19, Supplementary Tables 1-6, GEO GSE123, github.com/x/y at 3f2a1c9: no file with Fig. 3 values\").",
+          "pattern": "\\S",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "source_data_sheet": {
+          "description": "The worksheet of a source_data workbook that holds the display's values, by its name, when the workbook has a sheet per display.",
+          "pattern": "\\S",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "source_data_status": {
+          "$ref": "#/$defs/SourceDataStatusEnum",
+          "description": "What a provenance trace's search for the display's data found: RELEASED with `source_data`, or why there is none a reader can get (NOT_OPEN, ON_REQUEST, NO_SOURCE_DATA). Absent when no trace looked."
         }
       },
       "required": [
@@ -7646,7 +8389,7 @@
           ]
         },
         "name": {
-          "description": "Human-readable name/label for a node.",
+          "description": "Optional human-readable label. Excluded from the digest: renaming the record, or leaving the name off, does not change its `id`.",
           "type": [
             "string",
             "null"
@@ -8954,6 +9697,16 @@
       ],
       "description": "A genotype co-varies with a trait or molecular phenotype, in the proposition's contexts (an ancestry for a disease association, a tissue for a QTL). An association, not a causal claim: a Claim assessing it carries the study's GeneticEffectEstimate, and a CausalLink from the genotype can cite that Claim as evidence.",
       "properties": {
+        "about_entities": {
+          "description": "Identifiers of the entities the statement names (genes, variants, diseases, cell types, compounds, datasets, software), in the order it names them. For a statement that is not written as a subject-relation-object triple, or that names more than two entities, so it can still be found and joined by what it is about. Entity context only: the list asserts no relation between its members. Omit rather than invent an identifier.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
         "associated_variable": {
           "description": "What co-varies with the genotype: a disease's presence, a trait's level, or a gene's expression in a tissue.",
           "type": "string"
@@ -8963,7 +9716,7 @@
           "description": "What co-varies with the genotype (a disease or trait, or a QTL's molecular phenotype)."
         },
         "contexts": {
-          "description": "Typed settings a record applies to: what a Dataset represents or an Activity targets, where a Proposition is claimed to hold, or where an EvidenceItem's evidence was obtained. Kinds are defined in biology.yaml (ancestry, trait, tissue, cell type, cell line, organism). At most one context of each kind. Contexts are part of identity, including their order, so list them sorted by context_type. Omit when none applies.",
+          "description": "Typed settings a record applies to: what a Dataset represents or an Activity targets, where a Proposition is claimed to hold, or where an EvidenceItem's evidence was obtained. Kinds are defined in biology.yaml (ancestry, trait, tissue, cell type, cell line, organism, developmental stage). At most one context of each kind. Contexts are part of identity, including their order, so list them sorted by context_type. Omit when none applies.",
           "items": {
             "anyOf": [
               {
@@ -8980,6 +9733,9 @@
               },
               {
                 "$ref": "#/$defs/CellLineContext"
+              },
+              {
+                "$ref": "#/$defs/DevelopmentalStageContext"
               },
               {
                 "$ref": "#/$defs/OrganismContext"
@@ -9017,7 +9773,7 @@
           "type": "string"
         },
         "name": {
-          "description": "Human-readable name/label for a node.",
+          "description": "Optional human-readable label. Excluded from the digest: renaming the record, or leaving the name off, does not change its `id`.",
           "type": [
             "string",
             "null"
@@ -9104,6 +9860,54 @@
         {
           "if": {
             "properties": {
+              "interval_kind": {
+                "const": "ESTIMATE_RANGE"
+              }
+            },
+            "required": [
+              "interval_kind"
+            ]
+          },
+          "then": {
+            "not": {
+              "required": [
+                "value"
+              ]
+            },
+            "properties": {
+              "interval_lower": {},
+              "interval_upper": {},
+              "value": {}
+            },
+            "required": [
+              "interval_lower",
+              "interval_upper"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "value": {}
+            },
+            "required": [
+              "value"
+            ]
+          },
+          "then": {
+            "properties": {
+              "metric": {},
+              "score_kind": {}
+            },
+            "required": [
+              "score_kind",
+              "metric"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
               "score_kind": {
                 "const": "PROBABILITY"
               }
@@ -9178,9 +9982,34 @@
           "type": "string"
         },
         "interpretation": {
-          "description": "What is estimated, its scale, and (for probabilities) the event and conditioning data/model. A posterior for a latent variable is not automatically a probability that a biological mechanism is true.",
+          "description": "What is estimated, its scale, and (for probabilities) the event and conditioning data/model. A posterior for a latent variable is not automatically a probability that a biological mechanism is true. Without a value, what the statistics are about (\"difference in phagocytosis index between edited and unedited macrophages\").",
           "pattern": "\\S",
           "type": "string"
+        },
+        "interval_kind": {
+          "$ref": "#/$defs/IntervalKindEnum",
+          "description": "What kind of interval it is. ESTIMATE_RANGE marks a span of several estimates, which has no value. Added in 0.3.0-a1."
+        },
+        "interval_lower": {
+          "description": "Lower end of the interval reported around value, on the same scale.",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "interval_type": {
+          "description": "What the interval is, as reported: \"95% confidence interval\", \"interquartile range\", \"range\". Expected with interval_lower and interval_upper. For a score with no value whose interval is the span of several estimates, say so and name them (\"range of the hazard ratios for Black, South Asian and mixed ethnicity\"). Set interval_kind ESTIMATE_RANGE for such a span.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "interval_upper": {
+          "description": "Upper end of the interval reported around value, on the same scale.",
+          "type": [
+            "number",
+            "null"
+          ]
         },
         "meta_analysis": {
           "description": "True when the estimate combines several studies or cohorts (state how many in `number_of_studies`). Omission means not stated.",
@@ -9190,12 +10019,12 @@
           ]
         },
         "metric": {
-          "description": "Exact source metric or output-column name; never inferred from the value.",
+          "description": "Exact source metric or output-column name; never inferred from the value. Required with a value; without one, given only when the source names it.",
           "pattern": "\\S",
           "type": "string"
         },
         "name": {
-          "description": "Human-readable name/label for a node.",
+          "description": "Optional human-readable label. Excluded from the digest: renaming the record, or leaving the name off, does not change its `id`.",
           "type": [
             "string",
             "null"
@@ -9226,7 +10055,7 @@
           ]
         },
         "p_value": {
-          "description": "The reported p-value.",
+          "description": "The reported p-value of the test of this value.",
           "maximum": 1,
           "minimum": 0,
           "type": [
@@ -9234,11 +10063,22 @@
             "null"
           ]
         },
+        "p_value_qualifier": {
+          "$ref": "#/$defs/ValueQualifierEnum",
+          "description": "Set when the p-value is reported as a bound (\"P < 0.001\" is p_value 0.001, LESS_THAN)."
+        },
         "sample_size": {
-          "description": "Number of individuals (or samples) in the analysis.",
+          "description": "Number of individuals, samples or other units the value was computed from.",
           "minimum": 1,
           "type": [
             "integer",
+            "null"
+          ]
+        },
+        "sample_unit": {
+          "description": "What sample_size counts when not individuals (\"donors\", \"independent experiments\", \"protein domains\").",
+          "type": [
+            "string",
             "null"
           ]
         },
@@ -9248,10 +10088,17 @@
           "description": "Always EFFECT_ESTIMATE."
         },
         "standard_error": {
-          "description": "Standard error of the estimate, on the same scale.",
+          "description": "Standard error of the value, on the same scale.",
           "minimum": 0,
           "type": [
             "number",
+            "null"
+          ]
+        },
+        "statistical_test": {
+          "description": "The test that gave the p-value, as named in the source (\"two-sided Wilcoxon signed-rank test\").",
+          "type": [
+            "string",
             "null"
           ]
         },
@@ -9259,9 +10106,47 @@
           "$ref": "#/$defs/GeneticStudyScopeEnum",
           "description": "Genome-wide or candidate-gene. Omission means not stated."
         },
+        "unit": {
+          "description": "Unit or scale of value as the source gives it (\"%\", \"fold\", \"Å\", \"mmol/l\", \"days\"). Omit for a pure number.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "value": {
-          "description": "Reported numeric value on the metric's scale.",
+          "description": "The estimate; a genetic effect estimate always has one.",
           "type": "number"
+        },
+        "value_approximate": {
+          "description": "True when a bound is itself approximate: \"less than around 30\" is value 30, LESS_THAN, value_approximate true. Only with a bound (GREATER_THAN, AT_LEAST, LESS_THAN, AT_MOST); \"around 30\" alone is APPROXIMATELY. Added in 0.3.0-a1.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "value_derivations": {
+          "description": "How the score's value is computed from values read in deposited files, when no single cell holds it (a sum, a mean, a percentage of two counts). Not part of the score's identity, as value_locators.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "value_locators": {
+          "description": "Where the score's numbers are found in deposited files: the value, or for a score with no value one of its statistics, each read by a ValueLocator (a byte span of a text file, a cell of a workbook). Not part of the score's identity: finding a number in a file says nothing new about what the paper reported, and must not give a deposited encoding new ids. Added in 0.3.0-a1.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "value_qualifier": {
+          "$ref": "#/$defs/ValueQualifierEnum",
+          "description": "Set when the source gives a bound or an approximation: \"over fourfold\" is value 4, unit fold, GREATER_THAN. Omission means the value is exact as reported. A bound that is itself approximate (\"less than around 30\") is the bound with value_approximate."
         }
       },
       "required": [
@@ -9582,7 +10467,7 @@
     },
     "HasFile": {
       "additionalProperties": false,
-      "description": "Dataset -> File (including C2M2File) carrying a distribution of its data.",
+      "description": "Dataset -> File (including C2M2File) carrying a distribution of its data, or Publication -> File: a file that is a copy of the publication (its PDF), which schema.org calls an encoding of the work. The File's location, sha256 and media type, and the Activity that fetched it, say how to get the same bytes again.",
       "properties": {
         "object": {
           "description": "The object node of an Edge (its `id`/CURIE).",
@@ -9939,7 +10824,7 @@
           ]
         },
         "name": {
-          "description": "Human-readable name/label for a node.",
+          "description": "Optional human-readable label. Excluded from the digest: renaming the record, or leaving the name off, does not change its `id`.",
           "type": [
             "string",
             "null"
@@ -10010,6 +10895,18 @@
         "url"
       ],
       "title": "IdentifierTypeEnum",
+      "type": "string"
+    },
+    "IntervalKindEnum": {
+      "description": "What a score's interval is: the kinds a reader would otherwise have to guess from `interval_type`'s words, above all whether the ends bound one estimate or are the lowest and highest of several. Added in 0.3.0-a1.",
+      "enum": [
+        "CONFIDENCE_INTERVAL",
+        "CREDIBLE_INTERVAL",
+        "INTERQUARTILE_RANGE",
+        "OBSERVED_RANGE",
+        "ESTIMATE_RANGE"
+      ],
+      "title": "IntervalKindEnum",
       "type": "string"
     },
     "Intervention": {
@@ -10202,7 +11099,7 @@
           ]
         },
         "name": {
-          "description": "Human-readable name/label for a node.",
+          "description": "Optional human-readable label. Excluded from the digest: renaming the record, or leaving the name off, does not change its `id`.",
           "type": [
             "string",
             "null"
@@ -10355,6 +11252,45 @@
       "title": "LineageStep",
       "type": "object"
     },
+    "LocatedSpan": {
+      "additionalProperties": false,
+      "description": "Where one span of a ValueLocator's `value_text` sits on the page: the span by Unicode code-point offsets, as a Paragraph's citations and pointers give theirs, and the regions that cover it. A span that could not be found says so with `not_located`. A value object with no identifier.",
+      "properties": {
+        "end": {
+          "description": "Exclusive end offset.",
+          "minimum": 1,
+          "type": "integer"
+        },
+        "not_located": {
+          "description": "True when the span was not found in the file; it then has no regions.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "regions": {
+          "description": "The rectangles that cover the span, in reading order.",
+          "items": {
+            "$ref": "#/$defs/PageRegion"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "start": {
+          "description": "Zero-based inclusive start offset in `value_text`.",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "start",
+        "end"
+      ],
+      "title": "LocatedSpan",
+      "type": "object"
+    },
     "Mechanism": {
       "additionalProperties": false,
       "description": "A biological mechanism that carries out a causal link. Intentionally thin: a name, a description and an optional GO process. Richer pathophysiology (cell types, pathways, locations) can be linked from an external resource with a CorrespondsTo edge (e.g. CorrespondsToDismech) rather than copied here.",
@@ -10471,7 +11407,7 @@
           ]
         },
         "contexts": {
-          "description": "Typed settings a record applies to: what a Dataset represents or an Activity targets, where a Proposition is claimed to hold, or where an EvidenceItem's evidence was obtained. Kinds are defined in biology.yaml (ancestry, trait, tissue, cell type, cell line, organism). At most one context of each kind. Contexts are part of identity, including their order, so list them sorted by context_type. Omit when none applies.",
+          "description": "Typed settings a record applies to: what a Dataset represents or an Activity targets, where a Proposition is claimed to hold, or where an EvidenceItem's evidence was obtained. Kinds are defined in biology.yaml (ancestry, trait, tissue, cell type, cell line, organism, developmental stage). At most one context of each kind. Contexts are part of identity, including their order, so list them sorted by context_type. Omit when none applies.",
           "items": {
             "anyOf": [
               {
@@ -10488,6 +11424,9 @@
               },
               {
                 "$ref": "#/$defs/CellLineContext"
+              },
+              {
+                "$ref": "#/$defs/DevelopmentalStageContext"
               },
               {
                 "$ref": "#/$defs/OrganismContext"
@@ -10735,6 +11674,21 @@
         "id"
       ],
       "title": "MirrorProvenance",
+      "type": "object"
+    },
+    "NameIsLabel": {
+      "additionalProperties": false,
+      "description": "Marks a record whose `name` is a reader's label and no part of what the record is. Such a record states its content in another required field (a Proposition's statement, a Question's text, a Paragraph's text, the Proposition a Claim assesses), so two records that say the same thing have the same `id` whatever either was called. Classes without this mixin (Activity, Publication, Person, Organization, Dataset, File, GeneSet and the rest) keep `name` in their identity, because there the name is often the only thing that tells two records apart.",
+      "properties": {
+        "name": {
+          "description": "Optional human-readable label. Excluded from the digest: renaming the record, or leaving the name off, does not change its `id`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "title": "NameIsLabel",
       "type": "object"
     },
     "NanopubAssertion": {
@@ -11259,9 +12213,145 @@
       "title": "PackagedAs",
       "type": "object"
     },
+    "PageRegion": {
+      "additionalProperties": false,
+      "description": "One rectangle on one page of a paged document. Coordinates are in the PDF's own default user space: points (1/72 inch), origin at the lower-left corner the page defines, y upward, before any page rotation. Pages count from 1. A span of text that wraps a line or a column is several regions. W3C's PDF fragment selector (`page=10&viewrect=...`) holds one rectangle; GROBID's `page,x,y,width,height` lists are the same idea with a top-left origin. A value object with no identifier of its own.",
+      "properties": {
+        "page": {
+          "description": "Page number, counted from 1 in the order the file holds its pages.",
+          "minimum": 1,
+          "type": "integer"
+        },
+        "x0": {
+          "description": "Left edge, in points from the page's origin.",
+          "type": "number"
+        },
+        "x1": {
+          "description": "Right edge; greater than x0.",
+          "type": "number"
+        },
+        "y0": {
+          "description": "Lower edge, in points from the page's origin.",
+          "type": "number"
+        },
+        "y1": {
+          "description": "Upper edge; greater than y0.",
+          "type": "number"
+        }
+      },
+      "required": [
+        "page",
+        "x0",
+        "y0",
+        "x1",
+        "y1"
+      ],
+      "title": "PageRegion",
+      "type": "object"
+    },
+    "Panel": {
+      "additionalProperties": false,
+      "description": "One part of a figure, by the label the figure prints for it (\"b\" of Fig. 2), so a Claim can be derived from a panel and a panel generated by the Activity that made it. A paper's figure is one File; its panels are Panels that are part of it. Why not an existing class: IAO has figure (IAO:0000308) and DoCO has figure and figure label, but neither has a part of a figure, and a panel is not a File: it has no bytes of its own. Provenance edges (prov:wasGeneratedBy, prov:wasDerivedFrom) take a Panel as their subject as they take a File. Identity is the figure and the label. Added in 0.3.0-a1.",
+      "properties": {
+        "description": {
+          "description": "What the panel shows, briefly, in the legend's terms.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "has_embedding": {
+          "description": "Embedding records computed from this node (one per embedding model or text template). Available on every Node. Unhashable: attaching, replacing, or removing an embedding leaves the node's identifier unchanged. The forward, hashable direction is Embedding.embedding_of; if both are supplied they must agree.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "id": {
+          "description": "Unique identifier for a node — a CURIE shorthand or a full URI. For a Dataset this is its persistent identifier (e.g. a DOI).",
+          "type": "string"
+        },
+        "name": {
+          "description": "Human-readable name/label for a node.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "panel_label": {
+          "description": "The panel's label as the figure prints it, without the figure's own number: \"b\", \"c (left)\", \"ii\".",
+          "pattern": "\\S",
+          "type": "string"
+        },
+        "part_of": {
+          "description": "The figure (a File) the panel is part of.",
+          "type": "string"
+        },
+        "regions": {
+          "description": "Where the panel is drawn on a page of the paper's PDF, if measured.",
+          "items": {
+            "$ref": "#/$defs/PageRegion"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "source_data": {
+          "description": "Released files that hold the values a figure, panel or table shows (a journal's source data, a supplementary table, a released results file). Not part of the display's identity, so a trace can add it to a record the encoding wrote.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "source_data_searched": {
+          "description": "Where the search for the display's data looked, when it found none a reader can get (\"Source Data files 1-19, Supplementary Tables 1-6, GEO GSE123, github.com/x/y at 3f2a1c9: no file with Fig. 3 values\").",
+          "pattern": "\\S",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "source_data_sheet": {
+          "description": "The worksheet of a source_data workbook that holds the display's values, by its name, when the workbook has a sheet per display.",
+          "pattern": "\\S",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "source_data_status": {
+          "$ref": "#/$defs/SourceDataStatusEnum",
+          "description": "What a provenance trace's search for the display's data found: RELEASED with `source_data`, or why there is none a reader can get (NOT_OPEN, ON_REQUEST, NO_SOURCE_DATA). Absent when no trace looked."
+        },
+        "value_locators": {
+          "description": "Cells or lines of the source data that hold the panel's values, each read by a ValueLocator. Not part of the panel's identity.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "part_of",
+        "panel_label",
+        "id"
+      ],
+      "title": "Panel",
+      "type": "object"
+    },
     "Paragraph": {
       "additionalProperties": false,
-      "description": "A saved textual expression of one ScientificAccount. Multiple renderings can express the same account. Editing text changes this record's identity, not the scientific account's identity.",
+      "description": "A saved textual expression of one ScientificAccount. Multiple renderings can express the same account. Editing text changes this record's identity, not the scientific account's identity. A paragraph of a published paper also records what its text points at (`pointers`) and what it describes (`describes`).",
       "properties": {
         "access_level": {
           "$ref": "#/$defs/AccessLevelEnum",
@@ -11291,6 +12381,16 @@
           "description": "Whether obtaining this resource requires a controlled-access request/review.",
           "type": [
             "boolean",
+            "null"
+          ]
+        },
+        "describes": {
+          "description": "Records the text describes as well as, or instead of, arguing about them: the Activities whose procedure a methods paragraph gives, the File of the figure or table a legend belongs to, a Dataset or model it specifies. This is what connects a methods paragraph or a legend to the Claims those Activities generated or that figure shows.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
             "null"
           ]
         },
@@ -11387,9 +12487,19 @@
           ]
         },
         "name": {
-          "description": "Human-readable name/label for a node.",
+          "description": "Optional human-readable label. Excluded from the digest: renaming the record, or leaving the name off, does not change its `id`.",
           "type": [
             "string",
+            "null"
+          ]
+        },
+        "pointers": {
+          "description": "Ordered pointers the text makes to references, figure panels, tables, supplementary items and other sections, each anchored to its span. Distinct from `citations`, which anchor the DAPPER objects the text expresses.",
+          "items": {
+            "$ref": "#/$defs/TextPointer"
+          },
+          "type": [
+            "array",
             "null"
           ]
         },
@@ -11408,6 +12518,16 @@
           "description": "The paragraph's authored or rendered natural-language text.",
           "pattern": "\\S",
           "type": "string"
+        },
+        "value_locators": {
+          "description": "Where this paragraph is in a File of its publication: ValueLocators whose `value_text` is this paragraph's `text`, one per File the paragraph has been located in (the publisher's PDF, a preprint's). A locator's regions say where the paragraph sits on the page, and its `spans` where each citation and pointer of this paragraph sits, so a Claim, a framing or a step can be shown at its own words. Not part of the paragraph's identity: locating a paragraph in a file says nothing new about the paragraph, and must not give a deposited paper new ids.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
         },
         "was_attributed_to": {
           "description": "Agent(s) (CURIEs) this resource is attributed to.",
@@ -11472,6 +12592,16 @@
       ],
       "title": "Parameter",
       "type": "object"
+    },
+    "ParticipationEnum": {
+      "description": "How a thing takes part in a step of a procedure. Every value is a relation of OBI or the Relation Ontology; DAPPER defines none of its own. Biolink's `has input`, `has output` and `has participant` map to the same relations.",
+      "enum": [
+        "HAS_INPUT",
+        "HAS_OUTPUT",
+        "HAS_PARTICIPANT"
+      ],
+      "title": "ParticipationEnum",
+      "type": "string"
     },
     "Person": {
       "additionalProperties": false,
@@ -11544,6 +12674,111 @@
       "title": "Person",
       "type": "object"
     },
+    "Pipeline": {
+      "additionalProperties": false,
+      "description": "A workflow defined in a file that a workflow engine runs: a Common Workflow Language (CWL) file, a Nextflow or Snakemake pipeline, a Galaxy workflow. Only a workflow language: a master script or build file (a shell or Stata script that runs others, a Makefile, an R targets plan) is not a Pipeline; what it runs is recorded as Activities. Its definition file says which steps run, on what, and what the intermediate files are, so DAPPER records only the ends: an Activity that ran the pipeline (`pipeline`) uses its input Files and Datasets and generates its outputs (a results file, a figure, a Panel), each edge naming the workflow's input or output (`port`). This follows Bioschemas ComputationalWorkflow and the Workflow Run RO-Crate profile, where a run is an action whose instrument is the workflow, its object the inputs and its result the outputs, and a file names the workflow parameter it fills (schema:exampleOfWork). BioComputeObject is the IEEE 2791 description of an analysis; a Pipeline is the runnable definition, and can sit beside one. Identity is the definition file (its checksum), the language and who wrote it. Added in 0.3.0-a1.",
+      "properties": {
+        "code_version": {
+          "description": "The commit or release of repo_url the definition was read at.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "definition": {
+          "description": "The workflow's definition file (the .cwl file, main.nf, Snakefile, .ga or gxformat2 file). Its sha256 pins the version.",
+          "type": "string"
+        },
+        "description": {
+          "description": "What the pipeline computes, from what.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "has_embedding": {
+          "description": "Embedding records computed from this node (one per embedding model or text template). Available on every Node. Unhashable: attaching, replacing, or removing an embedding leaves the node's identifier unchanged. The forward, hashable direction is Embedding.embedding_of; if both are supplied they must agree.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "id": {
+          "description": "Unique identifier for a node — a CURIE shorthand or a full URI. For a Dataset this is its persistent identifier (e.g. a DOI).",
+          "type": "string"
+        },
+        "language_version": {
+          "description": "The version of the language the file is written in (\"v1.2\" for CWL).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "description": "The pipeline's name.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "origin": {
+          "$ref": "#/$defs/PipelineOriginEnum",
+          "description": "Who wrote the definition file: the paper's authors, or a reconstruction from the paper written afterwards."
+        },
+        "repo_url": {
+          "description": "The repository the definition file is in, if any.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "validated_with": {
+          "description": "The static check the definition passed, as run (\"cwltool 3.1 --validate\"). Validation reads the file; it does not run it.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "workflow_language": {
+          "description": "The workflow language, as an EDAM workflow format (EDAM:format_2032): EDAM:format_3857 CWL, EDAM:format_4048 Nextflow, EDAM:format_4049 Snakemake, EDAM:format_3985 gxformat2. WorkflowHub's Workflow RO-Crate names the same languages (https://w3id.org/workflowhub/workflow-ro-crate#cwl, #nextflow, #snakemake, #galaxy).",
+          "type": "string"
+        }
+      },
+      "required": [
+        "definition",
+        "workflow_language",
+        "origin",
+        "id"
+      ],
+      "title": "Pipeline",
+      "type": "object"
+    },
+    "PipelineOriginEnum": {
+      "description": "Who wrote a pipeline's definition file. A provenance trace may point at the authors' own workflow, or write one from the paper's methods and released code; the second is a reading of the paper, not the authors' record of what they ran. Added in 0.3.0-a1.",
+      "enum": [
+        "AUTHORS",
+        "RECONSTRUCTED"
+      ],
+      "title": "PipelineOriginEnum",
+      "type": "string"
+    },
+    "PointerKindEnum": {
+      "description": "What a TextPointer points at.",
+      "enum": [
+        "REFERENCE",
+        "FIGURE",
+        "TABLE",
+        "SUPPLEMENT",
+        "SECTION",
+        "EQUATION",
+        "STEP"
+      ],
+      "title": "PointerKindEnum",
+      "type": "string"
+    },
     "PortalLinked": {
       "additionalProperties": false,
       "description": "Mixin adding the two portal landing-page links (dcc_url / drc_url) that every dig.geneset (CFDE provenance graph) node carries. Applied to Set, C2M2File, and Activity.",
@@ -11577,6 +12812,50 @@
       "title": "PredictedChangeEnum",
       "type": "string"
     },
+    "ProcessAttribute": {
+      "additionalProperties": false,
+      "description": "One setting of a step: when, how long, at what temperature, with which threshold, adjusted for which variable. The shape is Biolink's attribute: a type, and a quantitative or a qualitative value. The type is an ontology term (`has_attribute_type`) or, only where none exists, one of DAPPER's `setting` values; exactly one of the two is given. A value object with no identifier of its own.",
+      "properties": {
+        "has_attribute_type": {
+          "description": "What the setting is, as an ontology term: EFO:0000724 timepoint (a sampling or observation time only), EUPATH:0023051 time treatment started (when something was added, \"added 2 h after stimulation\"), PATO:0001309 duration, PATO:0000033 concentration of, PATO:0000146 temperature, OBI:0000984 dose, IAO:0000129 version number.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "has_qualitative_value": {
+          "description": "The value, when it is a thing: an ontology term (the kind of replicate, the normalization used) or a DAPPER record (the CausalVariable a model was adjusted for).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "has_quantitative_value": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/QuantityValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The value, when it is a number."
+        },
+        "setting": {
+          "$ref": "#/$defs/AnalysisSettingEnum",
+          "description": "What the setting is, when no ontology term was found for it."
+        },
+        "value_label": {
+          "description": "The value as the source writes it, only when it is neither a number nor something with an identifier. A setting whose value is only a label does not count as typed.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "title": "ProcessAttribute",
+      "type": "object"
+    },
     "ProposedExperiment": {
       "additionalProperties": false,
       "description": "An experiment that would bear on propositions, put forward rather than performed: what it tests, which gaps it would close, and the system it would run in (its `contexts`: organism, cell line, tissue). Content, not an assessment. Abstract, like ExplanatoryModel, so the reasoning layer can refer to it while scm.yaml defines the concrete kind (DiscriminatingExperiment, stated with interventions and causal estimands).",
@@ -11606,7 +12885,7 @@
           ]
         },
         "contexts": {
-          "description": "Typed settings a record applies to: what a Dataset represents or an Activity targets, where a Proposition is claimed to hold, or where an EvidenceItem's evidence was obtained. Kinds are defined in biology.yaml (ancestry, trait, tissue, cell type, cell line, organism). At most one context of each kind. Contexts are part of identity, including their order, so list them sorted by context_type. Omit when none applies.",
+          "description": "Typed settings a record applies to: what a Dataset represents or an Activity targets, where a Proposition is claimed to hold, or where an EvidenceItem's evidence was obtained. Kinds are defined in biology.yaml (ancestry, trait, tissue, cell type, cell line, organism, developmental stage). At most one context of each kind. Contexts are part of identity, including their order, so list them sorted by context_type. Omit when none applies.",
           "items": {
             "anyOf": [
               {
@@ -11623,6 +12902,9 @@
               },
               {
                 "$ref": "#/$defs/CellLineContext"
+              },
+              {
+                "$ref": "#/$defs/DevelopmentalStageContext"
               },
               {
                 "$ref": "#/$defs/OrganismContext"
@@ -11845,8 +13127,18 @@
       ],
       "description": "The content being asserted or evaluated, independent of a particular assessment, score, or execution. A text statement is required; a structured subject-predicate-object form is optional. DAPPER identifiers address the representation, not a guarantee of semantic equivalence between paraphrases.",
       "properties": {
+        "about_entities": {
+          "description": "Identifiers of the entities the statement names (genes, variants, diseases, cell types, compounds, datasets, software), in the order it names them. For a statement that is not written as a subject-relation-object triple, or that names more than two entities, so it can still be found and joined by what it is about. Entity context only: the list asserts no relation between its members. Omit rather than invent an identifier.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
         "contexts": {
-          "description": "Typed settings a record applies to: what a Dataset represents or an Activity targets, where a Proposition is claimed to hold, or where an EvidenceItem's evidence was obtained. Kinds are defined in biology.yaml (ancestry, trait, tissue, cell type, cell line, organism). At most one context of each kind. Contexts are part of identity, including their order, so list them sorted by context_type. Omit when none applies.",
+          "description": "Typed settings a record applies to: what a Dataset represents or an Activity targets, where a Proposition is claimed to hold, or where an EvidenceItem's evidence was obtained. Kinds are defined in biology.yaml (ancestry, trait, tissue, cell type, cell line, organism, developmental stage). At most one context of each kind. Contexts are part of identity, including their order, so list them sorted by context_type. Omit when none applies.",
           "items": {
             "anyOf": [
               {
@@ -11863,6 +13155,9 @@
               },
               {
                 "$ref": "#/$defs/CellLineContext"
+              },
+              {
+                "$ref": "#/$defs/DevelopmentalStageContext"
               },
               {
                 "$ref": "#/$defs/OrganismContext"
@@ -11896,7 +13191,7 @@
           "type": "string"
         },
         "name": {
-          "description": "Human-readable name/label for a node.",
+          "description": "Optional human-readable label. Excluded from the digest: renaming the record, or leaving the name off, does not change its `id`.",
           "type": [
             "string",
             "null"
@@ -11963,6 +13258,7 @@
       "enum": [
         "RESULT",
         "BIOLOGICAL_INTERPRETATION",
+        "METHOD",
         "UNSPECIFIED"
       ],
       "title": "PropositionKindEnum",
@@ -12174,6 +13470,79 @@
       "title": "PublicationRelationshipEnum",
       "type": "string"
     },
+    "QuantityValue": {
+      "additionalProperties": false,
+      "anyOf": [
+        {
+          "properties": {
+            "has_numeric_value": {}
+          },
+          "required": [
+            "has_numeric_value"
+          ]
+        },
+        {
+          "properties": {
+            "has_minimum_numeric_value": {}
+          },
+          "required": [
+            "has_minimum_numeric_value"
+          ]
+        },
+        {
+          "properties": {
+            "has_maximum_numeric_value": {}
+          },
+          "required": [
+            "has_maximum_numeric_value"
+          ]
+        }
+      ],
+      "description": "A number with its unit, as Biolink's quantity value. A value object with no identifier of its own. The unit is a Units Ontology term; when UO has none, `unit_label` holds the unit as written and the value does not count as fully typed.",
+      "properties": {
+        "has_maximum_numeric_value": {
+          "description": "The upper bound of a value given as two bounds, as the source gives it. Added in 0.3.0-a1.",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "has_minimum_numeric_value": {
+          "description": "The lower bound of a value given as two bounds (\"between 18 and 65 years\" is 18 and 65), as the source gives it. Added in 0.3.0-a1.",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "has_numeric_value": {
+          "description": "The number. Omitted when only bounds are given.",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "has_unit": {
+          "description": "The unit, as a Units Ontology term (UO:0000064 micromolar, UO:0000033 day).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "unit_label": {
+          "description": "The unit as the source writes it, only when the Units Ontology has no term for it (\"cells per well\").",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "value_qualifier": {
+          "$ref": "#/$defs/ValueQualifierEnum",
+          "description": "A bound or approximation (\"at least\", \"around\"). Biolink's binary relation has three of the five values (less than, equal to, greater than)."
+        }
+      },
+      "title": "QuantityValue",
+      "type": "object"
+    },
     "Question": {
       "additionalProperties": false,
       "description": "An inquiry to be addressed, independent of a proposed answer or assessment. Accounts can share the same question and propose different hypotheses in response.",
@@ -12288,7 +13657,7 @@
           ]
         },
         "name": {
-          "description": "Human-readable name/label for a node.",
+          "description": "Optional human-readable label. Excluded from the digest: renaming the record, or leaving the name off, does not change its `id`.",
           "type": [
             "string",
             "null"
@@ -12725,11 +14094,15 @@
     },
     "ScientificAccount": {
       "additionalProperties": false,
-      "description": "An attributed scientific account organized as framing, context, claims, and optional closing. It is not a Claim and has no aggregate proposition or score. Its framing is one or more Questions, KnowledgeGaps or Hypotheses, in order; a Hypothesis proposes an existing Proposition for investigation without asserting it. Membership and order do not imply causation or evidential support.",
+      "description": "An attributed scientific account organized as optional framing, context, claims, and optional closing. It is not a Claim and has no aggregate proposition or score. Its framing, when it has one, is one or more Questions, KnowledgeGaps or Hypotheses, in order; a Hypothesis proposes an existing Proposition for investigation without asserting it. Membership and order do not imply causation or evidential support.",
       "properties": {
         "access_level": {
           "$ref": "#/$defs/AccessLevelEnum",
           "description": "Access tier for the resource (e.g. public, controlled)."
+        },
+        "account_kind": {
+          "$ref": "#/$defs/AccountKindEnum",
+          "description": "What the account is an account of. The checks require the fields that kind has and refuse the ones it must not have."
         },
         "alternate_identifier": {
           "description": "Externally-assigned persistent identifiers for this resource — a DOI, an accession, a Handle, an ARK. `id` is DAPPER's own computed content address (`dapper:{ClassName}.{digest}`), which answers \"what exactly is this record?\". A DOI answers \"what does the publisher call this, and how do I cite it?\". Both are worth keeping, so neither displaces the other. `identifier_type` names the scheme.",
@@ -12759,12 +14132,14 @@
           ]
         },
         "component_claims": {
-          "description": "Ordered, distinct claim references. At least one claim appears before the optional closing. Accounts do not nest in the initial profile.",
+          "description": "Ordered, distinct claim references. At least one claim appears before the optional closing. Accounts do not nest in the initial profile. An account that argues has at least one; an account that `describes` something has none.",
           "items": {
             "type": "string"
           },
-          "minItems": 1,
-          "type": "array"
+          "type": [
+            "array",
+            "null"
+          ]
         },
         "conclusion_claims": {
           "description": "Ordered subset of component_claims expressed in the closing. New scientific conclusions must be explicit Claims, not just closing prose.",
@@ -12777,14 +14152,27 @@
           ]
         },
         "context": {
-          "description": "Authored description of approach, scope and analytical model. Material proposition scope must also remain on the proposition when reused.",
+          "description": "Authored description of approach, scope and analytical model. Material proposition scope must also remain on the proposition when reused. Optional: a describing account, and an account whose approach is fully given by the Activities its Claims name, has none.",
           "pattern": "\\S",
-          "type": "string"
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "controlled_access": {
           "description": "Whether obtaining this resource requires a controlled-access request/review.",
           "type": [
             "boolean",
+            "null"
+          ]
+        },
+        "describes": {
+          "description": "What a describing account is an account of, in order: the Activities of a PROCEDURE account, the File of a DISPLAY account, the Activity (and any File) of a MODEL account. An account has component Claims or describes something, not both.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
             "null"
           ]
         },
@@ -12796,13 +14184,15 @@
           ]
         },
         "framing": {
-          "description": "Ordered, distinct Questions, KnowledgeGaps and Hypotheses this account addresses. An account may, for example, pose a question and propose a hypothesis in response.",
+          "description": "Ordered, distinct Questions, KnowledgeGaps and Hypotheses this account addresses. An account may, for example, pose a question and propose a hypothesis in response. Optional: an account that sets out no question, gap or hypothesis of its own (a methods paragraph, a figure legend, a description) has none, and must not be given one written to fill the field.",
           "items": {
             "pattern": "\\S",
             "type": "string"
           },
-          "minItems": 1,
-          "type": "array"
+          "type": [
+            "array",
+            "null"
+          ]
         },
         "funded_by": {
           "description": "Authoritative Award CURIEs supporting this resource.",
@@ -12893,7 +14283,7 @@
           ]
         },
         "name": {
-          "description": "Human-readable name/label for a node.",
+          "description": "Optional human-readable label. Excluded from the digest: renaming the record, or leaving the name off, does not change its `id`.",
           "type": [
             "string",
             "null"
@@ -12933,9 +14323,7 @@
         }
       },
       "required": [
-        "framing",
-        "context",
-        "component_claims",
+        "account_kind",
         "was_generated_by",
         "was_attributed_to",
         "id"
@@ -13131,6 +14519,78 @@
       "title": "Set",
       "type": "object"
     },
+    "SourceDataStatusEnum": {
+      "description": "Whether the values a figure, panel or table shows were found in a file a reader can get, as a provenance trace found it after searching the paper's supplementary files, its data and code availability statements, and the deposits and repositories it names. Where the files are and what access they need are on the Files and Datasets themselves; this says what the search found. NCIT's \"Source Data Not Available\" (NCIT:C67329: not present, accessible or ready for use) is broader than either value that means a reader cannot get the data, and no vocabulary has the other states. Added in 0.3.0-a1.",
+      "enum": [
+        "RELEASED",
+        "NOT_OPEN",
+        "ON_REQUEST",
+        "NO_SOURCE_DATA"
+      ],
+      "title": "SourceDataStatusEnum",
+      "type": "string"
+    },
+    "StepParticipant": {
+      "additionalProperties": false,
+      "description": "One thing that took part in a step, how it took part, in what role and in what amount. The shape is PROV's qualified usage (an entity and the role it had), with the relation taken from OBI and the Relation Ontology. A value object with no identifier of its own.",
+      "properties": {
+        "catalog_number": {
+          "description": "The supplier's catalogue number for the thing, as printed (\"cat. no. 130-050-201\").",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "entity": {
+          "description": "What took part: an ontology term (a ChEBI chemical, a Cell Ontology cell type, an OBI device) or a DAPPER record (a Dataset, a File, a Publication for a published tool).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "entity_label": {
+          "description": "What took part, as the source names it, only when it has no identifier (a commercial kit, an in-house construct). A participant known only by a label does not count as typed.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "has_quantitative_value": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/QuantityValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How much of the thing, such as a concentration, a dose or a count."
+        },
+        "participation": {
+          "$ref": "#/$defs/ParticipationEnum",
+          "description": "Whether the step took the thing in, produced it, or involved it otherwise."
+        },
+        "role": {
+          "description": "The role the thing had, as an ontology term. OBI has OBI:0000214 negative reference substance role (a negative or vehicle control), OBI:0000064 positive reference substance role, OBI:0000086 reagent role, OBI:0000847 test substance role (the substance used as the independent variable: the nearest term for a perturbing agent, and only for substances) and OBI:0000067 evaluant role (what an assay produces data about; there is no general term for the thing a processing step acts on, so leave the role out there). EFO:0002091 and EFO:0002090 mark biological and technical replicates.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "supplier": {
+          "description": "Who supplied the thing, as the source names them (\"Sigma-Aldrich\", \"Addgene\"). A reagent with a Research Resource Identifier is better identified by it in `entity`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "participation"
+      ],
+      "title": "StepParticipant",
+      "type": "object"
+    },
     "StructuralCausalModel": {
       "additionalProperties": false,
       "description": "A CausalGraph with the functional and probabilistic content of a structural causal model: a VariableSpecification per variable, a distribution for each variable with no causes, and a StructuralEquation for each other variable. The graph is the model's causal diagram. Acyclic: `has_feedback` must not be true. An unmeasured common cause is a latent variable (observed false) with ordinary links to what it causes. A model fitted to data is its own record, generated by the fitting Activity and derived (was_derived_from) from the model it fits.",
@@ -13150,7 +14610,7 @@
           ]
         },
         "contexts": {
-          "description": "Typed settings a record applies to: what a Dataset represents or an Activity targets, where a Proposition is claimed to hold, or where an EvidenceItem's evidence was obtained. Kinds are defined in biology.yaml (ancestry, trait, tissue, cell type, cell line, organism). At most one context of each kind. Contexts are part of identity, including their order, so list them sorted by context_type. Omit when none applies.",
+          "description": "Typed settings a record applies to: what a Dataset represents or an Activity targets, where a Proposition is claimed to hold, or where an EvidenceItem's evidence was obtained. Kinds are defined in biology.yaml (ancestry, trait, tissue, cell type, cell line, organism, developmental stage). At most one context of each kind. Contexts are part of identity, including their order, so list them sorted by context_type. Omit when none applies.",
           "items": {
             "anyOf": [
               {
@@ -13167,6 +14627,9 @@
               },
               {
                 "$ref": "#/$defs/CellLineContext"
+              },
+              {
+                "$ref": "#/$defs/DevelopmentalStageContext"
               },
               {
                 "$ref": "#/$defs/OrganismContext"
@@ -13449,6 +14912,54 @@
       "title": "Supersedes",
       "type": "object"
     },
+    "TextPointer": {
+      "additionalProperties": false,
+      "description": "A pointer that a Paragraph's own text makes to something else: a work in the reference list, a figure panel, a table, a supplementary item, another section. Anchored like a CitationOccurrence, by Unicode code-point offsets into the saved text. It records that the text points there and nothing more: a pointer is not evidence and asserts no support. A Claim anchored to a span has the pointers inside that span. A value object with no identifier of its own.",
+      "properties": {
+        "end": {
+          "description": "Exclusive end offset; greater than start and at most the text length.",
+          "minimum": 1,
+          "type": "integer"
+        },
+        "exact_text": {
+          "description": "Optional anchoring check; must exactly equal the text selected by start and end.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "locator": {
+          "description": "Place within the target, as the text gives it: a panel (\"h\", \"a–d\"), a page, a row, an algorithm number.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "pointer_kind": {
+          "$ref": "#/$defs/PointerKindEnum",
+          "description": "What kind of thing is pointed at."
+        },
+        "start": {
+          "description": "Zero-based inclusive start offset in the saved Paragraph text.",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "target": {
+          "description": "What is pointed at, when it can be named: a Publication record or a `PMID:` or `doi:` CURIE for a reference; the File of a figure, table or supplementary item; the Paragraph of a legend or section; the Activity whose step the span states. Omit rather than invent.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "pointer_kind",
+        "start",
+        "end"
+      ],
+      "title": "TextPointer",
+      "type": "object"
+    },
     "TissueContext": {
       "additionalProperties": false,
       "description": "The tissue or anatomical structure a record applies to: where a proposition is claimed to hold, or where evidence was obtained.",
@@ -13512,6 +15023,14 @@
             "null"
           ]
         },
+        "port": {
+          "description": "On an edge to or from an Activity that ran a Pipeline, the pipeline's input or output the entity fills, by its id in the definition file (a CWL input or output id, a Nextflow param). Workflow Run RO-Crate links the file to the workflow's FormalParameter with schema:exampleOfWork. Added in 0.3.0-a1.",
+          "pattern": "\\S",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "predicate": {
           "description": "The predicate (relationship type) of an Edge.",
           "type": [
@@ -13530,22 +15049,132 @@
       "title": "Used",
       "type": "object"
     },
+    "ValueDerivation": {
+      "additionalProperties": false,
+      "anyOf": [
+        {
+          "properties": {
+            "operands": {
+              "items": {},
+              "type": "array"
+            }
+          },
+          "required": [
+            "operands"
+          ]
+        },
+        {
+          "properties": {
+            "ranges": {
+              "items": {},
+              "type": "array"
+            }
+          },
+          "required": [
+            "ranges"
+          ]
+        }
+      ],
+      "description": "A number computed from values read in files: an operation over located values (`operands`, ValueLocators, in order) or blocks of cells (`ranges`). A paper's \"1,203 of 1,350 cells (89.1%)\" or \"a mean of 88.8% across four donors\" is often in no single cell; the cells it is computed from are, and a verifier recomputes it from them and compares the result with the reported number. This is PROV's qualified derivation (prov:Derivation) of the number from those values, and an OBI data transformation (OBI:0200000) of the simplest kind; neither says which arithmetic was done, so the operation is a STATO statistic where STATO has one (DerivationOperationEnum). A computation a verifier cannot redo from the values alone (a fitted model, a test) is an Activity. Identity is the operation and its operands. Added in 0.3.0-a1.",
+      "properties": {
+        "has_embedding": {
+          "description": "Embedding records computed from this node (one per embedding model or text template). Available on every Node. Unhashable: attaching, replacing, or removing an embedding leaves the node's identifier unchanged. The forward, hashable direction is Embedding.embedding_of; if both are supplied they must agree.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "id": {
+          "description": "Unique identifier for a node — a CURIE shorthand or a full URI. For a Dataset this is its persistent identifier (e.g. a DOI).",
+          "type": "string"
+        },
+        "name": {
+          "description": "Human-readable name/label for a node.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "operands": {
+          "description": "The values the number is computed from, in order: located values (ValueLocators), or numbers computed in turn (ValueDerivations: a percentage of a sum names the sum's derivation). A derivation does not name itself, directly or through another.",
+          "items": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "operation": {
+          "$ref": "#/$defs/DerivationOperationEnum",
+          "description": "What is computed. For DIFFERENCE, RATIO and PERCENTAGE the order of the operands matters."
+        },
+        "ranges": {
+          "description": "Blocks of cells whose non-empty values are operands, after `operands`.",
+          "items": {
+            "$ref": "#/$defs/CellRange"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "result": {
+          "description": "The number the operation gives, as computed when the derivation was written. Not part of the identity: it follows from the operands, and a verifier computes it again.",
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "operation",
+        "id"
+      ],
+      "title": "ValueDerivation",
+      "type": "object"
+    },
     "ValueLocator": {
       "additionalProperties": false,
-      "description": "A verifiable pointer to one serialized value inside a referenced File: the exact byte span where the value appears, the value as read, and a structured selector. Evidence can then ground directly in the result file that provenance ends at: a verifier re-reads file[byte_start : byte_start + byte_length] and compares it with value_text, and the File's sha256 establishes which bytes those are. The selector is for people and format-aware tools; the byte span is the contract. Added in 0.3.0-a1.",
+      "description": "A verifiable pointer to one value inside a referenced File: the value as read, and where it is. There are three ways to say where, and a locator uses exactly one. In a file whose bytes are its text (a result table, a CSV or TSV file, a JSON line, a log), the place is a byte span: a verifier re-reads file[byte_start : byte_start + byte_length] and compares it with value_text, and the File's sha256 establishes which bytes those are. The span can be a number inside a cell or a line (\"1.59\" in \"1.59 (1.53-1.65)\"), and `selector` names the cell or line in the standard fragment syntax. In a spreadsheet workbook (.xlsx), whose bytes are zipped, the place is a cell: `sheet` and `cell`, and `text_start` and `text_end` when the value is part of the cell's text. In a paged document such as a PDF, whose bytes are compressed and cannot be read as text, the place is one or more page regions: a verifier extracts the words inside the regions and compares them with value_text. The value, the File and a byte span or cell are the locator's identity; the regions are not, because they are what an extractor measured and can be measured again. This is W3C Web Annotation's specific resource: a source with a text quote selector (`value_text`) and a data position selector (the byte span), a fragment selector (the regions, or `selector`), or a cell refined by a text position selector. Added in 0.3.0-a1; cells in 0.3.0-a1 as well.",
       "properties": {
         "byte_length": {
           "description": "Number of bytes in the serialized value.",
           "minimum": 1,
-          "type": "integer"
+          "type": [
+            "integer",
+            "null"
+          ]
         },
         "byte_start": {
-          "description": "0-based offset of the first byte of the serialized value.",
+          "description": "0-based offset of the first byte of the serialized value. Given together with byte_length, for a file whose bytes are its text.",
           "minimum": 0,
-          "type": "integer"
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "cell": {
+          "description": "The cell of a spreadsheet workbook the value is in, in A1 notation: column letters, then the row counted from 1 ('C12'), as spreadsheet formulas write a cell reference. No IETF or W3C fragment syntax addresses a cell of a zipped workbook; RFC 7111, the one for cells, covers text/csv only, and a CSV file is located by a byte span. Given with `sheet`, and with neither a byte span nor regions.",
+          "pattern": "^[A-Z]{1,3}[1-9][0-9]*$",
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "file": {
-          "description": "The File whose bytes the span addresses.",
+          "description": "The File the value is in.",
           "type": "string"
         },
         "has_embedding": {
@@ -13563,7 +15192,7 @@
           "type": "string"
         },
         "media_type": {
-          "description": "IANA media type the selector assumes, e.g. application/x-ndjson.",
+          "description": "IANA media type the selector assumes, e.g. text/csv, text/plain, application/x-ndjson.",
           "type": [
             "string",
             "null"
@@ -13576,28 +15205,89 @@
             "null"
           ]
         },
+        "not_located": {
+          "description": "True when the value could not be found in a paged document. The locator then has no regions and proves nothing but the claim that the value is in the File.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "regions": {
+          "description": "Where the value sits in a paged document, as rectangles in reading order. Not part of the locator's identity: another extractor, or another version of one, gives slightly different rectangles for the same words.",
+          "items": {
+            "$ref": "#/$defs/PageRegion"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
         "selector": {
-          "description": "Structured, human-readable address of the value within the file's format, e.g. 'line=1; gene=CXCR2; key=combined' for NDJSON or a row/column pair for TSV. Advisory; the byte span is authoritative.",
+          "description": "Human-readable address of the value within the file's format, in the fragment syntax Web Annotation's fragment selector names for the media type when there is one: RFC 7111 for text/csv ('cell=12,3', row and column counted from 1, the header line being row 1; used for a tab-separated file by analogy, which RFC 7111 does not cover) and RFC 5147 for text/plain ('line=119,120' is line 120: positions count the boundaries between lines from 0). Otherwise a structured address, e.g. 'line=1; gene=CXCR2; key=combined' for NDJSON. Advisory; the byte span is authoritative.",
           "type": [
             "string",
             "null"
           ]
         },
+        "sheet": {
+          "description": "The worksheet a cell is on, by its name in the workbook. Given with `cell`.",
+          "pattern": "\\S",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "spans": {
+          "description": "Where parts of the value sit: one entry per span of `value_text` that something points at (a Paragraph's citations and pointers), so a Claim, a framing or a step can be shown at its own words. Not part of the locator's identity.",
+          "items": {
+            "$ref": "#/$defs/LocatedSpan"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "text_end": {
+          "description": "Exclusive end of value_text in the cell's text. Given with text_start.",
+          "minimum": 1,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "text_start": {
+          "description": "When the value is part of a cell's text ('1.59' in '1.59 (1.53-1.65)'), the zero-based start of value_text in that text, in Unicode code points, as a Paragraph's spans count. Web Annotation refines the cell by a text position selector (oa:refinedBy). Given with text_end.",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
         "value_text": {
-          "description": "The span's bytes decoded as UTF-8, exactly as serialized in the file (e.g. '10.5', not '10.50'). Verification is byte equality, not numeric equality.",
+          "description": "The value as read. For a byte span, the span's bytes decoded as UTF-8, exactly as serialized in the file (e.g. '10.5', not '10.50'): verification is byte equality, not numeric equality. For a cell, the value the workbook stores, as text: a string as stored; a number in its shortest decimal form that reads back as the same number ('0.888', '42'), not as the sheet displays it ('88.8%'); for a formula, its stored result. With text_start and text_end, only that part of the cell's text. For page regions, the text as it reads; verification ignores line breaks and hyphenation, which a page introduces.",
           "pattern": "\\S",
           "type": "string"
         }
       },
       "required": [
         "file",
-        "byte_start",
-        "byte_length",
         "value_text",
         "id"
       ],
       "title": "ValueLocator",
       "type": "object"
+    },
+    "ValueQualifierEnum": {
+      "description": "How a reported number relates to the quantity when the source gives a bound or an approximation instead of an exact value. Omission means the value is as reported, exactly.",
+      "enum": [
+        "GREATER_THAN",
+        "AT_LEAST",
+        "LESS_THAN",
+        "AT_MOST",
+        "APPROXIMATELY"
+      ],
+      "title": "ValueQualifierEnum",
+      "type": "string"
     },
     "VariableDomainEnum": {
       "description": "The values a variable can take in one model.",
@@ -13696,7 +15386,7 @@
     },
     "WasDerivedFrom": {
       "additionalProperties": false,
-      "description": "Entity (Dataset/Set/File) → source entity (Dataset/Set/File/DrsObject).",
+      "description": "Entity (Dataset/Set/File/Panel) → source entity (Dataset/Set/File/DrsObject).",
       "properties": {
         "object": {
           "description": "The object node of an Edge (its `id`/CURIE).",
@@ -13725,10 +15415,18 @@
     },
     "WasGeneratedBy": {
       "additionalProperties": false,
-      "description": "Dataset/Set/File → the Activity that produced it. File includes C2M2File; generic intermediate files use the same provenance edge.",
+      "description": "Dataset/Set/File/Panel → the Activity that produced it. File includes C2M2File; generic intermediate files use the same provenance edge, and a figure's panel (a Panel) the same edge as the figure.",
       "properties": {
         "object": {
           "description": "The object node of an Edge (its `id`/CURIE).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "port": {
+          "description": "On an edge to or from an Activity that ran a Pipeline, the pipeline's input or output the entity fills, by its id in the definition file (a CWL input or output id, a Nextflow param). Workflow Run RO-Crate links the file to the workflow's FormalParameter with schema:exampleOfWork. Added in 0.3.0-a1.",
+          "pattern": "\\S",
           "type": [
             "string",
             "null"

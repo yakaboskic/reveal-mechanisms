@@ -18,9 +18,9 @@ from reveal_backend.box_mcp import Ledger
 from reveal_backend.box_remote import ACCOUNT_SKILL
 from reveal_backend.runtime_config import ROOT
 
-# The skill and the DAPPER 0.3.0-a1 schema excerpt an account job reads (box_remote.ACCOUNT_KIT).
-PINS = {ACCOUNT_SKILL: 'c254212b446188872ff91c7b130f2b27b833fb83a4c3a6fa5c45653dfafc7d84',
-        'services/backend/agent-runtime/account-kit/authoring-schema-excerpt.yaml': '89386916a02885fa483c2d220da40c12c83f0f8009bafd63cbf10472955affc7'}
+# The skill and the DAPPER 0.3.1 schema excerpt an account job reads (box_remote.ACCOUNT_KIT).
+PINS = {ACCOUNT_SKILL: '159abd6ac7d9d7fb4cdcc1d18c425194cf564a525e348e655bc145136bb24972',
+        'services/backend/agent-runtime/account-kit/authoring-schema-excerpt.yaml': 'ebf3319ce045ae3fed5fee56b19cf3dac645c8fff1ee983d4362c5a1a031c314'}
 LOCK = ROOT / 'services/backend/agent-runtime/dapper-release.json'
 
 

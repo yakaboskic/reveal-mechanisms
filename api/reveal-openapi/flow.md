@@ -563,4 +563,4 @@ Fetch the account a deliverable scientific_account agent job returned, and the s
 
 Requests/responses are taken from the existing validated OpenAPI exchange library. The CADinT2D analysis/paragraph sequence is internally linked. The CAD source-selected gap now frames the request and account. The evidence package is a separate captured input; the authored account is not its validated agent output. Semantic scores and agent outputs remain illustrative fixtures.
 
-The mapping covers 98 operations and all 123 exchanges. OpenAPI SHA-256: `d49cc9d21eb8b15a7ea41cf768dcac385606bfe09c6073822c76cf85f1b3ac5a`. No endpoints or payloads were changed to build this diagram.
+The mapping covers 98 operations and all 123 exchanges. OpenAPI SHA-256: `13f68b6f7bbb01ca3f0fb0f4e1839ce8460a66c69a50de99b942594f8e94c94b`. No endpoints or payloads were changed to build this diagram.

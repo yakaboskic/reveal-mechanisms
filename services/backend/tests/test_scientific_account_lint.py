@@ -142,7 +142,8 @@ class ScientificAccountLintTests(unittest.TestCase):
             'claims': [{'id': 'urn:test:claim', 'proposition': 'urn:test:proposition', 'statement': 'Test assessment using the captured loading.',
                         'direction': 'SUPPORTS', 'status': 'proposed', 'has_evidence': ['urn:test:evidence'],
                         'was_generated_by': 'urn:test:activity', 'was_attributed_to': ['urn:test:person']}],
-            'scientific_accounts': [{'id': 'urn:test:account', 'name': 'Offline account validation fixture', 'framing': [gap['id']],
+            'scientific_accounts': [{'id': 'urn:test:account', 'name': 'Offline account validation fixture', 'account_kind': 'APPRAISAL',
+                                     'framing': [gap['id']],
                                      'context': 'Offline test of account structure with one source-backed interpretation.',
                                      'component_claims': ['urn:test:claim'], 'closing_remarks': 'This test account models a partial interpretation, not a resolved causal gap.',
                                      'was_generated_by': 'urn:test:activity', 'was_attributed_to': ['urn:test:person']}],
@@ -324,7 +325,7 @@ p.write_text(json.dumps(doc))
         """A scientific_account agent job end to end, offline: the agent fetched one paper as XML and one as a PDF it
         converted with pdftotext, recorded each step as an Activity and each saved file as a File, and quotes the files.
         Its draft and lint tools check that record against the files and the tool ledger; the backend's gate checks it
-        again on the pinned release, and the deposit form, minted with DAPPER 0.2.1-a1 and converted to 0.3.0-a1, locates every
+        again on the pinned release, and the deposit form, minted with DAPPER 0.2.1-a1 and converted to 0.3.1, locates every
         quote by byte span."""
         import os
         from types import SimpleNamespace
@@ -502,7 +503,7 @@ p.write_text(json.dumps(doc))
                              [[('citation', 'PMCID:PMC3491803')], [('doi', 'doi:10.1234/jmet.2012.5')]])
             self.assertNotIn('urn:reveal', json.dumps(document)); self.assertNotIn('urn:draft', json.dumps(document))
             self.assertNotIn('persons', document); self.assertNotIn('Test Requester', data.decode())   # not named unless asked
-            self.assertEqual(document['scientific_accounts'][0]['framing'], [gap_id])               # deposited in 0.3.0-a1: the question frames it, keeping its id
+            self.assertEqual(document['scientific_accounts'][0]['framing'], [gap_id])               # deposited in 0.3.1: the question frames it, keeping its id
             self.assertEqual(document['claims'][0]['proposition'], proposition_id)                   # and so does the requester's claim
             self.assertEqual(document['propositions'], [{'id': proposition_id, 'statement': claim_text, **triple}])   # with its triple
             # REVEAL keeps a private copy of every saved source; the job result describes them and never carries the bytes.

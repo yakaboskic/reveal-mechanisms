@@ -571,7 +571,7 @@ def test_runner_sets_up_an_account_job_with_the_pinned_release_package_skill_and
         (bundle / relative).write_bytes((ROOT / relative).read_bytes())
     def clone(target, lock):
         Path(target).mkdir(parents=True)
-        return {'tag': '0.3.0-a1', 'commit': json.loads(Path(lock).read_bytes())['commit']}
+        return {'tag': '0.3.1', 'commit': json.loads(Path(lock).read_bytes())['commit']}
     (tmp_path / 'reveal/input').mkdir(parents=True); (tmp_path / 'reveal/state').mkdir()
     root = tmp_path / 'reveal'
     (root / 'input/agent-input.json').write_bytes(canonical_json(value))
@@ -598,13 +598,13 @@ def test_runner_sets_up_an_account_job_with_the_pinned_release_package_skill_and
     assert request_view['question'] == value['account']['question'] and request_view['claims'] == value['account']['claims']
     assert request_view['question_id'] == value['account']['package']['selection']['knowledge_gap_id']
     assert request_view['limits'] == value['limits']
-    assert (work / 'account/SKILL.md').read_text().startswith('# Construct a literature Scientific Account (DAPPER 0.3.0-a1)')
-    # The DAPPER 0.3.0-a1 kit: the schema excerpt with the causal classes, and the references beside it.
+    assert (work / 'account/SKILL.md').read_text().startswith('# Construct a literature Scientific Account (DAPPER 0.3.1)')
+    # The DAPPER 0.3.1 kit: the schema excerpt with the causal classes, and the references beside it.
     for name in box_remote.ACCOUNT_KIT_FILES:
         assert (work / 'account' / name).read_bytes() == (ROOT / 'services/backend/agent-runtime/account-kit' / name).read_bytes()
     assert set(runtime['derived_input_views']) == {'account/SKILL.md', 'account-request.json',
                                                    *(f'account/{name}' for name in box_remote.ACCOUNT_KIT_FILES)}
-    assert runtime['account_dapper'] == '0.3.0-a1' and runtime['dapper_lock'].endswith('agent-runtime/dapper-release.json')
+    assert runtime['account_dapper'] == '0.3.1' and runtime['dapper_lock'].endswith('agent-runtime/dapper-release.json')
     # Drafts are attributed to the runtime inside the Box; the backend replaces that with the requester afterwards.
     assert runtime['draft_attribution']['activities'][0]['software_name'] == 'Claude Code'
     system = box_remote.agent_system_prompt(value)
@@ -854,12 +854,12 @@ def test_agent_ledger_check_skips_only_the_dapper_release(workflow):
 
 def test_an_account_jobs_ledger_check_requires_the_pinned_dapper_release(workflow):
     workflow.value = account_job()
-    workflow.value['account']['dapper_version'] = '0.3.0-a1'
+    workflow.value['account']['dapper_version'] = '0.3.1'
     workflow.capture()
     result = captured_result(workflow.request, workflow.execution['box'], json.loads((workflow.request.output_dir / CAPTURE_MARKER).read_bytes()))
     with pytest.raises(EvidenceBuildError, match='different DAPPER release'):
         validate_execution_ledger(result, workflow.request, workflow.value['model'])
-    # The release the account block froze: DAPPER 0.3.0-a1, the one release the lock pins.
+    # The release the account block froze: DAPPER 0.3.1, the one release the lock pins.
     from reveal_backend.box_agent import ACCOUNT_DAPPER_LOCKS, account_dapper_version
     lock = json.loads((ROOT / 'services/backend/agent-runtime' / ACCOUNT_DAPPER_LOCKS[account_dapper_version(workflow.value['account'])]).read_bytes())
     workflow.root.joinpath('attempt-1').rename(workflow.root / 'attempt-old')
@@ -909,7 +909,7 @@ def checked_account(workflow, text='Glucose production rose in knockout mice.', 
     verdict = deposit_screen.screen(document, {'question': 'Q?', 'claims': [], 'package': {}}, papers, {sha256(text): text}, [],
                                     workflow.root, classifier=classifier)
     return {'document': {'path': 'validated/account.dapper.json', 'sha256': sha256(data), 'size_bytes': len(data)},
-            'account_id': document['scientific_accounts'][0]['id'], 'dapper_version': '0.3.0-a1', 'objects': 9, 'edges': 3, 'claims': 1,
+            'account_id': document['scientific_accounts'][0]['id'], 'dapper_version': '0.3.1', 'objects': 9, 'edges': 3, 'claims': 1,
             'value_locators': 1, 'lint_warnings': 1,
             'requested_claims': [{'statement': 'A claim.', 'assessed': True, 'claim_ids': [document['claims'][0]['id']]}],
             'papers': papers, 'screen': verdict}
@@ -979,7 +979,7 @@ def test_account_commit_deposits_the_checked_bytes_once_then_stores_and_reports(
     receipt = {'status': 'deposited', 'deposit_id': 'dep_1', 'objects': 9, 'stored_differs': 0, 'unresolved_references': 0}
     send, finish, puts = commit_account_job(workflow, receipt)
     record = workflow.execution['account']
-    send.assert_called_once_with((workflow.root / record['document']['path']).read_bytes(), dapper_version='0.3.0-a1')
+    send.assert_called_once_with((workflow.root / record['document']['path']).read_bytes(), dapper_version='0.3.1')
     # The receipt is recorded before anything else can fail, so a retried commit does not deposit again.
     assert workflow.execution['account_deposit'] == receipt and puts[0].args[:2] == ('execution', 'agent-job')
     kind, identity, owner, stored = puts[1].args
