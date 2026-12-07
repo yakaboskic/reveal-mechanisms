@@ -1,5 +1,5 @@
-"""A scientific_account job that authors its account in DAPPER 0.3.0-a1, end to end and offline: the draft and lint tools
-check it against the vendored 0.3.0-a1 release, the gate mints and lints it with that release, and the deposit form is the
+"""A scientific_account job that authors its account in DAPPER 0.3.1, end to end and offline: the draft and lint tools
+check it against the vendored 0.3.1 release, the gate mints and lints it with that release, and the deposit form is the
 account as written (minted and checked, not converted), passing the deposit screen."""
 import json
 import os
@@ -11,7 +11,7 @@ from unittest.mock import patch
 
 from reveal_backend.evidence_package import canonical_json
 
-VERSION = '0.3.0-a1'
+VERSION = '0.3.1'
 
 
 def draft03(run, proposition_id, gap_id):
@@ -21,7 +21,8 @@ def draft03(run, proposition_id, gap_id):
     document = run.draft(proposition_id, gap_id)
     account = document['scientific_accounts'][0]
     account.pop('framing', None)
-    account.update(framing=[gap_id, 'urn:draft:hypothesis-1'], explanatory_model='urn:draft:graph-1',
+    # No Claim carries a score or assesses a RESULT: the skill's rule makes it an APPRAISAL.
+    account.update(account_kind='APPRAISAL', framing=[gap_id, 'urn:draft:hypothesis-1'], explanatory_model='urn:draft:graph-1',
                    component_claims=['urn:draft:claim-1', 'urn:draft:claim-2'], conclusion_claims=['urn:draft:claim-2'],
                    identified_gaps=['urn:draft:gap-1'], proposed_experiments=['urn:draft:experiment-1'])
     mouse = [{'context_type': 'OrganismContext', 'organism': 'NCBITaxon:10090'}]
@@ -103,7 +104,7 @@ class Dapper03AccountJobTests(unittest.TestCase):
                 tools = box_remote.agent_tools([], ledger, {'limits': {'tool_calls': 30}}, account_dapper=VERSION,
                                                lint=lambda filename: box_remote.lint_tool(filename, ledger), write_draft=box_remote.write_draft_tool)
                 offered = json.dumps(tools.definitions())
-                self.assertIn('causal_links', offered); self.assertIn('DAPPER 0.3.0-a1', offered)
+                self.assertIn('causal_links', offered); self.assertIn('DAPPER ' + VERSION, offered); self.assertIn('account_kind', offered)
                 saved = tools.call('write_account_draft', {'filename': 'account-1.json', 'document': document})
                 self.assertFalse(saved.get('isError'), saved)
                 report = json.loads(tools.call('lint_account', {'filename': 'account-1.json'})['content'][0]['text'])
@@ -112,6 +113,23 @@ class Dapper03AccountJobTests(unittest.TestCase):
                 old = json.loads(json.dumps(document)); old['scientific_accounts'][0]['question'] = gap_id
                 refused = tools.call('write_account_draft', {'filename': 'account-1.json', 'document': old})
                 self.assertTrue(refused.get('isError'))
+                # 0.3.1 requires account_kind: an account without one is refused when it is saved.
+                unkinded = json.loads(json.dumps(document)); del unkinded['scientific_accounts'][0]['account_kind']
+                refused = tools.call('write_account_draft', {'filename': 'account-1.json', 'document': unkinded})
+                self.assertTrue(refused.get('isError')); self.assertIn('account_kind', json.dumps(refused))
+                # ...and so when the saved draft is edited to drop it, which the agent may do: lint refuses it too.
+                tools.call('write_account_draft', {'filename': 'account-1.json', 'document': document})
+                saved_path = output / 'account-1.json'
+                edited = json.loads(saved_path.read_text()); del edited['scientific_accounts'][0]['account_kind']
+                saved_path.write_text(json.dumps(edited))
+                report = json.loads(tools.call('lint_account', {'filename': 'account-1.json'})['content'][0]['text'])
+                self.assertFalse(report['valid']); self.assertIn('account_kind', json.dumps(report['findings']))
+                # A describing kind holds no Claims: DAPPER's checks refuse it.
+                display = json.loads(json.dumps(document)); display['scientific_accounts'][0]['account_kind'] = 'DISPLAY'
+                refused = tools.call('write_account_draft', {'filename': 'account-1.json', 'document': display})
+                self.assertTrue(refused.get('isError'))
+                self.assertEqual([(f['check'], f['where']) for f in refused['structuredContent']['findings']],
+                                 [('scientific-content', 'scientific_accounts[0]')])
                 tools.call('write_account_draft', {'filename': 'account-1.json', 'document': document})
             ledger.freeze()
             requester = {'user_id': '11111111-1111-4111-8111-111111111111', 'principal_kind': 'registered', 'display_name': 'Test Requester',

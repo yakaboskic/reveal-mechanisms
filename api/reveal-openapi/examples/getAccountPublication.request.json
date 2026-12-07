@@ -4,9 +4,9 @@
   "method": "GET",
   "path_template": "/v1/accounts/{dapper_id}/publication",
   "request": {
-    "url": "https://api.reveal.example.org/v1/accounts/dapper%3AScientificAccount.vp5Cf6LUg2TEzZLLzwLnQWiT9HtnMshd/publication",
+    "url": "https://api.reveal.example.org/v1/accounts/dapper%3AScientificAccount.bl3pJukUqDP68mU25H_eKfcgbvgHBpa0/publication",
     "path": {
-      "dapper_id": "dapper:ScientificAccount.vp5Cf6LUg2TEzZLLzwLnQWiT9HtnMshd"
+      "dapper_id": "dapper:ScientificAccount.bl3pJukUqDP68mU25H_eKfcgbvgHBpa0"
     },
     "query": {},
     "headers": {
@@ -37,5 +37,5 @@
       }
     }
   },
-  "curl": "curl -X GET https://api.reveal.example.org/v1/accounts/dapper%3AScientificAccount.vp5Cf6LUg2TEzZLLzwLnQWiT9HtnMshd/publication -H 'Accept: application/json'"
+  "curl": "curl -X GET https://api.reveal.example.org/v1/accounts/dapper%3AScientificAccount.bl3pJukUqDP68mU25H_eKfcgbvgHBpa0/publication -H 'Accept: application/json'"
 }

@@ -282,10 +282,11 @@ ACCOUNT_DRAFT_DESCRIPTION = ('Save the account. Write plural arrays scientific_a
                              'the saved draft file and lint again; resend the whole document only to add objects. No acceptance or '
                              'minting occurs.')
 
-# A DAPPER 0.3.0-a1 account job's draft tool: the same record of sources, and the account's causal model.
-ACCOUNT_DRAFT_DESCRIPTION_03 = ('Save the account, written in DAPPER 0.3.0-a1 as account/SKILL.md shows. Write plural arrays '
-                                'scientific_accounts (one account: framing starts with question_id, then your Hypothesis; '
-                                'explanatory_model names your CausalGraph), hypotheses, propositions, causal_variables (each '
+# A DAPPER 0.3.1 account job's draft tool: the same record of sources, and the account's causal model.
+ACCOUNT_DRAFT_DESCRIPTION_03 = ('Save the account, written in DAPPER 0.3.1 as account/SKILL.md shows. Write plural arrays '
+                                'scientific_accounts (one account: account_kind REPORT when a Claim carries a score or assesses '
+                                'a RESULT Proposition, APPRAISAL otherwise; framing starts with question_id, then your '
+                                'Hypothesis; explanatory_model names your CausalGraph), hypotheses, propositions, causal_variables (each '
                                 'names its entity as a bare CURIE and the aspect that varies), causal_links (cause and effect are '
                                 'variables), causal_graphs (links and variables), claims, evidence_items, and, where you have '
                                 'them, knowledge_gaps, causal_estimands and discriminating_experiments; and the record of your '
@@ -405,8 +406,10 @@ class ScopedTools:
             # reuse and additional trusted groups remain legitimate documents.
             text = {'type': 'string'}
             refs = {'type': 'array', 'items': text}
+            kind = {'type': 'string', 'description': 'REPORT when a Claim carries a score or assesses a RESULT Proposition; '
+                    'APPRAISAL otherwise.'}
             fields = {
-                'scientific_accounts': {'id': text, 'framing': refs, 'context': text,
+                'scientific_accounts': {'id': text, 'account_kind': kind, 'framing': refs, 'context': text,
                     'component_claims': refs, 'closing_remarks': text},
                 'propositions': {'id': text, 'statement': text, 'scope': text, 'proposition_kind': text,
                     'subject_entity': text, 'relation': {'type': 'string', 'description': 'An absolute predicate URI or declared CURIE; omit the entire triple for a narrative Proposition.'}, 'object_entity': text},
@@ -440,7 +443,7 @@ class ScopedTools:
                 edge = {'subject': text, 'predicate': text, 'object': text}
                 fields['was_generated_by_edges'] = fields['was_derived_from_edges'] = fields['used_edges'] = edge
             if self.draft_files and self.account_dapper != '0.2.0':
-                fields['scientific_accounts'] = {'id': text, 'framing': refs, 'explanatory_model': text, 'context': text,
+                fields['scientific_accounts'] = {'id': text, 'account_kind': kind, 'framing': refs, 'explanatory_model': text, 'context': text,
                     'assumptions': refs, 'component_claims': refs, 'conclusion_claims': refs, 'identified_gaps': refs,
                     'proposed_experiments': refs, 'closing_remarks': text}
                 fields['hypotheses'] = {'id': text, 'proposition': text, 'alternative_to': refs}

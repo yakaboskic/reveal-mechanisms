@@ -12,7 +12,7 @@
       "Accept": "application/json"
     },
     "body": {
-      "paragraph_id": "dapper:Paragraph.uSYa1LdXNPuwlSgsCz3oZ7IfrVoztroD",
+      "paragraph_id": "dapper:Paragraph.GX38d1NHjRNVFWRfkOzAO1Py7Cq0DHMn",
       "style": "apa",
       "locale": "en-US"
     }
@@ -22,7 +22,7 @@
       "content_type": "application/json",
       "examples": {
         "illustrative_rendering_shape": {
-          "paragraph_id": "dapper:Paragraph.uSYa1LdXNPuwlSgsCz3oZ7IfrVoztroD",
+          "paragraph_id": "dapper:Paragraph.GX38d1NHjRNVFWRfkOzAO1Py7Cq0DHMn",
           "style": "apa",
           "locale": "en-US",
           "in_text": [
@@ -226,5 +226,5 @@
       }
     }
   },
-  "curl": "curl -X POST https://api.reveal.example.org/v1/citations/render -H 'Content-Type: application/json' -H 'Accept: application/json' --data-raw '{\"locale\":\"en-US\",\"paragraph_id\":\"dapper:Paragraph.uSYa1LdXNPuwlSgsCz3oZ7IfrVoztroD\",\"style\":\"apa\"}'"
+  "curl": "curl -X POST https://api.reveal.example.org/v1/citations/render -H 'Content-Type: application/json' -H 'Accept: application/json' --data-raw '{\"locale\":\"en-US\",\"paragraph_id\":\"dapper:Paragraph.GX38d1NHjRNVFWRfkOzAO1Py7Cq0DHMn\",\"style\":\"apa\"}'"
 }

@@ -25,8 +25,8 @@
         "question": {
           "root_id": "dapper:KnowledgeGap.zNV20nhHamt-a4CeAktQQPoAivOJe6xk",
           "schema": {
-            "schema_sha256": "305fbd8f3a3ad01a7584892c1be2937b5a25a5741a8fef17851039ff8cf44e25",
-            "dependency_snapshot_sha256": "bdbbc8d7583754a868a3bc22d7c976e21bccedd5ce24b600c2b43972e5b31a23",
+            "schema_sha256": "5c559482b33110a9b06be62493a932f6f2ae68d21f20bea3ab0bb5e0d3311131",
+            "dependency_snapshot_sha256": "1399023ba1f49848a1267744f521a5a666a9ccbb870d77e0adbda8d237165532",
             "identity_profile": "DAPPER-ID-1"
           },
           "document": {

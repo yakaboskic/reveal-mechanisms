@@ -1,6 +1,6 @@
-# Construct a literature Scientific Account (DAPPER 0.3.0-a1)
+# Construct a literature Scientific Account (DAPPER 0.3.1)
 
-This account is written in DAPPER 0.3.0-a1. Where the request prompt names DAPPER 0.2 classes or fields (`question`,
+This account is written in DAPPER 0.3.1. Where the request prompt names DAPPER 0.2 classes or fields (`question`,
 `mechanistic_model`, `CausalStep`, `has_causal_step`, `step_subject`, `step_object`), this skill and the schema
 excerpt decide: write the 0.3 classes below.
 
@@ -23,7 +23,7 @@ decide and finish.
 - WebSearch and WebFetch, when they are among your tools: for finding papers only. A quote can come only from a file
   you saved under `output/sources/` with a Bash command you record. What WebFetch shows you cannot be quoted.
 - `mcp__reveal__write_account_draft` and `mcp__reveal__lint_account`: save the account and check it.
-- `account/authoring-schema-excerpt.yaml`: the DAPPER 0.3.0-a1 classes and fields you may write, including
+- `account/authoring-schema-excerpt.yaml`: the DAPPER 0.3.1 classes and fields you may write, including
   `Activity`, `File`, the edges `WasGeneratedBy`, `WasDerivedFrom` and `Used`, and the causal classes.
   `account/causality.md` explains the causal classes, and `account/example-genetics-experiment.yaml` is a worked
   example (an invented illustration, not biology).
@@ -207,7 +207,7 @@ The rest of the document is as in any account. Call `write_account_draft` with `
   "claims": [ { "id": "urn:draft:claim-1", "proposition": "urn:draft:prop-1", "direction": "SUPPORTS",
                 "evidence_basis": "BY_ANALOGY", "status": "proposed", "statement": "What the evidence, taken together, supports.",
                 "has_evidence": [ "urn:draft:evidence-1" ] } ],
-  "scientific_accounts": [ { "id": "urn:draft:account-1", "name": "Short title",
+  "scientific_accounts": [ { "id": "urn:draft:account-1", "name": "Short title", "account_kind": "APPRAISAL",
                              "framing": [ "<question_id>", "urn:draft:hypothesis-1" ],
                              "explanatory_model": "urn:draft:graph-1",
                              "context": "Scope of the account and how the papers were found.",
@@ -247,6 +247,12 @@ The rest of the document is as in any account. Call `write_account_draft` with `
 - **The framing.** `framing` starts with `question_id`, then the id of the Hypothesis you write for the mechanism
   under investigation (below); rival Hypotheses come after it. Do not write a KnowledgeGap or Question object for
   the question itself: REVEAL supplies it.
+- **The kind.** Every account sets `account_kind`, and yours is one of two. Write `REPORT` when at least one of your
+  Claims carries a score (`has_score`, such as a GeneticEffectEstimate) or assesses a Proposition whose
+  `proposition_kind` is `RESULT`; write `APPRAISAL` otherwise. In DAPPER's words, a REPORT is one piece of work and
+  what it showed, and an APPRAISAL is what findings mean, their limits and what should follow. Do not write the
+  other kinds (`PREMISE`, `PROCEDURE`, `DISPLAY`, `MODEL`). An account without `account_kind` is refused when you
+  save or lint it, and so is a `PROCEDURE`, `DISPLAY` or `MODEL` account, which may hold no Claims.
 - **Do not invent** bibliographic details, numbers or passages. If the papers do not answer the question, say so in
   `closing_remarks` and keep the claims you can support.
 - **Which Claims.** Every Claim you write assesses a requester's claim (by its `proposition_id`, or a Proposition
@@ -263,7 +269,7 @@ Run `lint_account` after each paper's evidence is drafted. When it reports findi
 exactly what to change: a command to copy from your Bash call, a file to save, where in the file the quote
 actually is, or a claim id the repository does not hold.
 
-## The causal model (DAPPER 0.3.0-a1)
+## The causal model (DAPPER 0.3.1)
 
 The mechanism you investigate is a causal graph that **you write**, from the request's hypothesis and claims and
 what you read. It is what the account is about, even when the evidence is sparse or the conclusion negative: the
@@ -322,7 +328,9 @@ MECHANISTIC, COMPUTATIONAL) and `contexts`, where the evidence was obtained, sor
 
 Kinds: `OrganismContext` (`organism`, NCBITaxon), `TissueContext` (`tissue`, UBERON), `CellTypeContext`
 (`cell_type`, CL), `CellLineContext` (`cell_line`, Cellosaurus written `cellosaurus:<digits>`), `TraitContext`
-(`trait`, MONDO, EFO or KPN.TRAIT). At most one of each kind. When the evidence's contexts differ from the link's,
+(`trait`, MONDO, EFO or KPN.TRAIT), `DevelopmentalStageContext` (`developmental_stage`: MmusDv for mouse, HsapDv for
+human; a stage term names a span, so take the narrowest stage that contains the age the paper gives). At most one of
+each kind. When the evidence's contexts differ from the link's,
 the evidence is an analogy: say so in `explanation`.
 
 **Look up every term; never recall one.** Use the EBI Ontology Lookup Service with curl (no email or other personal
@@ -333,7 +341,7 @@ curl -fsS "https://www.ebi.ac.uk/ols4/api/search?q=colon+epithelial+cell&ontolog
 curl -fsS "https://www.ebi.ac.uk/ols4/api/search?q=inflammatory+response&ontology=go&rows=5&fieldList=obo_id,label"
 ```
 
-Ontologies: `ncbitaxon`, `uberon`, `cl`, `go`, `chebi`, `mondo`, `efo`. Cell lines: `curl -fsS
+Ontologies: `ncbitaxon`, `uberon`, `cl`, `go`, `chebi`, `mondo`, `efo`, `mmusdv`, `hsapdv`. Cell lines: `curl -fsS
 "https://api.cellosaurus.org/search/cell-line?q=Caco-2&fields=id,ac&format=json"` gives `CVCL_0025`, written
 `cellosaurus:0025`. These lookups are not sources: do not record them as Activities or Files.
 

@@ -88,6 +88,23 @@ def add(name, schema):
     return ref(name)
 
 
+def any_of_in_all_of(schema):
+    """The same schema with a class's own anyOf (LinkML any_of: at least one of these slots present) moved into allOf.
+
+    The two validate alike. openapi-typescript reads an anyOf beside properties as a union of the branches alone, so
+    the generated type of a DAPPER 0.3 ClaimScore, QuantityValue or ValueDerivation would lose every property. Each
+    branch may only require, and constrain, slots the class declares."""
+    branches = schema.get('anyOf')
+    if not branches or 'properties' not in schema:
+        return schema
+    for branch in branches:
+        assert set(branch) <= {'properties', 'required'} and set(branch.get('required', [])) | set(branch.get('properties', {})) \
+            <= set(schema['properties']), branch
+    schema = {key: value for key, value in schema.items() if key != 'anyOf'}
+    schema['allOf'] = [*schema.get('allOf', []), {'anyOf': branches}]
+    return schema
+
+
 def did(cls='[A-Za-z][A-Za-z0-9]*'):
     return string('Exact, case-sensitive, compact DAPPER-ID-1 identifier. URL-encode path values.',
                   pattern=r'^dapper:' + cls + r'\.[A-Za-z0-9_-]{32}$')
@@ -107,7 +124,7 @@ def import_dapper():
     generated = json.loads(JsonSchemaGenerator(str(DAPPER / 'dapper.yaml'), not_closed=False).serialize())
     mapping = {'#/$defs/' + k: '#/components/schemas/Dapper' + k for k in generated['$defs']}
     for name, schema in generated['$defs'].items():
-        schema = remap_refs(schema, mapping)
+        schema = any_of_in_all_of(remap_refs(schema, mapping))
         schema['x-dapper-origin'] = {'class_or_enum': name, 'schema_sha256': PIN['root_schema_sha256']}
         if name in DOC_GROUPS.values():
             schema['properties']['id'] = did(name)

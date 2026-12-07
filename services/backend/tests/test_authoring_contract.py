@@ -213,7 +213,6 @@ class AuthoringContractTests(unittest.TestCase):
     def test_draft_ids_embedded_in_longer_ids_fail_draft_lint_before_trusted_minting(self):
         if self.release is None: self.skipTest('Set REVEAL_TEST_DAPPER_RELEASE to a checkout containing the locked release')
         from reveal_backend import acceptance
-        from reveal_backend.evidence_package import EvidenceBuildError
         bundle=json.loads((ROOT/'services/backend/agent-runtime/authoring-examples.json').read_bytes())
         doc=bundle['documents'][0]; base=doc['claims'][0]['id'].rpartition(':')[0]+':'
         synthesis=next(item for item in doc['evidence_items'] if item.get('source_claims'))
@@ -236,8 +235,8 @@ class AuthoringContractTests(unittest.TestCase):
                 self.assertEqual({f['where'] for f in errors},{base+f'{kind}-{synthesis_number}' for kind in ('claim','evidence','proposition')})
                 claim=next(f for f in errors if f['where']==base+f'claim-{synthesis_number}')
                 self.assertIn(base+cited,claim['message']);self.assertIn('one width',claim['message'])
-                # Without the lint error the same draft would reach trusted minting and fail only there.
-                with patch.object(acceptance,'release_root',return_value=self.release), \
-                        self.assertRaisesRegex(EvidenceBuildError,'cycle in hashable references'):
+                # DAPPER 0.3.1 mints the same draft: its identity no longer reads an id that extends another as a
+                # reference to it (DAPPER 0.3.0-a1 made a cycle of the two). The draft lint still refuses the pair.
+                with patch.object(acceptance,'release_root',return_value=self.release):
                     acceptance.assemble_account(path,package_path,root/'accepted.json',
                         {'user_id':'example-owner','principal_kind':'anonymous'},{'id':'example-job'},1,'deterministic')

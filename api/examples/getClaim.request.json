@@ -25,8 +25,8 @@
         "document": {
           "root_id": "dapper:Claim.TsqJgibQNjkHLCocO-AIKxiPUgi3o5km",
           "schema": {
-            "schema_sha256": "cbe66896ba5c4cd630972b996d16009a3632d7efac818c6d98ec80c0b11fea39",
-            "dependency_snapshot_sha256": "253de6ce480bf7ce7714daae416b0ae368d2186ea7453b912b03bc4ef727640b",
+            "schema_sha256": "5c559482b33110a9b06be62493a932f6f2ae68d21f20bea3ab0bb5e0d3311131",
+            "dependency_snapshot_sha256": "1399023ba1f49848a1267744f521a5a666a9ccbb870d77e0adbda8d237165532",
             "identity_profile": "DAPPER-ID-1"
           },
           "document": {
@@ -684,7 +684,7 @@
             ],
             "scientific_accounts": [
               {
-                "id": "dapper:ScientificAccount.2NHiPvUfp0IFaE-8HIfyML9C7lwbuoCI",
+                "id": "dapper:ScientificAccount.bl3pJukUqDP68mU25H_eKfcgbvgHBpa0",
                 "name": "Genes and gene programs in a shared CAD-in-T2D mechanism",
                 "context": "A CAD-in-T2D evidence slice used to investigate the selected broader CAD gap. This authored design packet combines captured CFDE observations with explicitly illustrative KG membership assertions. No live agent ran.",
                 "component_claims": [
@@ -715,7 +715,8 @@
                 ],
                 "framing": [
                   "dapper:KnowledgeGap.zNV20nhHamt-a4CeAktQQPoAivOJe6xk"
-                ]
+                ],
+                "account_kind": "APPRAISAL"
               }
             ],
             "used_edges": [
@@ -876,8 +877,8 @@
               "payload_sha256": "f136cdb026eb7352a38460b365c280ada224f9fbbe82a70fc68273f78c1e01d0"
             },
             {
-              "object_id": "dapper:ScientificAccount.2NHiPvUfp0IFaE-8HIfyML9C7lwbuoCI",
-              "payload_sha256": "d336f08da447dc02d18474361faf7b4efab4606f40ee7247c501be3a6c3ae4a5"
+              "object_id": "dapper:ScientificAccount.bl3pJukUqDP68mU25H_eKfcgbvgHBpa0",
+              "payload_sha256": "5397866f430c3a301c1fcdb122a326f14a4d694a2ce7b4dc17a0b8554fc91e2f"
             },
             {
               "object_id": "dapper:KnowledgeGap.zNV20nhHamt-a4CeAktQQPoAivOJe6xk",

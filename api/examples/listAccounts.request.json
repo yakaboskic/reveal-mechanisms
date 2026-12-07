@@ -27,7 +27,7 @@
           "items": [
             {
               "account": {
-                "id": "dapper:ScientificAccount.2NHiPvUfp0IFaE-8HIfyML9C7lwbuoCI",
+                "id": "dapper:ScientificAccount.bl3pJukUqDP68mU25H_eKfcgbvgHBpa0",
                 "name": "Genes and gene programs in a shared CAD-in-T2D mechanism",
                 "context": "A CAD-in-T2D evidence slice used to investigate the selected broader CAD gap. This authored design packet combines captured CFDE observations with explicitly illustrative KG membership assertions. No live agent ran.",
                 "component_claims": [
@@ -58,7 +58,8 @@
                 ],
                 "framing": [
                   "dapper:KnowledgeGap.zNV20nhHamt-a4CeAktQQPoAivOJe6xk"
-                ]
+                ],
+                "account_kind": "APPRAISAL"
               },
               "knowledge_gap": {
                 "text": "Are the CAD PGS×context interactions driven by adverse exposures causally amplifying genetic risk, or are some \"contexts\" actually downstream readouts of incipient disease (reverse causation)?",
@@ -76,7 +77,7 @@
               "research_statement": {
                 "status": "succeeded",
                 "job_id": "55555555-5555-4555-8555-555555555555",
-                "paragraph_id": "dapper:Paragraph.5KiFpEQVwr0xBSc44XxurEQsHe7Ot0j-"
+                "paragraph_id": "dapper:Paragraph.GX38d1NHjRNVFWRfkOzAO1Py7Cq0DHMn"
               },
               "publication": {
                 "visibility": "private",
@@ -99,7 +100,7 @@
           "items": [
             {
               "account": {
-                "id": "dapper:ScientificAccount.2NHiPvUfp0IFaE-8HIfyML9C7lwbuoCI",
+                "id": "dapper:ScientificAccount.bl3pJukUqDP68mU25H_eKfcgbvgHBpa0",
                 "name": "Genes and gene programs in a shared CAD-in-T2D mechanism",
                 "context": "A CAD-in-T2D evidence slice used to investigate the selected broader CAD gap. This authored design packet combines captured CFDE observations with explicitly illustrative KG membership assertions. No live agent ran.",
                 "component_claims": [
@@ -130,7 +131,8 @@
                 ],
                 "framing": [
                   "dapper:KnowledgeGap.zNV20nhHamt-a4CeAktQQPoAivOJe6xk"
-                ]
+                ],
+                "account_kind": "APPRAISAL"
               },
               "knowledge_gap": {
                 "text": "Are the CAD PGS×context interactions driven by adverse exposures causally amplifying genetic risk, or are some \"contexts\" actually downstream readouts of incipient disease (reverse causation)?",
@@ -148,7 +150,7 @@
               "research_statement": {
                 "status": "succeeded",
                 "job_id": "55555555-5555-4555-8555-555555555555",
-                "paragraph_id": "dapper:Paragraph.5KiFpEQVwr0xBSc44XxurEQsHe7Ot0j-"
+                "paragraph_id": "dapper:Paragraph.GX38d1NHjRNVFWRfkOzAO1Py7Cq0DHMn"
               },
               "publication": {
                 "visibility": "private",
@@ -197,7 +199,7 @@
                   "job_id": "44444444-4444-4444-8444-444444444444",
                   "request_id": "33333333-3333-4333-8333-333333333333",
                   "evidence_package_sha256": "9a55d126679291a95fa3d35f544915610134075eaf110f62f77ec8ee870b6ae2",
-                  "account_id": "dapper:ScientificAccount.2NHiPvUfp0IFaE-8HIfyML9C7lwbuoCI",
+                  "account_id": "dapper:ScientificAccount.bl3pJukUqDP68mU25H_eKfcgbvgHBpa0",
                   "outcome_id": null
                 }
               }

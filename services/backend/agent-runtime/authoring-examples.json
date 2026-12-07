@@ -281,7 +281,7 @@
         {
           "gap_description": "Synthetic missing knowledge for authoring examples.",
           "gap_kind": "KNOWLEDGE_GAP",
-          "id": "dapper:KnowledgeGap._391dOOJOcvb-82gpRPLrv0nJ54whN7J",
+          "id": "dapper:KnowledgeGap.OdT5ReD0uv2ufUmieTfA-fK3mR1IMTaX",
           "name": "Synthetic question",
           "text": "How do the synthetic relationships fit together?"
         }
@@ -360,7 +360,7 @@
         },
         {
           "id": "urn:reveal:local:synthetic-work:relationships:proposition-7",
-          "object_entity": "dapper:KnowledgeGap._391dOOJOcvb-82gpRPLrv0nJ54whN7J",
+          "object_entity": "dapper:KnowledgeGap.OdT5ReD0uv2ufUmieTfA-fK3mR1IMTaX",
           "proposition_kind": "BIOLOGICAL_INTERPRETATION",
           "relation": "urn:reveal:relation:candidate-gap-connection",
           "scope": "Synthetic instructions only; synthetic factor fit and trait, no biological inference.",
@@ -391,8 +391,9 @@
           ],
           "was_generated_by": "dapper:Activity.Zi3nCdqS0AsWex3BQfMEDuo8nLN905iF",
           "framing": [
-            "dapper:KnowledgeGap._391dOOJOcvb-82gpRPLrv0nJ54whN7J"
-          ]
+            "dapper:KnowledgeGap.OdT5ReD0uv2ufUmieTfA-fK3mR1IMTaX"
+          ],
+          "account_kind": "REPORT"
         }
       ],
       "used_edges": [

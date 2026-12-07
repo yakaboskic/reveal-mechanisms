@@ -4,7 +4,7 @@
 The snapshot is what evidence packages, catalogues and reference releases are minted with in process
 (evidence_package.DapperRuntime): a copy of the release's schema, identity, lint and tools files, and snapshot.json
 naming each file's SHA-256 and the snapshot's digest (SHA-256 of the sorted compact JSON file-hash mapping with a
-trailing newline). Usage: scripts/build_dapper_snapshot.py services/backend/vendor/dapper-0.3.0-a1 data/dapper/0.3.0-a1
+trailing newline). Usage: scripts/build_dapper_snapshot.py services/backend/vendor/dapper-0.3.1 data/dapper/0.3.1
 """
 import hashlib
 import json

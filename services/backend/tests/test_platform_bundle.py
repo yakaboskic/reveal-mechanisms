@@ -67,7 +67,7 @@ def source(tmp_path):
     pinned_model(root)
     for path in ('services/backend/src/reveal_backend/app.py', 'api/openapi.json', 'schema/gateway.schema.json',
                  'docs/evidence-package.md', 'services/backend/csl/apa.csl',
-                 'services/backend/agent-skills/example/SKILL.md', 'data/dapper/0.3.0-a1/snapshot.json'):
+                 'services/backend/agent-skills/example/SKILL.md', 'data/dapper/0.3.1/snapshot.json'):
         write(root, path, 'reviewed source\n')
     # Even an accidentally tracked credential or generated directory is excluded.
     for path in ('.env', '.runtime/private-job.json', '.venv/lib/private.py',
@@ -107,11 +107,11 @@ def test_fetch_export_is_allowlisted_hashed_and_self_contained(source, tmp_path)
     assert [line for line in dockerfile.splitlines() if line.startswith('COPY .deployment-assets')] == \
         ['COPY .deployment-assets/prompt-guard-2-22m /app/models/prompt-guard-2-22m']
     assert "verify_model('/app/models/prompt-guard-2-22m')" in dockerfile
-    # The one DAPPER release (0.3.0-a1) is vendored: its snapshot is copied, and the asset stage copies the release itself.
-    assert 'COPY data/dapper/0.3.0-a1 /app/data/dapper/0.3.0-a1' in dockerfile
-    assert 'data/dapper/0.2.0' not in dockerfile and 'data/dapper/2026-09-24-v8' not in dockerfile
-    assert 'COPY services/backend/vendor/dapper-0.3.0-a1 /source/services/backend/vendor/dapper-0.3.0-a1' in dockerfile
-    assert 'data/dapper/0.3.0-a1/snapshot.json' in manifest['files']
+    # The one DAPPER release (0.3.1) is vendored: its snapshot is copied, and the asset stage copies the release itself.
+    assert 'COPY data/dapper/0.3.1 /app/data/dapper/0.3.1' in dockerfile
+    assert 'data/dapper/0.2.0' not in dockerfile and 'data/dapper/2026-09-24-v8' not in dockerfile and '0.3.0-a1' not in dockerfile
+    assert 'COPY services/backend/vendor/dapper-0.3.1 /source/services/backend/vendor/dapper-0.3.1' in dockerfile
+    assert 'data/dapper/0.3.1/snapshot.json' in manifest['files']
     assert 'COPY data/gene-identity/hgnc-2026-10-06 /app/data/gene-identity/hgnc-2026-10-06' in dockerfile
     assert all('data/gene-identity/hgnc-2026-10-06/' + name in manifest['files']
                for name in ('manifest.json', 'hgnc_complete_set.tsv.gz', 'withdrawn.tsv.gz'))

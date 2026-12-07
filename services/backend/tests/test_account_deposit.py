@@ -1,6 +1,6 @@
 """The deposit form of an agent job's Scientific Account: each quote located by ValueLocator in the file the agent
 saved, each File with REVEAL's checksum and the URL it came from, each Activity with the command REVEAL saw run, one
-mint with the vendored DAPPER 0.2.1-a1, then conversion to DAPPER 0.3.0-a1 by that release's own converter."""
+mint with the vendored DAPPER 0.2.1-a1, then conversion to DAPPER 0.3.1 by that release's own converter."""
 import hashlib
 import json
 import subprocess
@@ -93,8 +93,8 @@ class AccountDepositTests(unittest.TestCase):
             self.assertNotIn(absent, serialized)
         account = document['scientific_accounts'][0]
         self.assertEqual({key: summary[key] for key in ('account_id', 'dapper_version', 'claims', 'value_locators')},
-                         {'account_id': account['id'], 'dapper_version': '0.3.0-a1', 'claims': 1, 'value_locators': 2})
-        # Deposited in 0.3.0-a1: the account is framed by its question, not given one.
+                         {'account_id': account['id'], 'dapper_version': '0.3.1', 'claims': 1, 'value_locators': 2})
+        # Deposited in 0.3.1: the account is framed by its question, not given one.
         self.assertNotIn('question', account); self.assertEqual(account['framing'], [document['knowledge_gaps'][0]['id']])
         self.assertIsInstance(summary['conversion_notes'], list)
         self.assertEqual([(paper['path'], paper['url'], paper['derived_from'], paper['evidence_items'], paper['media_type']) for paper in summary['papers']],
@@ -127,7 +127,7 @@ class AccountDepositTests(unittest.TestCase):
         self.assertNotEqual(named['scientific_accounts'][0]['id'], plain['scientific_accounts'][0]['id'])
 
     def test_ids_of_untouched_nodes_are_the_ones_the_pinned_release_mints(self):
-        """0.2.0 (the pinned release that gates the account), 0.2.1-a1 (which mints it) and 0.3.0-a1 (which it is
+        """0.2.0 (the pinned release that gates the account), 0.2.1-a1 (which mints it) and 0.3.1 (which it is
         converted to and deposited in) share one identity scheme, so a node neither the rewrite nor the conversion
         touches keeps its id across the three."""
         document, _ = self.deposit(self.account(), attribute_requester=True)
@@ -337,7 +337,7 @@ class AccountDepositTests(unittest.TestCase):
             self.deposit(self.model({**linked, 'dismech_disease_term': 'MONDO:9999999'}))
 
     def test_the_vendored_dapper_is_the_recorded_commit_and_reproduces_its_own_vectors(self):
-        self.assertEqual(set(deposit.verify_vendor()), {'0.2.1-a1', '0.3.0-a1'})
+        self.assertEqual(set(deposit.verify_vendor()), {'0.2.1-a1', '0.3.1'})
         vendor = json.loads((deposit.VENDOR / 'VENDOR.json').read_text())
         self.assertEqual((vendor['version'], vendor['commit'][:7]), ('0.2.1-a1', '1611a98'))
         for name, digest in vendor['files'].items():
@@ -354,7 +354,7 @@ class AccountDepositTests(unittest.TestCase):
 
     def test_the_release_deposited_in_is_the_recorded_commit_and_reproduces_its_own_vectors(self):
         vendor = json.loads((deposit.DEPOSIT_VENDOR / 'VENDOR.json').read_text())
-        self.assertEqual((vendor['version'], vendor['commit'][:7]), ('0.3.0-a1', '92368e0'))
+        self.assertEqual((vendor['version'], vendor['commit'][:7]), ('0.3.1', 'af60812'))
         for name, digest in vendor['files'].items():
             self.assertEqual(hashlib.sha256((deposit.DEPOSIT_VENDOR / name).read_bytes()).hexdigest(), digest, name)
         program = ("import json,sys\nfrom pathlib import Path\nroot=Path(sys.argv[1])\nsys.path[:0]=[str(root/'identity')]\n"

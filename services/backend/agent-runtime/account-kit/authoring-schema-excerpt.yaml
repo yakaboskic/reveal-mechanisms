@@ -1,17 +1,25 @@
-# DAPPER authoring excerpt generated from vendor/dapper-0.3.0-a1 (DAPPER 0.3.0-a1) at 92368e0dcf20.
+# DAPPER authoring excerpt generated from vendor/dapper-0.3.1 (DAPPER 0.3.1) at af6081299b8d.
 # Document arrays: activities (Activity), causal_estimands (CausalEstimand), causal_graphs (CausalGraph), causal_links (CausalLink), causal_variables (CausalVariable), claims (Claim), claim_scores (ClaimScore), discriminating_experiments (DiscriminatingExperiment), evidence_items (EvidenceItem), files (File), genetic_associations (GeneticAssociation), genetic_effect_estimates (GeneticEffectEstimate), genotype_variables (GenotypeVariable), hypotheses (Hypothesis), knowledge_gaps (KnowledgeGap), propositions (Proposition), questions (Question), scientific_accounts (ScientificAccount); edges go in was_generated_by_edges, was_derived_from_edges and used_edges.
 classes:
   ScientificAccount:
     is_a: HashableNode
-    description: An attributed scientific account organized as framing, context, claims, and optional closing. It
-      is not a Claim and has no aggregate proposition or score. Its framing is one or more Questions, KnowledgeGaps
-      or Hypotheses, in order; a Hypothesis proposes an existing Proposition for investigation without asserting
-      it. Membership and order do not imply causation or evidential support.
+    description: An attributed scientific account organized as optional framing, context, claims, and optional closing.
+      It is not a Claim and has no aggregate proposition or score. Its framing, when it has one, is one or more
+      Questions, KnowledgeGaps or Hypotheses, in order; a Hypothesis proposes an existing Proposition for investigation
+      without asserting it. Membership and order do not imply causation or evidential support.
     slots:
-      framing: "Framing, required, list \u2014 Ordered, distinct Questions, KnowledgeGaps and Hypotheses this account\
-        \ addresses. An account may, for example, pose a question and propose a hypothesis in response."
-      context: "string, required \u2014 Authored description of approach, scope and analytical model. Material proposition\
-        \ scope must also remain on the proposition when reused."
+      framing: "Framing, list \u2014 Ordered, distinct Questions, KnowledgeGaps and Hypotheses this account addresses.\
+        \ An account may, for example, pose a question and propose a hypothesis in response. Optional: an account\
+        \ that sets out no question, gap or hypothesis of its own (a methods paragraph, a figure legend, a description)\
+        \ has none, and must not be given one written to fill the field."
+      account_kind: "AccountKindEnum, required \u2014 What the account is an account of. The checks require the\
+        \ fields that kind has and refuse the ones it must not have."
+      describes: "uriorcurie, list \u2014 What a describing account is an account of, in order: the Activities of\
+        \ a PROCEDURE account, the File of a DISPLAY account, the Activity (and any File) of a MODEL account. An\
+        \ account has component Claims or describes something, not both."
+      context: "string \u2014 Authored description of approach, scope and analytical model. Material proposition\
+        \ scope must also remain on the proposition when reused. Optional: a describing account, and an account\
+        \ whose approach is fully given by the Activities its Claims name, has none."
       assumptions: "string, list \u2014 Assumptions taken as given here, not claims assessed by this work."
       explanatory_model: "ExplanatoryModel \u2014 Optional explanatory model being considered; distinct from the\
         \ analytical method."
@@ -20,8 +28,9 @@ classes:
       identified_gaps: "KnowledgeGap, list \u2014 KnowledgeGaps this account identifies as a result, such as the\
         \ critical untested link of its model. Unlike `framing`, which says what the account set out to address,\
         \ these are findings; a later account can take one as its framing."
-      component_claims: "Claim, required, list \u2014 Ordered, distinct claim references. At least one claim appears\
-        \ before the optional closing. Accounts do not nest in the initial profile."
+      component_claims: "Claim, list \u2014 Ordered, distinct claim references. At least one claim appears before\
+        \ the optional closing. Accounts do not nest in the initial profile. An account that argues has at least\
+        \ one; an account that `describes` something has none."
       conclusion_claims: "Claim, list \u2014 Ordered subset of component_claims expressed in the closing. New scientific\
         \ conclusions must be explicit Claims, not just closing prose."
       closing_remarks: "string \u2014 Optional editorial synthesis or limitations; does not create an additional\
@@ -29,15 +38,21 @@ classes:
       was_generated_by: "uriorcurie, required \u2014 The Activity that generated/packaged this returned result."
       was_derived_from: "uriorcurie, list \u2014 Upstream resource(s) (CURIEs) this one was derived from."
       was_attributed_to: "uriorcurie, required, list \u2014 Agent(s) (CURIEs) this resource is attributed to."
+      name: "string \u2014 Optional human-readable label. Excluded from the digest: renaming the record, or leaving\
+        \ the name off, does not change its `id`."
       id: "string, required \u2014 Unique identifier for a node \u2014 a CURIE shorthand or a full URI. For a Dataset\
         \ this is its persistent identifier (e.g. a DOI)."
-      name: "string \u2014 Human-readable name/label for a node."
   Proposition:
     is_a: HashableNode
     description: The content being asserted or evaluated, independent of a particular assessment, score, or execution.
       A text statement is required; a structured subject-predicate-object form is optional. DAPPER identifiers address
       the representation, not a guarantee of semantic equivalence between paraphrases.
     slots:
+      about_entities: "uriorcurie, list \u2014 Identifiers of the entities the statement names (genes, variants,\
+        \ diseases, cell types, compounds, datasets, software), in the order it names them. For a statement that\
+        \ is not written as a subject-relation-object triple, or that names more than two entities, so it can still\
+        \ be found and joined by what it is about. Entity context only: the list asserts no relation between its\
+        \ members. Omit rather than invent an identifier."
       statement: "string, required \u2014 Self-contained proposition text, including its scientific scope but excluding\
         \ a particular assessor's confidence and execution metadata."
       subject_entity: "uriorcurie \u2014 Subject of the optional structured proposition."
@@ -57,11 +72,11 @@ classes:
         \ or structural causal model) elaborating this proposition's content."
       contexts: "Context, list \u2014 Typed settings a record applies to: what a Dataset represents or an Activity\
         \ targets, where a Proposition is claimed to hold, or where an EvidenceItem's evidence was obtained. Kinds\
-        \ are defined in biology.yaml (ancestry, trait, tissue, cell type, cell line, organism). At most one context\
-        \ of each kind. Contexts are part of identity, including their order, so list them sorted by context_type.\
-        \ Omit when none applies."
-      id: string, required
+        \ are defined in biology.yaml (ancestry, trait, tissue, cell type, cell line, organism, developmental stage).\
+        \ At most one context of each kind. Contexts are part of identity, including their order, so list them sorted\
+        \ by context_type. Omit when none applies."
       name: string
+      id: string, required
   Claim:
     is_a: HashableNode
     description: An attributed assertion or assessment of a Proposition, produced by a particular activity. This
@@ -77,6 +92,9 @@ classes:
       evidence_basis: "EvidenceBasisEnum \u2014 What the direction rests on relative to the proposition's contexts:\
         \ in-context evidence, analogy, indirect evidence, or none (UNTESTED). Stated by the assessor; the evidence\
         \ items' contexts let a reader check it. Omission means not stated."
+      assertion_strength: "AssertionStrengthEnum \u2014 How strongly the asserting agent commits, as its wording\
+        \ shows: asserted, suggested or speculated. Keeps a paper's hedges (\"may\", \"suggests\") from being read\
+        \ as flat assertions. Omission means not recorded, not ASSERTED."
       status: "ClaimStatusEnum \u2014 Review status of this assessment, independent of proposition content."
       has_score: "ClaimScore, list \u2014 Scores assessing this claim's proposition, each retaining its metric and\
         \ meaning."
@@ -88,8 +106,8 @@ classes:
       was_generated_by: uriorcurie, required
       was_derived_from: uriorcurie, list
       was_attributed_to: uriorcurie, required, list
-      id: string, required
       name: string
+      id: string, required
   EvidenceItem:
     is_a: HashableNode
     description: Evidence used in an attributed assessment of a target proposition. Its `contexts` say where the
@@ -100,11 +118,11 @@ classes:
       rather than the owning Claim, so Claim -> EvidenceItem -> Proposition has no back-reference cycle. Reuse across
       Claims requires the same target and interpretation.
     slots:
+      value_locators: "ValueLocator, list \u2014 Exact file spans grounding this evidence at the result-file boundary;\
+        \ the preferred grounding for evidence read directly from a result file. Added in 0.3.0-a1."
       source_claims: "Claim, list \u2014 Source assessments used as evidence; not automatically accepted as true.\
         \ Optional since 0.3.0-a1, so evidence read directly from a result file can ground in value_locators without\
         \ a synthetic intermediate claim."
-      value_locators: "ValueLocator, list \u2014 Exact file spans grounding this evidence at the result-file boundary;\
-        \ the preferred grounding for evidence read directly from a result file. Added in 0.3.0-a1."
       target_proposition: "Proposition \u2014 Proposition to which direction and explanation apply."
       context: "string \u2014 Analytical or biological model context needed to interpret this evidence use."
       assumptions: "string, list \u2014 Assumptions licensing this interpretation; not claims assessed by this work."
@@ -121,7 +139,9 @@ classes:
         \ other variables (a sibling gene, another readout) bears on it only indirectly. Add a CausalVariable for\
         \ a variable the model lacks."
       evidence_source: "string \u2014 Where the evidence was drawn from (database, deep-research run, ...)."
-      snippet: "string \u2014 Verbatim quoted passage supporting the claim."
+      snippet: "string \u2014 Verbatim quoted passage supporting the claim, taken from the source this item names\
+        \ (`reference`, or the File in `was_derived_from`). A sentence of one paper that cites another is not a\
+        \ passage of the cited paper: quote it only on evidence whose source is the citing paper."
       explanation: "string \u2014 Curator/agent rationale for how the passage or source claims bear on the target\
         \ proposition."
       from_nanopub: "uriorcurie \u2014 The nanopublication this evidence is drawn from, when the evidence is itself\
@@ -131,28 +151,83 @@ classes:
       was_derived_from: uriorcurie, list
       was_attributed_to: uriorcurie, list
       contexts: Context, list
-      id: string, required
       name: string
+      id: string, required
   ClaimScore:
     is_a: HashableNode
-    description: One explicitly typed quantitative assessment. A Claim links the score to its proposition and provenance.
+    description: 'One explicitly typed quantitative assessment. A Claim links the score to its proposition and provenance.
       Values are not interchangeable across metrics, and a factor loading must not be relabeled as a probability.
+      A score usually reports a value. A result reported without one ("n = 7, P < 0.05", "p = 0.83", "across 18,249
+      patients") is a score with no value that carries the statistics given: a p-value, a test, a sample size, an
+      interval. A span of several estimates ("hazard ratios ranged from 1.62 to 1.88 across three groups") is a
+      score with no value whose interval is that span. Without a value, score_kind and metric are given only when
+      the source names them, and at least one statistic is given. STATO calls each such number a statistic (STATO:0000039);
+      OBI:0000175 is p-value. Since 0.3.0-a1 `value` is optional.'
     slots:
-      score_kind: "ClaimScoreKindEnum, required \u2014 Mathematical kind of the value."
-      value: "float, required \u2014 Reported numeric value on the metric's scale."
-      metric: "string, required \u2014 Exact source metric or output-column name; never inferred from the value."
+      value_locators: "ValueLocator, list \u2014 Where the score's numbers are found in deposited files: the value,\
+        \ or for a score with no value one of its statistics, each read by a ValueLocator (a byte span of a text\
+        \ file, a cell of a workbook). Not part of the score's identity: finding a number in a file says nothing\
+        \ new about what the paper reported, and must not give a deposited encoding new ids. Added in 0.3.0-a1."
+      value_derivations: "ValueDerivation, list \u2014 How the score's value is computed from values read in deposited\
+        \ files, when no single cell holds it (a sum, a mean, a percentage of two counts). Not part of the score's\
+        \ identity, as value_locators."
+      score_kind: "ClaimScoreKindEnum \u2014 Mathematical kind of the value. Required with a value; without one,\
+        \ the kind of the quantity the statistics are about, only when the source makes it plain (a range of hazard\
+        \ ratios is EFFECT_ESTIMATE)."
+      value: "float \u2014 Reported numeric value on the metric's scale. Omitted when the source reports the result\
+        \ without a point estimate."
+      metric: "string \u2014 Exact source metric or output-column name; never inferred from the value. Required\
+        \ with a value; without one, given only when the source names it."
       interpretation: "string, required \u2014 What is estimated, its scale, and (for probabilities) the event and\
         \ conditioning data/model. A posterior for a latent variable is not automatically a probability that a biological\
-        \ mechanism is true."
-      id: string, required
+        \ mechanism is true. Without a value, what the statistics are about (\"difference in phagocytosis index\
+        \ between edited and unedited macrophages\")."
+      unit: "string \u2014 Unit or scale of value as the source gives it (\"%\", \"fold\", \"\xC5\", \"mmol/l\"\
+        , \"days\"). Omit for a pure number."
+      value_qualifier: "ValueQualifierEnum \u2014 Set when the source gives a bound or an approximation: \"over\
+        \ fourfold\" is value 4, unit fold, GREATER_THAN. Omission means the value is exact as reported. A bound\
+        \ that is itself approximate (\"less than around 30\") is the bound with value_approximate."
+      value_approximate: "boolean \u2014 True when a bound is itself approximate: \"less than around 30\" is value\
+        \ 30, LESS_THAN, value_approximate true. Only with a bound (GREATER_THAN, AT_LEAST, LESS_THAN, AT_MOST);\
+        \ \"around 30\" alone is APPROXIMATELY. Added in 0.3.0-a1."
+      interval_lower: "float \u2014 Lower end of the interval reported around value, on the same scale."
+      interval_upper: "float \u2014 Upper end of the interval reported around value, on the same scale."
+      interval_type: "string \u2014 What the interval is, as reported: \"95% confidence interval\", \"interquartile\
+        \ range\", \"range\". Expected with interval_lower and interval_upper. For a score with no value whose interval\
+        \ is the span of several estimates, say so and name them (\"range of the hazard ratios for Black, South\
+        \ Asian and mixed ethnicity\"). Set interval_kind ESTIMATE_RANGE for such a span."
+      interval_kind: "IntervalKindEnum \u2014 What kind of interval it is. ESTIMATE_RANGE marks a span of several\
+        \ estimates, which has no value. Added in 0.3.0-a1."
+      standard_error: "float \u2014 Standard error of the value, on the same scale."
+      p_value: "float \u2014 The reported p-value of the test of this value."
+      p_value_qualifier: "ValueQualifierEnum \u2014 Set when the p-value is reported as a bound (\"P < 0.001\" is\
+        \ p_value 0.001, LESS_THAN)."
+      statistical_test: "string \u2014 The test that gave the p-value, as named in the source (\"two-sided Wilcoxon\
+        \ signed-rank test\")."
+      sample_size: "integer \u2014 Number of individuals, samples or other units the value was computed from."
+      sample_unit: "string \u2014 What sample_size counts when not individuals (\"donors\", \"independent experiments\"\
+        , \"protein domains\")."
       name: string
+      id: string, required
   File:
     is_a: HashableNode
     description: A single file used or generated by an Activity, including local, intermediate, and published artifacts.
       Input, intermediate, and output are roles established by Used and WasGeneratedBy edges, not separate file
       types. No C2M2 registration or DRS service is required. C2M2File specializes this class with C2M2 identifiers
-      and portal metadata.
+      and portal metadata. A figure or table of a paper is a File; the source-data slots say where the values it
+      shows are, or that a search found none a reader can get.
     slots:
+      source_data: "File, list \u2014 Released files that hold the values a figure, panel or table shows (a journal's\
+        \ source data, a supplementary table, a released results file). Not part of the display's identity, so a\
+        \ trace can add it to a record the encoding wrote."
+      source_data_sheet: "string \u2014 The worksheet of a source_data workbook that holds the display's values,\
+        \ by its name, when the workbook has a sheet per display."
+      source_data_status: "SourceDataStatusEnum \u2014 What a provenance trace's search for the display's data found:\
+        \ RELEASED with `source_data`, or why there is none a reader can get (NOT_OPEN, ON_REQUEST, NO_SOURCE_DATA).\
+        \ Absent when no trace looked."
+      source_data_searched: "string \u2014 Where the search for the display's data looked, when it found none a\
+        \ reader can get (\"Source Data files 1-19, Supplementary Tables 1-6, GEO GSE123, github.com/x/y at 3f2a1c9:\
+        \ no file with Fig. 3 values\")."
       description: "string \u2014 Free-text description of the file."
       filename: "string \u2014 The file's name."
       md5: "string \u2014 Base64-encoded MD5 checksum of the file."
@@ -163,7 +238,7 @@ classes:
         \ or s3://bucket/intermediate.tsv). Moving the file does not change its DAPPER identity. This is distinct\
         \ from C2M2File.local_id, which is the source system's identifier and retains its hashable semantics."
       id: string, required
-      name: string
+      name: "string \u2014 Human-readable name/label for a node."
   Activity:
     is_a: HashableNode
     description: A PROV activity that generated or packaged the returned result (e.g. NIH MCP Gateway dataset packaging,
@@ -182,6 +257,17 @@ classes:
       software_name: "string \u2014 Name of the software that performed the activity."
       software_version: "string \u2014 Version of the software that performed the activity."
       generated_at_time: "datetime \u2014 When the activity ran."
+      technique: "uriorcurie \u2014 The kind of process this activity is, as an ontology term: an OBI assay, material\
+        \ processing or data transformation, a STATO test, an EDAM operation (OBI:0000661 for an ELISA). The term's\
+        \ place in its ontology says what broad kind of work it is (under OBI:0000070 assay, COB:0000110 material\
+        \ processing, OBI:0200000 data transformation, OBI:0001928 selection, ...), so DAPPER keeps no enumeration\
+        \ of activity kinds. Unlike `activity_type`, a free label."
+      pipeline: "Pipeline \u2014 The Pipeline this activity ran. Its inputs and outputs are the activity's Used\
+        \ and WasGeneratedBy edges, each naming the pipeline's `port`; the intermediate files are the pipeline's\
+        \ business and are not recorded. Added in 0.3.0-a1."
+      steps: "ActivityStep, list \u2014 What was done, step by step, in the order done. The position in the list\
+        \ is the order (schema:position; BioCompute `step_number`; `pplan:isPreceededBy` between neighbours). Part\
+        \ of the activity's identity, including the order."
       has_lineage_step: "uriorcurie, list \u2014 LineageStep CURIEs making up this activity's ordered provenance\
         \ lineage."
       has_agentic_workspace: "uriorcurie, list \u2014 AgenticWorkspace id(s) from which this activity can be re-run\
@@ -198,6 +284,9 @@ classes:
       \ dig.geneset \"data input\" and \"metadata input\" edge labels; the specific role is carried by `edge_role`\
       \ (ProvEdgeRoleEnum)."
     slots:
+      port: "string \u2014 On an edge to or from an Activity that ran a Pipeline, the pipeline's input or output\
+        \ the entity fills, by its id in the definition file (a CWL input or output id, a Nextflow param). Workflow\
+        \ Run RO-Crate links the file to the workflow's FormalParameter with schema:exampleOfWork. Added in 0.3.0-a1."
       edge_role: "ProvEdgeRoleEnum \u2014 Which dig.geneset edge label this reifies."
       subject: "uriorcurie \u2014 The subject node of an Edge (its `id`/CURIE)."
       predicate: "uriorcurie \u2014 The predicate (relationship type) of an Edge."
@@ -230,6 +319,7 @@ classes:
         \ only that the cause makes some difference to the effect."
       effect_direction: "EffectDirectionEnum \u2014 How raising the cause changes the effect. Omission means the\
         \ direction is not stated."
+      about_entities: uriorcurie, list
       statement: string, required
       subject_entity: "uriorcurie \u2014 Not used on a CausalLink; the cause variable names the entity."
       relation: "uriorcurie \u2014 Not used on a CausalLink; use causal_relation."
@@ -241,8 +331,8 @@ classes:
       proposition_kind: PropositionKindEnum
       explanatory_model: ExplanatoryModel
       contexts: Context, list
-      id: string, required
       name: string
+      id: string, required
   CausalGraph:
     is_a: ExplanatoryModel
     description: 'A causal model as a directed graph over an explicit set of variables. Each entry in `links` places
@@ -281,16 +371,16 @@ classes:
     description: An inquiry to be addressed, independent of a proposed answer or assessment. Accounts can share
       the same question and propose different hypotheses in response.
     slots:
-      text: "string, required \u2014 The inquiry expressed in natural language."
-      scope: "string \u2014 Biological or analytical setting that bounds this framing."
       about_entities: "uriorcurie, list \u2014 Identifiers of diseases, genes, mechanisms, phenotypes, or other\
         \ entities that this framing concerns. These supply entity context, not proposed answers or evidence. Omit\
         \ when unavailable; do not invent identifiers."
+      text: "string, required \u2014 The inquiry expressed in natural language."
+      scope: "string \u2014 Biological or analytical setting that bounds this framing."
       was_generated_by: uriorcurie
       was_derived_from: uriorcurie, list
       was_attributed_to: uriorcurie, list
-      id: string, required
       name: string
+      id: string, required
   Hypothesis:
     is_a: Framing
     description: 'A Proposition put forward for investigation in an account. The Hypothesis only frames it: it neither
@@ -304,15 +394,15 @@ classes:
         \ if one is the whole explanation, the other is not. Each proposition carries its own explanatory model,\
         \ and Claims assess each separately. Name the relation on the later hypothesis only; identity cannot hold\
         \ a cycle."
+      about_entities: uriorcurie, list
       text: "string \u2014 The framing in natural language: the question asked, the gap, or how the account frames\
         \ its hypothesis. Required for Question and KnowledgeGap."
       scope: string
-      about_entities: uriorcurie, list
       was_generated_by: uriorcurie
       was_derived_from: uriorcurie, list
       was_attributed_to: uriorcurie, list
-      id: string, required
       name: string
+      id: string, required
   KnowledgeGap:
     is_a: Framing
     description: Knowledge identified as missing. text expresses the inquiry the gap raises; gap_description states
@@ -323,14 +413,14 @@ classes:
       gap_description: "string, required \u2014 The specific missing knowledge the gap identifies."
       concerns: "Proposition, list \u2014 Propositions whose truth is the missing knowledge, e.g. the one untested\
         \ CausalLink a mechanism depends on. The gap does not assess them."
+      about_entities: uriorcurie, list
       text: "string, required \u2014 The inquiry the gap raises, in natural language."
       scope: string
-      about_entities: uriorcurie, list
       was_generated_by: uriorcurie
       was_derived_from: uriorcurie, list
       was_attributed_to: uriorcurie, list
-      id: string, required
       name: string
+      id: string, required
   GenotypeVariable:
     is_a: CausalVariable
     description: 'Allele dosage at one variant: the number of copies (0, 1 or 2) of `effect_allele`. Alleles are
@@ -357,6 +447,7 @@ classes:
         \ a trait's level, or a gene's expression in a tissue."
       association_kind: "GeneticAssociationKindEnum, required \u2014 What co-varies with the genotype (a disease\
         \ or trait, or a QTL's molecular phenotype)."
+      about_entities: uriorcurie, list
       statement: string, required
       subject_entity: "uriorcurie \u2014 Not used on a GeneticAssociation; the genotype names the variant."
       relation: "uriorcurie \u2014 Not used on a GeneticAssociation."
@@ -367,8 +458,8 @@ classes:
       proposition_kind: PropositionKindEnum
       explanatory_model: ExplanatoryModel
       contexts: Context, list
-      id: string, required
       name: string
+      id: string, required
   GeneticEffectEstimate:
     is_a: ClaimScore
     description: The size of a genetic effect or association per copy of the effect allele of the GenotypeVariable
@@ -376,9 +467,6 @@ classes:
       `effect_scale`; the sign follows the effect allele.
     slots:
       effect_scale: "EffectScaleEnum, required \u2014 The scale an effect is expressed on."
-      standard_error: "float \u2014 Standard error of the estimate, on the same scale."
-      p_value: "float \u2014 The reported p-value."
-      sample_size: "integer \u2014 Number of individuals (or samples) in the analysis."
       effect_allele_frequency: "float \u2014 Frequency of the effect allele in the analysed population."
       study_scope: "GeneticStudyScopeEnum \u2014 Genome-wide or candidate-gene. Omission means not stated."
       meta_analysis: "boolean \u2014 True when the estimate combines several studies or cohorts (state how many\
@@ -387,12 +475,27 @@ classes:
       number_of_cases: "integer \u2014 Cases in a case-control analysis; `sample_size` is their total with controls\
         \ when given."
       number_of_controls: "integer \u2014 Controls in a case-control analysis."
+      value_locators: ValueLocator, list
+      value_derivations: ValueDerivation, list
       score_kind: "ClaimScoreKindEnum, required, always EFFECT_ESTIMATE \u2014 Always EFFECT_ESTIMATE."
-      value: float, required
+      value: "float, required \u2014 The estimate; a genetic effect estimate always has one."
       metric: string, required
       interpretation: string, required
-      id: string, required
+      unit: string
+      value_qualifier: ValueQualifierEnum
+      value_approximate: boolean
+      interval_lower: float
+      interval_upper: float
+      interval_type: string
+      interval_kind: IntervalKindEnum
+      standard_error: float
+      p_value: float
+      p_value_qualifier: ValueQualifierEnum
+      statistical_test: string
+      sample_size: integer
+      sample_unit: string
       name: string
+      id: string, required
   CausalEstimand:
     is_a: Proposition
     description: 'A causal quantity defined in a model: the effect of a treatment on an outcome under stated interventions,
@@ -413,6 +516,7 @@ classes:
       mediator: "CausalVariable \u2014 The mediator, for a direct or indirect effect."
       interventions: "Intervention, list \u2014 The interventions that define the contrast: the treatment's value\
         \ and reference value, and for a CONTROLLED_DIRECT_EFFECT the mediator's fixed value."
+      about_entities: uriorcurie, list
       statement: string, required
       subject_entity: "uriorcurie \u2014 Not used on a CausalEstimand; the treatment variable names the entity."
       relation: "uriorcurie \u2014 Not used on a CausalEstimand."
@@ -423,8 +527,8 @@ classes:
       proposition_kind: PropositionKindEnum
       explanatory_model: ExplanatoryModel
       contexts: Context, list
-      id: string, required
       name: string
+      id: string, required
   Intervention:
     is_a: null
     description: Setting one variable to a value, contrasted with a reference value (`do(X = value)` rather than
@@ -477,7 +581,8 @@ classes:
     description: 'A typed statement of the setting a record applies to, such as the ancestry group a dataset represents
       or the trait an analysis targets. Abstract: core says only that records can have contexts, and domain modules
       define the kinds (biology.yaml: AncestryContext, TraitContext, TissueContext, CellTypeContext, CellLineContext,
-      OrganismContext). A value object without its own identifier; it is part of the owning record''s identity.'
+      OrganismContext, DevelopmentalStageContext). A value object without its own identifier; it is part of the
+      owning record''s identity.'
     slots:
       context_type: "string, required \u2014 The concrete Context class, e.g. `AncestryContext`. Hashed with the\
         \ rest of the context, so different kinds never collide."
@@ -523,7 +628,33 @@ classes:
         \ for atrial fibrillation as the KPN catalog names it, or a MONDO disease or EFO trait term, over a source\
         \ abbreviation such as AF. External trait definitions remain in their catalog; no local trait node is required."
       context_type: string, required
+  DevelopmentalStageContext:
+    is_a: Context
+    description: 'The developmental or life-cycle stage a record applies to: an embryonic day, a postnatal age,
+      a fetal week. Developmental findings often hold at one stage only, so the stage is part of where a proposition
+      holds.'
+    slots:
+      developmental_stage: "uriorcurie, required \u2014 Life-cycle stage term: Mouse Developmental Stages (MmusDv)\
+        \ for mouse, e.g. MmusDv:0000026 (Theiler stage 19, embryonic day 11.5); Human Developmental Stages (HsapDv)\
+        \ for human, e.g. HsapDv:0000054 (17th week post-fertilization); UBERON life-cycle stages for other species,\
+        \ e.g. UBERON:0000068 (embryo stage). The same choice as the CELLxGENE 5.3.0 schema's development stage.\
+        \ Use the most specific term the source supports."
+      context_type: string, required
 enums:
+  AccountKindEnum:
+    PREMISE: 'What was known and what was missing: Claims of earlier work, each with its reference, arriving at
+      a gap, a question or an aim.'
+    REPORT: One piece of work and what it showed. Its Claims were generated by an Activity.
+    APPRAISAL: 'What findings mean, their limits and what should follow: Claims whose evidence names other Claims.'
+    PROCEDURE: How work was done. The account `describes` one or more Activities, whose `steps` carry the content,
+      and holds no Claims.
+    DISPLAY: What a figure or table shows. The account `describes` its File and holds no Claims.
+    MODEL: 'What a model or system built for the work is and how its parts fit together: a neural network''s architecture,
+      the structure of a statistical or simulation model, a software pipeline''s design. The account `describes`
+      the Activity that is the model''s computation, whose `steps` are its stages in order (the precedent is BioCompute''s
+      pipeline steps), and may describe the File of its code or weights; it holds no Claims. What the model achieves
+      is a REPORT, and why it was built so an APPRAISAL. Not an ExplanatoryModel, which is a scientific account
+      of how something works in the world; not a PROCEDURE, which says how the work was done.'
   RelationKindEnum:
     ASSOCIATION: Co-variation in a population or dataset, with no claim about what an intervention would do.
     PREDICTION: One quantity predicts another under a stated model; predictive success alone is not causal or mechanistic
@@ -537,6 +668,9 @@ enums:
   PropositionKindEnum:
     RESULT: An observation, measurement, or output of a specified analysis.
     BIOLOGICAL_INTERPRETATION: Content about the biological system that results are used to understand.
+    METHOD: 'Content about how the work was done or how a method, model or instrument is built: a procedure, a design,
+      a parameter, a definition. True or false like any proposition (cells were stimulated for 24 hours; the network
+      has 48 blocks), but about the work, not about what it found.'
     UNSPECIFIED: The scope has not been classified.
   EvidenceDirectionEnum:
     SUPPORTS: The assessment favors the proposition.
@@ -555,6 +689,10 @@ enums:
       changing only the context makes it an analogy.
     UNTESTED: No evidence bearing on the proposition was found. Absence of evidence, recorded as a finding; the
       direction is omitted or UNKNOWN, never SUPPORTS, DISPUTES, MIXED or NEUTRAL.
+  AssertionStrengthEnum:
+    ASSERTED: Stated without a hedge, or with emphasis ("X is", "we show", "we demonstrate").
+    SUGGESTED: Offered as the reading the evidence favours ("suggests", "indicates", "consistent with", "most likely").
+    SPECULATED: Raised as a possibility or an expectation ("may", "might", "could", "we hypothesize", "we expect").
   ClaimStatusEnum:
     proposed: Put forward but not yet reviewed.
     canonical: Regarded by the assessor as the accepted explanation in the stated scope.
@@ -578,6 +716,33 @@ enums:
     EFFECT_ESTIMATE: Estimated effect on the scale named by metric; may be negative.
     LOADING: Factor loading or membership weight; not necessarily a probability.
     SCORE: Method-specific score whose scale is defined by interpretation.
+    MEASUREMENT: A measured or descriptive quantity named by metric (a mean, median, proportion, rate, accuracy,
+      length or duration), on the scale given by unit.
+    COUNT: A number of things (donors, loci, sequences); a non-negative whole number.
+  ValueQualifierEnum:
+    GREATER_THAN: The quantity is above the value ("over fourfold", "P > 0.05").
+    AT_LEAST: The quantity is the value or above ("at least three donors").
+    LESS_THAN: The quantity is below the value ("fewer than 10", "P < 0.001").
+    AT_MOST: The quantity is the value or below ("up to 20%").
+    APPROXIMATELY: The quantity is near the value ("around 90%", "nearly 5%").
+  IntervalKindEnum:
+    CONFIDENCE_INTERVAL: A confidence interval around the value (interval_type gives its level, "95%").
+    CREDIBLE_INTERVAL: A Bayesian credible interval around the value.
+    INTERQUARTILE_RANGE: The first and third quartiles. STATO's interquartile range is their difference, one number;
+      here the two ends are given.
+    OBSERVED_RANGE: The smallest and largest observation (STATO minimum and maximum observed value). STATO's range
+      (STATO:0000035) is their difference, one number; here the two ends are given.
+    ESTIMATE_RANGE: 'The lowest and highest of several estimates, one per group or analysis ("hazard ratios from
+      1.62 to 1.88 for Black, South Asian and mixed ethnicity"). Not an interval around one estimate: the score
+      has no value, and interval_type names the estimates. No vocabulary has this; STATO''s range is of observations.'
+  SourceDataStatusEnum:
+    RELEASED: A released file holds the displayed values (a journal's source data, a supplementary table, a released
+      results file); `source_data` names it.
+    NOT_OPEN: The values are in a deposit a reader must apply for, or are analysed in place and never released.
+      `source_data_searched` names the deposit; its Dataset carries the access_level.
+    ON_REQUEST: The paper says the data are available from the authors on request, and nothing is deposited.
+    NO_SOURCE_DATA: 'No source data: the search found no file, deposit or repository holding the displayed values.
+      `source_data_searched` says where it looked.'
   ProvEdgeRoleEnum:
     data_input: An input data entity an activity used (dig.geneset "data input").
     metadata_input: A reference/annotation entity an activity used (dig.geneset "metadata input"); same prov:used

@@ -205,7 +205,7 @@ def make_bundle(project_root: Path, request: ExecutionRequest):
                 'docs/evidence-package.md', 'docs/scientific-account-construction.md', 'docs/pigean-claim-model.md',
                 'docs/dapper-integration.md', 'docs/agent-evidence-integration.md', 'docs/scientific-account-linting.md',
                 'docs/evidence-claim-structure.md']
-    # A DAPPER 0.3.0-a1 account job's kit and the vendored release it authors in (box_remote.account_workspace).
+    # A DAPPER 0.3.1 account job's kit and the vendored release it authors in (box_remote.account_workspace).
     relative += [*('services/backend/agent-runtime/account-kit/' + name
                    for name in ('authoring-schema-excerpt.yaml', 'causality.md', 'example-genetics-experiment.yaml'))]
     vendored = json.loads((project_root / 'services/backend/agent-runtime/dapper-release.json').read_bytes())

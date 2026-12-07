@@ -320,10 +320,10 @@ def schema_of(value):
 
 
 # The DAPPER release a scientific_account job authors its account in, frozen with the job (account.dapper_version).
-# A job frozen without one authored in 0.2.0 and is converted to 0.3 at deposit; a 0.3.0-a1 job authors, lints and is
-# minted in the vendored 0.3.0-a1 release and deposited as written. Each names its release lock in agent-runtime/.
-ACCOUNT_DAPPER_LOCKS = {'0.3.0-a1': 'dapper-release.json'}
-ACCOUNT_DAPPER = '0.3.0-a1'
+# A 0.3.1 job authors, lints and is minted in the vendored 0.3.1 release and deposited as written; a job frozen in an
+# earlier release is refused (validate_account). Each names its release lock in agent-runtime/.
+ACCOUNT_DAPPER_LOCKS = {'0.3.1': 'dapper-release.json'}
+ACCOUNT_DAPPER = '0.3.1'
 
 
 def account_dapper_version(account):

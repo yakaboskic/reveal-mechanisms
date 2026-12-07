@@ -36,7 +36,7 @@ KINDS = {'scientific_accounts': 'account', 'claims': 'claim', 'propositions': 'p
          'evidence_items': 'evidence', 'datasets': 'dataset', 'files': 'file', 'c2m2_files': 'file',
          'activities': 'activity', 'gene_sets': 'gene_set', 'mechanisms': 'mechanism',
          'mechanistic_models': 'mechanistic_model', 'causal_steps': 'causal_step', 'organizations': 'organization',
-         # DAPPER 0.3.0-a1 accounts (deposited since the move to 0.3): the mechanism is a causal graph.
+         # DAPPER 0.3 accounts (0.3.0-a1 and later, deposited since the move to 0.3): the mechanism is a causal graph.
          'causal_links': 'causal_link', 'causal_variables': 'causal_variable',
          'persons': 'person', 'software': 'software', 'traits': 'trait'}
 FIELDS = {'was_derived_from': 'prov:wasDerivedFrom', 'was_generated_by': 'prov:wasGeneratedBy',
@@ -50,7 +50,7 @@ FIELDS = {'was_derived_from': 'prov:wasDerivedFrom', 'was_generated_by': 'prov:w
           'has_evidence': 'dapper:hasEvidence', 'component_claims': 'dapper:componentClaims',
           'conclusion_claims': 'dapper:conclusionClaims', 'step_subject': 'dapper:stepSubject',
           'step_object': 'dapper:stepObject', 'via_mechanism': 'dapper:viaMechanism',
-          # DAPPER 0.3.0-a1: an account's explanatory_model; a CausalLink's cause and effect; a CausalVariable's entity.
+          # DAPPER 0.3: an account's explanatory_model; a CausalLink's cause and effect; a CausalVariable's entity.
           # A model's `links` are inline entries, each naming its CausalLink (`link`); _Graph reads them.
           'explanatory_model': 'dapper:explanatory_model', 'cause': 'dapper:cause', 'effect': 'dapper:effect',
           'entity': 'dapper:entity', 'link': 'dapper:link'}

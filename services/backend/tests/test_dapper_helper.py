@@ -21,7 +21,7 @@ from reveal_backend.evidence_package import EvidenceBuildError, canonical_json, 
 from reveal_backend.runtime_config import CURRENT_DAPPER_SNAPSHOT
 from reveal_backend.scientific_account_lint import AccountValidationError, validate_scientific_account
 
-EXAMPLES = Path(__file__).resolve().parent/'fixtures'   # DAPPER 0.3.0-a1 examples (dapper examples/ at 92368e0)
+EXAMPLES = Path(__file__).resolve().parent/'fixtures'   # DAPPER 0.3.1 examples (dapper examples/ at 92368e0, converted by vendor/dapper-0.3.1/converter/migrate.py)
 
 
 def make_release(root):

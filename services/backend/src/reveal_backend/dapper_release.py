@@ -46,7 +46,7 @@ def provenance_key(root, lock_bytes, lock):
     return sha256(lock_bytes), head, tuple(_stat(p) for p in paths), tuple(_stat(root / d) for d in directories), entries
 
 
-# A vendored release (DAPPER 0.3.0-a1, the release scientific_account jobs author in) is a directory of files pinned by
+# A vendored release (DAPPER 0.3.1, the release every job authors in) is a directory of files pinned by
 # checksum in its lock, shipped with REVEAL rather than cloned from a git tag: `source: vendored`, with `path` the
 # directory under the project root. Its lock lists every code and schema file under the directory.
 VENDORED = 'vendored'

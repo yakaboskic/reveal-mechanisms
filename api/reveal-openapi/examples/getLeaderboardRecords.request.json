@@ -4,10 +4,10 @@
   "method": "GET",
   "path_template": "/v1/leaderboard/{view}/{entry_id}/records",
   "request": {
-    "url": "https://api.reveal.example.org/v1/leaderboard/accounts/dapper%3AScientificAccount.vp5Cf6LUg2TEzZLLzwLnQWiT9HtnMshd/records?metric=votes&evidence=all&scope=published&limit=20",
+    "url": "https://api.reveal.example.org/v1/leaderboard/accounts/dapper%3AScientificAccount.bl3pJukUqDP68mU25H_eKfcgbvgHBpa0/records?metric=votes&evidence=all&scope=published&limit=20",
     "path": {
       "view": "accounts",
-      "entry_id": "dapper:ScientificAccount.vp5Cf6LUg2TEzZLLzwLnQWiT9HtnMshd"
+      "entry_id": "dapper:ScientificAccount.bl3pJukUqDP68mU25H_eKfcgbvgHBpa0"
     },
     "query": {
       "metric": "votes",
@@ -58,12 +58,12 @@
             "traced": "Claims and accounts traced read each account’s stored provenance trace; scope=all adds private accounts as anonymous totals."
           },
           "view": "accounts",
-          "id": "dapper:ScientificAccount.vp5Cf6LUg2TEzZLLzwLnQWiT9HtnMshd",
+          "id": "dapper:ScientificAccount.bl3pJukUqDP68mU25H_eKfcgbvgHBpa0",
           "metric": "votes",
           "evidence": "all",
           "scope": "published",
           "entry": {
-            "id": "dapper:ScientificAccount.vp5Cf6LUg2TEzZLLzwLnQWiT9HtnMshd",
+            "id": "dapper:ScientificAccount.bl3pJukUqDP68mU25H_eKfcgbvgHBpa0",
             "kind": "account",
             "label": "Genes and gene programs in a shared CAD-in-T2D mechanism",
             "rank": 1,
@@ -87,7 +87,7 @@
               "gaps": 0
             },
             "orcid": null,
-            "account_id": "dapper:ScientificAccount.vp5Cf6LUg2TEzZLLzwLnQWiT9HtnMshd",
+            "account_id": "dapper:ScientificAccount.bl3pJukUqDP68mU25H_eKfcgbvgHBpa0",
             "gap_id": "dapper:KnowledgeGap.zNV20nhHamt-a4CeAktQQPoAivOJe6xk",
             "gap": {
               "id": "dapper:KnowledgeGap.zNV20nhHamt-a4CeAktQQPoAivOJe6xk",
@@ -108,12 +108,12 @@
           "withheld": 0,
           "items": [
             {
-              "id": "dapper:ScientificAccount.vp5Cf6LUg2TEzZLLzwLnQWiT9HtnMshd",
+              "id": "dapper:ScientificAccount.bl3pJukUqDP68mU25H_eKfcgbvgHBpa0",
               "kind": "account",
               "label": "Genes and gene programs in a shared CAD-in-T2D mechanism",
-              "url": "/accounts/dapper:ScientificAccount.vp5Cf6LUg2TEzZLLzwLnQWiT9HtnMshd",
+              "url": "/accounts/dapper:ScientificAccount.bl3pJukUqDP68mU25H_eKfcgbvgHBpa0",
               "account_ids": [
-                "dapper:ScientificAccount.vp5Cf6LUg2TEzZLLzwLnQWiT9HtnMshd"
+                "dapper:ScientificAccount.bl3pJukUqDP68mU25H_eKfcgbvgHBpa0"
               ],
               "claim_ids": [
                 "dapper:Claim.TsqJgibQNjkHLCocO-AIKxiPUgi3o5km",
@@ -149,5 +149,5 @@
       }
     }
   },
-  "curl": "curl -X GET 'https://api.reveal.example.org/v1/leaderboard/accounts/dapper%3AScientificAccount.vp5Cf6LUg2TEzZLLzwLnQWiT9HtnMshd/records?metric=votes&evidence=all&scope=published&limit=20' -H 'Accept: application/json'"
+  "curl": "curl -X GET 'https://api.reveal.example.org/v1/leaderboard/accounts/dapper%3AScientificAccount.bl3pJukUqDP68mU25H_eKfcgbvgHBpa0/records?metric=votes&evidence=all&scope=published&limit=20' -H 'Accept: application/json'"
 }

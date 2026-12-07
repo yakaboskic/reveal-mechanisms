@@ -17,7 +17,7 @@ def verified_test_release():
     lock = root / 'services/backend/agent-runtime/dapper-release.json'
     import json
     pinned = json.loads(lock.read_text())
-    # A vendored release (DAPPER 0.3.0-a1) is shipped in the repository and always verifies.
+    # A vendored release (DAPPER 0.3.1) is shipped in the repository and always verifies.
     vendored = [root / pinned['path']] if pinned.get('source') == 'vendored' else []
     candidates = [os.environ.get('REVEAL_DAPPER_ROOT'), *vendored, root / '.runtime/dapper', root / '.deployment-assets/dapper']
     return next((str(Path(path)) for path in candidates if path and verified_release(Path(path), lock)), None)

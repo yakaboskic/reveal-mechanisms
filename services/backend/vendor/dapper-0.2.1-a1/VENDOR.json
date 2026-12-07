@@ -3,7 +3,7 @@
   "ref": "chase/no-triple-limit",
   "commit": "1611a98d2094f297bf9d6b7f07c8a96e3db7d9ab",
   "version": "0.2.1-a1",
-  "purpose": "Identity code and schema of DAPPER 0.2.1-a1, used only to mint the Scientific Account a general agent job deposits (reveal_backend/account_deposit.py). Research accounts are authored, linted and minted with the pinned 0.2.0 release (agent-runtime/dapper-release.json); this copy never replaces it. Vendored from dapper #35 (0.2.1-a1 with no DAPPER-ID-1 size limit); ids are unchanged.",
+  "purpose": "Identity code and schema of DAPPER 0.2.1-a1, used by reveal_backend/account_deposit.py only: to mint an account document written in DAPPER 0.2 before the vendored 0.3.1 converter converts it, and to read back the classes (CausalStep) of accounts deposited in 0.2.1-a1. Every job authors, lints and mints in the release agent-runtime/dapper-release.json pins (0.3.1); this copy never replaces it. Vendored from dapper #35 (0.2.1-a1 with no DAPPER-ID-1 size limit); ids are unchanged.",
   "files": {
     "schema/dapper.yaml": "892ef71bd5a4bd249a0bf4c4b08a16858dc189e210c0ffbf113fb610eb1c9a68",
     "schema/claims.yaml": "af7f098d97bc0c9bcf1676a6e4f5176f85de0c1aa304c3342945c73b39d0e014",

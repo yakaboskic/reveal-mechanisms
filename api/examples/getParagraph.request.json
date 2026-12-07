@@ -4,12 +4,12 @@
   "method": "GET",
   "path_template": "/v1/paragraphs/{dapper_id}",
   "request": {
-    "url": "https://api.reveal.example.org/v1/paragraphs/dapper%3AParagraph.5KiFpEQVwr0xBSc44XxurEQsHe7Ot0j-?payload_sha256=c25c51505a9fc814b7b9d4a6974f6a6d6e670faefcffdbfa380ab9b0a87e0580",
+    "url": "https://api.reveal.example.org/v1/paragraphs/dapper%3AParagraph.GX38d1NHjRNVFWRfkOzAO1Py7Cq0DHMn?payload_sha256=d8b3fb8d2657de16484a1441853f2d968e3c7be1dfd609614049b6aec3c7fe83",
     "path": {
-      "dapper_id": "dapper:Paragraph.5KiFpEQVwr0xBSc44XxurEQsHe7Ot0j-"
+      "dapper_id": "dapper:Paragraph.GX38d1NHjRNVFWRfkOzAO1Py7Cq0DHMn"
     },
     "query": {
-      "payload_sha256": "c25c51505a9fc814b7b9d4a6974f6a6d6e670faefcffdbfa380ab9b0a87e0580"
+      "payload_sha256": "d8b3fb8d2657de16484a1441853f2d968e3c7be1dfd609614049b6aec3c7fe83"
     },
     "headers": {
       "Accept": "application/json"
@@ -21,10 +21,10 @@
       "content_type": "application/json",
       "examples": {
         "document": {
-          "root_id": "dapper:Paragraph.5KiFpEQVwr0xBSc44XxurEQsHe7Ot0j-",
+          "root_id": "dapper:Paragraph.GX38d1NHjRNVFWRfkOzAO1Py7Cq0DHMn",
           "schema": {
-            "schema_sha256": "cbe66896ba5c4cd630972b996d16009a3632d7efac818c6d98ec80c0b11fea39",
-            "dependency_snapshot_sha256": "253de6ce480bf7ce7714daae416b0ae368d2186ea7453b912b03bc4ef727640b",
+            "schema_sha256": "5c559482b33110a9b06be62493a932f6f2ae68d21f20bea3ab0bb5e0d3311131",
+            "dependency_snapshot_sha256": "1399023ba1f49848a1267744f521a5a666a9ccbb870d77e0adbda8d237165532",
             "identity_profile": "DAPPER-ID-1"
           },
           "document": {
@@ -687,7 +687,7 @@
             ],
             "scientific_accounts": [
               {
-                "id": "dapper:ScientificAccount.2NHiPvUfp0IFaE-8HIfyML9C7lwbuoCI",
+                "id": "dapper:ScientificAccount.bl3pJukUqDP68mU25H_eKfcgbvgHBpa0",
                 "name": "Genes and gene programs in a shared CAD-in-T2D mechanism",
                 "context": "A CAD-in-T2D evidence slice used to investigate the selected broader CAD gap. This authored design packet combines captured CFDE observations with explicitly illustrative KG membership assertions. No live agent ran.",
                 "component_claims": [
@@ -718,7 +718,8 @@
                 ],
                 "framing": [
                   "dapper:KnowledgeGap.zNV20nhHamt-a4CeAktQQPoAivOJe6xk"
-                ]
+                ],
+                "account_kind": "APPRAISAL"
               }
             ],
             "used_edges": [
@@ -750,13 +751,13 @@
               {
                 "subject": "dapper:Activity.XZK6LpSUO5eTobg5XZa95h3ywTGGvdRM",
                 "predicate": "prov:used",
-                "object": "dapper:ScientificAccount.2NHiPvUfp0IFaE-8HIfyML9C7lwbuoCI"
+                "object": "dapper:ScientificAccount.bl3pJukUqDP68mU25H_eKfcgbvgHBpa0"
               }
             ],
             "paragraphs": [
               {
-                "id": "dapper:Paragraph.5KiFpEQVwr0xBSc44XxurEQsHe7Ot0j-",
-                "scientific_account": "dapper:ScientificAccount.2NHiPvUfp0IFaE-8HIfyML9C7lwbuoCI",
+                "id": "dapper:Paragraph.GX38d1NHjRNVFWRfkOzAO1Py7Cq0DHMn",
+                "scientific_account": "dapper:ScientificAccount.bl3pJukUqDP68mU25H_eKfcgbvgHBpa0",
                 "language": "en",
                 "was_generated_by": "dapper:Activity.XZK6LpSUO5eTobg5XZa95h3ywTGGvdRM",
                 "was_attributed_to": [
@@ -1035,16 +1036,16 @@
               "payload_sha256": "f136cdb026eb7352a38460b365c280ada224f9fbbe82a70fc68273f78c1e01d0"
             },
             {
-              "object_id": "dapper:ScientificAccount.2NHiPvUfp0IFaE-8HIfyML9C7lwbuoCI",
-              "payload_sha256": "d336f08da447dc02d18474361faf7b4efab4606f40ee7247c501be3a6c3ae4a5"
+              "object_id": "dapper:ScientificAccount.bl3pJukUqDP68mU25H_eKfcgbvgHBpa0",
+              "payload_sha256": "5397866f430c3a301c1fcdb122a326f14a4d694a2ce7b4dc17a0b8554fc91e2f"
             },
             {
               "object_id": "dapper:KnowledgeGap.zNV20nhHamt-a4CeAktQQPoAivOJe6xk",
               "payload_sha256": "ad93f0824f9e7305bbef273498ea6c704cbf8a7101f5a151b5a99682c8fc3f6a"
             },
             {
-              "object_id": "dapper:Paragraph.5KiFpEQVwr0xBSc44XxurEQsHe7Ot0j-",
-              "payload_sha256": "c25c51505a9fc814b7b9d4a6974f6a6d6e670faefcffdbfa380ab9b0a87e0580"
+              "object_id": "dapper:Paragraph.GX38d1NHjRNVFWRfkOzAO1Py7Cq0DHMn",
+              "payload_sha256": "d8b3fb8d2657de16484a1441853f2d968e3c7be1dfd609614049b6aec3c7fe83"
             },
             {
               "object_id": "dapper:Mechanism.kEJMDzCkDYE94DpWaXrQg-eC4gFGQyuX",
@@ -1807,5 +1808,5 @@
       }
     }
   },
-  "curl": "curl -X GET 'https://api.reveal.example.org/v1/paragraphs/dapper%3AParagraph.5KiFpEQVwr0xBSc44XxurEQsHe7Ot0j-?payload_sha256=c25c51505a9fc814b7b9d4a6974f6a6d6e670faefcffdbfa380ab9b0a87e0580' -H 'Accept: application/json'"
+  "curl": "curl -X GET 'https://api.reveal.example.org/v1/paragraphs/dapper%3AParagraph.GX38d1NHjRNVFWRfkOzAO1Py7Cq0DHMn?payload_sha256=d8b3fb8d2657de16484a1441853f2d968e3c7be1dfd609614049b6aec3c7fe83' -H 'Accept: application/json'"
 }

@@ -1749,10 +1749,76 @@ export interface components {
     schemas: {
         /**
          * AccessLevelEnum
-         * @description Coarse access classification for the dataset.
+         * @description Coarse access classification for the dataset: what a reader must do to obtain it. The values map to the COAR Access Rights vocabulary (open, embargoed, restricted, metadata only) and to the GA4GH tiers of Dyke et al. 2018 (doi:10.1038/s41431-018-0219-y): open, registered and controlled access. `registered`, `embargoed` and `in_place` were added in 0.3.0-a1 for data that papers deposit that way and that `public` and `controlled` misdescribe. No ontology term was found for registered access or for analysis in place: the Ontology Lookup Service (all ontologies, DUO and NCIT among them) was searched on 2026-12-03 for "registered access", "trusted research environment" and "data enclave". The conditions of use themselves are DUO terms (DataUseTerm).
          * @enum {string}
          */
-        DapperAccessLevelEnum: "public" | "controlled" | "mixed";
+        DapperAccessLevelEnum: "public" | "registered" | "controlled" | "embargoed" | "in_place" | "mixed";
+        /**
+         * AccountCollection
+         * @description One version of the ScientificAccounts that express one publication or other document, in reading order: the unit in which a paper encoded paragraph by paragraph is checked, deposited and versioned. `members` are its ScientificAccounts; each has a Paragraph that carries the text and its place in the document. Membership never changes an account's id, and an account may sit in more than one collection. collection_key and version are required; a re-extraction of the same paper is a new version (`was_revision_of`).
+         */
+        DapperAccountCollection: {
+            /** @description Access tier for the resource (e.g. public, controlled). */
+            access_level?: components["schemas"]["DapperAccessLevelEnum"];
+            /** @description Externally-assigned persistent identifiers for this resource — a DOI, an accession, a Handle, an ARK. `id` is DAPPER's own computed content address (`dapper:{ClassName}.{digest}`), which answers "what exactly is this record?". A DOI answers "what does the publisher call this, and how do I cite it?". Both are worth keeping, so neither displaces the other. `identifier_type` names the scheme. */
+            alternate_identifier?: string[] | null;
+            /** @description Stable short name of the encoded document across versions, e.g. `pmc11168933`. */
+            collection_key: string;
+            /** @description Whether obtaining this resource requires a controlled-access request/review. */
+            controlled_access?: boolean | null;
+            /** @description URL to the source DCC portal page for this resource. */
+            dcc_url?: string | null;
+            description?: string | null;
+            /** @description URL to the DRC (CFDE Workbench) entity/resource page. */
+            drc_url?: string | null;
+            /** @description Authoritative Award CURIEs supporting this resource. */
+            funded_by?: string[] | null;
+            /** @description Contributing agents (Person/Organization CURIEs), distinct from the authoritative creators. */
+            has_contributor?: string[] | null;
+            /** @description Authoritative creators (Person/Organization CURIEs). */
+            has_creator?: string[] | null;
+            /** @description Embedding records computed from this node (one per embedding model or text template). Available on every Node. Unhashable: attaching, replacing, or removing an embedding leaves the node's identifier unchanged. The forward, hashable direction is Embedding.embedding_of; if both are supplied they must agree. */
+            has_embedding?: string[] | null;
+            /** @description CURIE/URI of the License node. */
+            has_license?: string | null;
+            /** @description Mirror-appended provenance records. Append-only; mirrors add these but must not touch authoritative fields. */
+            has_mirror_provenance?: string[] | null;
+            /** @description The authoritative RecommendedCitation node. */
+            has_recommended_citation?: string | null;
+            /** @description Exact, case-sensitive, compact DAPPER-ID-1 identifier. URL-encode path values. */
+            id: string;
+            /** @description Authoritative primary Publication CURIEs. */
+            is_described_by?: string[] | null;
+            /**
+             * @description The kind of member the set collects (e.g. gene, protein, variant).
+             * @constant
+             */
+            member_type?: "scientific_account";
+            /** @description The ScientificAccounts, in the reading order of the text they express. Order is part of the collection's identity. */
+            members: string[];
+            /** @description Number of member accounts; when supplied agrees with members. */
+            n_members?: number | null;
+            /** @description Optional human-readable label. Excluded from the digest: renaming the record, or leaving the name off, does not change its `id`. */
+            name?: string | null;
+            /** @description The Publication whose text the member accounts express: a Publication record, or a `doi:` or `PMID:` CURIE. */
+            publication?: string | null;
+            /** @description Version label of this version of the collection, e.g. "2026.11.0" or "v2". */
+            version: string;
+            /** @description Agent(s) (CURIEs) this resource is attributed to. */
+            was_attributed_to?: string[] | null;
+            /** @description Upstream resource(s) (CURIEs) this one was derived from. */
+            was_derived_from?: string[] | null;
+            /** @description The Activity that generated/packaged this returned result. */
+            was_generated_by?: string | null;
+            /** @description The previous encoding of the same document (same collection_key). */
+            was_revision_of?: string | null;
+        };
+        /**
+         * AccountKindEnum
+         * @description What a ScientificAccount is an account of. The first three argue: they hold Claims. The last three describe a thing and hold none. The kinds come from labelling every sentence of three papers for what it does (experiments/paper-encoding/taxonomy); MODEL was added in 0.3.0-a1 for the main text of a paper that presents a model.
+         * @enum {string}
+         */
+        DapperAccountKindEnum: "PREMISE" | "REPORT" | "APPRAISAL" | "PROCEDURE" | "DISPLAY" | "MODEL";
         /**
          * Activity
          * @description A PROV activity that generated or packaged the returned result (e.g. NIH MCP Gateway dataset packaging, or a dig.geneset AnalysisType / converter step). The executable-detail attributes below map the dig.geneset `analysis{}` block; richer structured parameters/environment can be carried by a linked BioComputeObject.
@@ -1766,8 +1832,8 @@ export interface components {
             command?: string | null;
             /** @description Container image the activity ran in, if any. */
             container_image?: string | null;
-            /** @description Typed settings a record applies to: what a Dataset represents or an Activity targets, where a Proposition is claimed to hold, or where an EvidenceItem's evidence was obtained. Kinds are defined in biology.yaml (ancestry, trait, tissue, cell type, cell line, organism). At most one context of each kind. Contexts are part of identity, including their order, so list them sorted by context_type. Omit when none applies. */
-            contexts?: (components["schemas"]["DapperAncestryContext"] | components["schemas"]["DapperTraitContext"] | components["schemas"]["DapperTissueContext"] | components["schemas"]["DapperCellTypeContext"] | components["schemas"]["DapperCellLineContext"] | components["schemas"]["DapperOrganismContext"])[] | null;
+            /** @description Typed settings a record applies to: what a Dataset represents or an Activity targets, where a Proposition is claimed to hold, or where an EvidenceItem's evidence was obtained. Kinds are defined in biology.yaml (ancestry, trait, tissue, cell type, cell line, organism, developmental stage). At most one context of each kind. Contexts are part of identity, including their order, so list them sorted by context_type. Omit when none applies. */
+            contexts?: (components["schemas"]["DapperAncestryContext"] | components["schemas"]["DapperTraitContext"] | components["schemas"]["DapperTissueContext"] | components["schemas"]["DapperCellTypeContext"] | components["schemas"]["DapperCellLineContext"] | components["schemas"]["DapperDevelopmentalStageContext"] | components["schemas"]["DapperOrganismContext"])[] | null;
             /** @description URL to the source DCC portal page for this resource. */
             dcc_url?: string | null;
             description?: string | null;
@@ -1792,6 +1858,8 @@ export interface components {
             name?: string | null;
             /** @description The original runtime command captured, if different from replay. */
             observed_command?: string | null;
+            /** @description The Pipeline this activity ran. Its inputs and outputs are the activity's Used and WasGeneratedBy edges, each naming the pipeline's `port`; the intermediate files are the pipeline's business and are not recorded. Added in 0.3.0-a1. */
+            pipeline?: string | null;
             /** @description Source code repository URL. */
             repo_url?: string | null;
             /** @description URL to the script/notebook implementing this activity. */
@@ -1800,6 +1868,26 @@ export interface components {
             software_name?: string | null;
             /** @description Version of the software that performed the activity. */
             software_version?: string | null;
+            /** @description What was done, step by step, in the order done. The position in the list is the order (schema:position; BioCompute `step_number`; `pplan:isPreceededBy` between neighbours). Part of the activity's identity, including the order. */
+            steps?: components["schemas"]["DapperActivityStep"][] | null;
+            /** @description The kind of process this activity is, as an ontology term: an OBI assay, material processing or data transformation, a STATO test, an EDAM operation (OBI:0000661 for an ELISA). The term's place in its ontology says what broad kind of work it is (under OBI:0000070 assay, COB:0000110 material processing, OBI:0200000 data transformation, OBI:0001928 selection, ...), so DAPPER keeps no enumeration of activity kinds. Unlike `activity_type`, a free label. */
+            technique?: string | null;
+        };
+        /**
+         * ActivityStep
+         * @description One step of an Activity: the technique, what took part, and the settings applied. Every field is an ontology term, a reference to a record, an enumerated value or a number with a unit; the prose is the paragraph the step was read from, which points back at the step (a TextPointer of kind STEP). Why not an existing class: a LineageStep states its step as free text; a BioComputeObject points at an IEEE 2791 document outside DAPPER and covers software pipelines only (its `pipeline_steps` items are the precedent for this shape); a `prov:used` edge names a record, so it cannot say that a chemical took part or how much of it. A value object with no identifier of its own; it is part of its Activity's identity.
+         */
+        DapperActivityStep: {
+            /** @description The settings of the step. */
+            attributes?: components["schemas"]["DapperProcessAttribute"][] | null;
+            /** @description Another Activity that this step consists of running ("cells were generated as described previously", "sequenced as described"). This is how one procedure builds on another without repeating it. */
+            has_part?: string | null;
+            /** @description What took part in the step. */
+            participants?: components["schemas"]["DapperStepParticipant"][] | null;
+            /** @description What was done, as an ontology term (OBI:0001152 transfection, OBI:0000661 enzyme-linked immunosorbent assay, STATO:0000092 Wilcoxon signed rank test). */
+            technique?: string | null;
+            /** @description What was done, as the source names it, only when no ontology term fits. A step known only by a label does not count as typed. */
+            technique_label?: string | null;
         };
         /**
          * Agent
@@ -1841,6 +1929,12 @@ export interface components {
             workspace_url?: string | null;
         };
         /**
+         * AnalysisSettingEnum
+         * @description Kinds of setting for which no term was found in an established ontology. A ProcessAttribute names its kind with an ontology term in `has_attribute_type` wherever one exists (EFO:0000724 timepoint, for the time a sample or observation is taken; PATO:0001309 duration, PATO:0000033 concentration of, PATO:0000146 temperature, OBI:0000984 dose, IAO:0000129 version number) and uses one of these values only otherwise. Each value records what was searched, in the Ontology Lookup Service on 2026-12-02; the searches were two or three queries per ontology, not exhaustive. Replace a value with a term when one is found.
+         * @enum {string}
+         */
+        DapperAnalysisSettingEnum: "STRATIFIED_BY" | "ADJUSTED_FOR" | "ANALYSIS_THRESHOLD" | "MATCHED_ON" | "REPLICATE_COUNT";
+        /**
          * AncestryContext
          * @description Ancestry scope for genetic data and analyses: the source-reported population grouping a Dataset represents or an Activity targets.
          */
@@ -1877,6 +1971,12 @@ export interface components {
             /** @description The subject node of an Edge (its `id`/CURIE). */
             subject?: string | null;
         };
+        /**
+         * AssertionStrengthEnum
+         * @description How strongly the asserting agent commits to a Claim's proposition, as its own words show. It records the wording, not the evidence: direction says which way an assessment points, evidence_basis what it rests on, and status how a reviewer regards it.
+         * @enum {string}
+         */
+        DapperAssertionStrengthEnum: "ASSERTED" | "SUGGESTED" | "SPECULATED";
         /**
          * Award
          * @description A grant/award that funded the dataset. Corresponds to a DataCite kernel-4 `fundingReference`; RDF grounding is FRAPO (the Funding, Research Administration and Projects Ontology), since kernel-4 itself is an XML Schema with no RDF terms.
@@ -1972,14 +2072,24 @@ export interface components {
             sha256?: string | null;
             /** @description Size of the file in bytes. */
             size_in_bytes?: number | null;
+            /** @description Released files that hold the values a figure, panel or table shows (a journal's source data, a supplementary table, a released results file). Not part of the display's identity, so a trace can add it to a record the encoding wrote. */
+            source_data?: string[] | null;
+            /** @description Where the search for the display's data looked, when it found none a reader can get ("Source Data files 1-19, Supplementary Tables 1-6, GEO GSE123, github.com/x/y at 3f2a1c9: no file with Fig. 3 values"). */
+            source_data_searched?: string | null;
+            /** @description The worksheet of a source_data workbook that holds the display's values, by its name, when the workbook has a sheet per display. */
+            source_data_sheet?: string | null;
+            /** @description What a provenance trace's search for the display's data found: RELEASED with `source_data`, or why there is none a reader can get (NOT_OPEN, ON_REQUEST, NO_SOURCE_DATA). Absent when no trace looked. */
+            source_data_status?: components["schemas"]["DapperSourceDataStatusEnum"];
         };
         /**
          * CausalEstimand
          * @description A causal quantity defined in a model: the effect of a treatment on an outcome under stated interventions, on a stated scale. Its statement names the quantity; a Claim with an EFFECT_ESTIMATE score gives its value, so estimates from different methods or data assess the same estimand. The model is the inherited `explanatory_model`. `predicted_change` says which way the model predicts the outcome moves under the interventions, so a Claim's SUPPORTS or DISPUTES reads against that prediction rather than against prose.
          */
         DapperCausalEstimand: {
-            /** @description Typed settings a record applies to: what a Dataset represents or an Activity targets, where a Proposition is claimed to hold, or where an EvidenceItem's evidence was obtained. Kinds are defined in biology.yaml (ancestry, trait, tissue, cell type, cell line, organism). At most one context of each kind. Contexts are part of identity, including their order, so list them sorted by context_type. Omit when none applies. */
-            contexts?: (components["schemas"]["DapperAncestryContext"] | components["schemas"]["DapperTraitContext"] | components["schemas"]["DapperTissueContext"] | components["schemas"]["DapperCellTypeContext"] | components["schemas"]["DapperCellLineContext"] | components["schemas"]["DapperOrganismContext"])[] | null;
+            /** @description Identifiers of the entities the statement names (genes, variants, diseases, cell types, compounds, datasets, software), in the order it names them. For a statement that is not written as a subject-relation-object triple, or that names more than two entities, so it can still be found and joined by what it is about. Entity context only: the list asserts no relation between its members. Omit rather than invent an identifier. */
+            about_entities?: string[] | null;
+            /** @description Typed settings a record applies to: what a Dataset represents or an Activity targets, where a Proposition is claimed to hold, or where an EvidenceItem's evidence was obtained. Kinds are defined in biology.yaml (ancestry, trait, tissue, cell type, cell line, organism, developmental stage). At most one context of each kind. Contexts are part of identity, including their order, so list them sorted by context_type. Omit when none applies. */
+            contexts?: (components["schemas"]["DapperAncestryContext"] | components["schemas"]["DapperTraitContext"] | components["schemas"]["DapperTissueContext"] | components["schemas"]["DapperCellTypeContext"] | components["schemas"]["DapperCellLineContext"] | components["schemas"]["DapperDevelopmentalStageContext"] | components["schemas"]["DapperOrganismContext"])[] | null;
             /** @description The scale an effect is expressed on. */
             effect_scale?: components["schemas"]["DapperEffectScaleEnum"];
             /** @description Which causal quantity this is. */
@@ -1994,7 +2104,7 @@ export interface components {
             interventions?: components["schemas"]["DapperIntervention"][] | null;
             /** @description The mediator, for a direct or indirect effect. */
             mediator?: string | null;
-            /** @description Human-readable name/label for a node. */
+            /** @description Optional human-readable label. Excluded from the digest: renaming the record, or leaving the name off, does not change its `id`. */
             name?: string | null;
             /** @description Whether the structured proposition is negated. Distinct from an assessment that disputes the unnegated proposition. */
             negated?: boolean | null;
@@ -2031,8 +2141,8 @@ export interface components {
             access_level?: components["schemas"]["DapperAccessLevelEnum"];
             /** @description Externally-assigned persistent identifiers for this resource — a DOI, an accession, a Handle, an ARK. `id` is DAPPER's own computed content address (`dapper:{ClassName}.{digest}`), which answers "what exactly is this record?". A DOI answers "what does the publisher call this, and how do I cite it?". Both are worth keeping, so neither displaces the other. `identifier_type` names the scheme. */
             alternate_identifier?: string[] | null;
-            /** @description Typed settings a record applies to: what a Dataset represents or an Activity targets, where a Proposition is claimed to hold, or where an EvidenceItem's evidence was obtained. Kinds are defined in biology.yaml (ancestry, trait, tissue, cell type, cell line, organism). At most one context of each kind. Contexts are part of identity, including their order, so list them sorted by context_type. Omit when none applies. */
-            contexts?: (components["schemas"]["DapperAncestryContext"] | components["schemas"]["DapperTraitContext"] | components["schemas"]["DapperTissueContext"] | components["schemas"]["DapperCellTypeContext"] | components["schemas"]["DapperCellLineContext"] | components["schemas"]["DapperOrganismContext"])[] | null;
+            /** @description Typed settings a record applies to: what a Dataset represents or an Activity targets, where a Proposition is claimed to hold, or where an EvidenceItem's evidence was obtained. Kinds are defined in biology.yaml (ancestry, trait, tissue, cell type, cell line, organism, developmental stage). At most one context of each kind. Contexts are part of identity, including their order, so list them sorted by context_type. Omit when none applies. */
+            contexts?: (components["schemas"]["DapperAncestryContext"] | components["schemas"]["DapperTraitContext"] | components["schemas"]["DapperTissueContext"] | components["schemas"]["DapperCellTypeContext"] | components["schemas"]["DapperCellLineContext"] | components["schemas"]["DapperDevelopmentalStageContext"] | components["schemas"]["DapperOrganismContext"])[] | null;
             /** @description Whether obtaining this resource requires a controlled-access request/review. */
             controlled_access?: boolean | null;
             /** @description What the graph models, in words. */
@@ -2089,12 +2199,14 @@ export interface components {
          * @description A causal Proposition: in its contexts, some intervention on the cause variable would change the effect variable, in the stated direction. General (population-level) by default. Being a Proposition, a link is content only; Claims assess it and EvidenceItems target it, one link at a time. A link does not record its directness, which depends on the graph it appears in (see CausalGraphLink). The statement must not say more than the structure (no "directly" or "necessary" unless the structure and contexts support it).
          */
         DapperCausalLink: {
+            /** @description Identifiers of the entities the statement names (genes, variants, diseases, cell types, compounds, datasets, software), in the order it names them. For a statement that is not written as a subject-relation-object triple, or that names more than two entities, so it can still be found and joined by what it is about. Entity context only: the list asserts no relation between its members. Omit rather than invent an identifier. */
+            about_entities?: string[] | null;
             /** @description Which kind of causal dependence the link asserts. Omission means only that the cause makes some difference to the effect. */
             causal_relation?: components["schemas"]["DapperCausalRelationEnum"];
             /** @description The variable intervened on. */
             cause: string;
-            /** @description Typed settings a record applies to: what a Dataset represents or an Activity targets, where a Proposition is claimed to hold, or where an EvidenceItem's evidence was obtained. Kinds are defined in biology.yaml (ancestry, trait, tissue, cell type, cell line, organism). At most one context of each kind. Contexts are part of identity, including their order, so list them sorted by context_type. Omit when none applies. */
-            contexts?: (components["schemas"]["DapperAncestryContext"] | components["schemas"]["DapperTraitContext"] | components["schemas"]["DapperTissueContext"] | components["schemas"]["DapperCellTypeContext"] | components["schemas"]["DapperCellLineContext"] | components["schemas"]["DapperOrganismContext"])[] | null;
+            /** @description Typed settings a record applies to: what a Dataset represents or an Activity targets, where a Proposition is claimed to hold, or where an EvidenceItem's evidence was obtained. Kinds are defined in biology.yaml (ancestry, trait, tissue, cell type, cell line, organism, developmental stage). At most one context of each kind. Contexts are part of identity, including their order, so list them sorted by context_type. Omit when none applies. */
+            contexts?: (components["schemas"]["DapperAncestryContext"] | components["schemas"]["DapperTraitContext"] | components["schemas"]["DapperTissueContext"] | components["schemas"]["DapperCellTypeContext"] | components["schemas"]["DapperCellLineContext"] | components["schemas"]["DapperDevelopmentalStageContext"] | components["schemas"]["DapperOrganismContext"])[] | null;
             /** @description The variable whose value the intervention would change. */
             effect: string;
             /** @description How raising the cause changes the effect. Omission means the direction is not stated. */
@@ -2105,7 +2217,7 @@ export interface components {
             has_embedding?: string[] | null;
             /** @description Exact, case-sensitive, compact DAPPER-ID-1 identifier. URL-encode path values. */
             id: string;
-            /** @description Human-readable name/label for a node. */
+            /** @description Optional human-readable label. Excluded from the digest: renaming the record, or leaving the name off, does not change its `id`. */
             name?: string | null;
             /** @description Whether the structured proposition is negated. Distinct from an assessment that disputes the unnegated proposition. */
             negated?: boolean | null;
@@ -2169,6 +2281,24 @@ export interface components {
              * @enum {string}
              */
             context_type: "CellLineContext";
+        };
+        /**
+         * CellRange
+         * @description A rectangular block of cells in a table file, for a number computed over many cells (a mean over a column, a row count) where one locator per cell would be thousands. A value object, part of the derivation that uses it. In A1 notation for a workbook ('B2:B31' on sheet 'Fig. 2c') and for a CSV or TSV file (the header line is row 1), as spreadsheet formulas write a range; `selector` repeats a CSV range in RFC 7111 syntax ('cell=2,2-31,2'). A verifier reads every non-empty cell of the block. Added in 0.3.0-a1.
+         */
+        DapperCellRange: {
+            /** @description The block, top-left and bottom-right cells in A1 notation ('B2:B31'). */
+            cell_range: string;
+            /** @description The file the cells are in. */
+            file: string;
+            /** @description IANA media type of a text table, which says how its cells are delimited: text/csv (commas) or text/tab-separated-values (tabs), whatever the file's name ends in. Not given for a workbook. */
+            media_type?: string | null;
+            /** @description The block in RFC 7111 syntax, for text/csv ('cell=2,2-31,2'). Advisory. */
+            selector?: string | null;
+            /** @description The worksheet, for a workbook. */
+            sheet?: string | null;
+            /** @description How many non-empty cells the block held when the derivation was written; a verifier checks it. */
+            value_count?: number | null;
         };
         /**
          * CellState
@@ -2344,7 +2474,7 @@ export interface components {
             exact_text?: string | null;
             /** @description Zero-based inclusive start offset in the saved Paragraph text. */
             start: number;
-            /** @description Exact Claim, Question, or KnowledgeGap identifier. */
+            /** @description Exact Claim, Question, KnowledgeGap or Hypothesis identifier. */
             target_id: string;
         };
         /**
@@ -2358,6 +2488,8 @@ export interface components {
             alternate_identifier?: string[] | null;
             /** @description Publication back-references; excluded from claim identity to avoid cycles. */
             asserted_in?: string[] | null;
+            /** @description How strongly the asserting agent commits, as its wording shows: asserted, suggested or speculated. Keeps a paper's hedges ("may", "suggests") from being read as flat assertions. Omission means not recorded, not ASSERTED. */
+            assertion_strength?: components["schemas"]["DapperAssertionStrengthEnum"];
             /** @description Whether obtaining this resource requires a controlled-access request/review. */
             controlled_access?: boolean | null;
             /** @description Assessment direction, when reported. Omit for a simple assertion or when the method supplies no directional judgment; do not infer it by thresholding a score without a specified interpretation rule. */
@@ -2386,7 +2518,7 @@ export interface components {
             id: string;
             /** @description Authoritative primary Publication CURIEs. */
             is_described_by?: string[] | null;
-            /** @description Human-readable name/label for a node. */
+            /** @description Optional human-readable label. Excluded from the digest: renaming the record, or leaving the name off, does not change its `id`. */
             name?: string | null;
             /** @description Identifier of the proposition being asserted or assessed. */
             proposition: string;
@@ -2405,30 +2537,74 @@ export interface components {
         };
         /**
          * ClaimScore
-         * @description One explicitly typed quantitative assessment. A Claim links the score to its proposition and provenance. Values are not interchangeable across metrics, and a factor loading must not be relabeled as a probability.
+         * @description One explicitly typed quantitative assessment. A Claim links the score to its proposition and provenance. Values are not interchangeable across metrics, and a factor loading must not be relabeled as a probability. A score usually reports a value. A result reported without one ("n = 7, P < 0.05", "p = 0.83", "across 18,249 patients") is a score with no value that carries the statistics given: a p-value, a test, a sample size, an interval. A span of several estimates ("hazard ratios ranged from 1.62 to 1.88 across three groups") is a score with no value whose interval is that span. Without a value, score_kind and metric are given only when the source names them, and at least one statistic is given. STATO calls each such number a statistic (STATO:0000039); OBI:0000175 is p-value. Since 0.3.0-a1 `value` is optional.
          */
         DapperClaimScore: {
             /** @description Embedding records computed from this node (one per embedding model or text template). Available on every Node. Unhashable: attaching, replacing, or removing an embedding leaves the node's identifier unchanged. The forward, hashable direction is Embedding.embedding_of; if both are supplied they must agree. */
             has_embedding?: string[] | null;
             /** @description Exact, case-sensitive, compact DAPPER-ID-1 identifier. URL-encode path values. */
             id: string;
-            /** @description What is estimated, its scale, and (for probabilities) the event and conditioning data/model. A posterior for a latent variable is not automatically a probability that a biological mechanism is true. */
+            /** @description What is estimated, its scale, and (for probabilities) the event and conditioning data/model. A posterior for a latent variable is not automatically a probability that a biological mechanism is true. Without a value, what the statistics are about ("difference in phagocytosis index between edited and unedited macrophages"). */
             interpretation: string;
-            /** @description Exact source metric or output-column name; never inferred from the value. */
-            metric: string;
-            /** @description Human-readable name/label for a node. */
+            /** @description What kind of interval it is. ESTIMATE_RANGE marks a span of several estimates, which has no value. Added in 0.3.0-a1. */
+            interval_kind?: components["schemas"]["DapperIntervalKindEnum"];
+            /** @description Lower end of the interval reported around value, on the same scale. */
+            interval_lower?: number | null;
+            /** @description What the interval is, as reported: "95% confidence interval", "interquartile range", "range". Expected with interval_lower and interval_upper. For a score with no value whose interval is the span of several estimates, say so and name them ("range of the hazard ratios for Black, South Asian and mixed ethnicity"). Set interval_kind ESTIMATE_RANGE for such a span. */
+            interval_type?: string | null;
+            /** @description Upper end of the interval reported around value, on the same scale. */
+            interval_upper?: number | null;
+            /** @description Exact source metric or output-column name; never inferred from the value. Required with a value; without one, given only when the source names it. */
+            metric?: string | null;
+            /** @description Optional human-readable label. Excluded from the digest: renaming the record, or leaving the name off, does not change its `id`. */
             name?: string | null;
-            /** @description Mathematical kind of the value. */
-            score_kind: components["schemas"]["DapperClaimScoreKindEnum"];
-            /** @description Reported numeric value on the metric's scale. */
-            value: number;
-        } & (unknown & unknown);
+            /** @description The reported p-value of the test of this value. */
+            p_value?: number | null;
+            /** @description Set when the p-value is reported as a bound ("P < 0.001" is p_value 0.001, LESS_THAN). */
+            p_value_qualifier?: components["schemas"]["DapperValueQualifierEnum"];
+            /** @description Number of individuals, samples or other units the value was computed from. */
+            sample_size?: number | null;
+            /** @description What sample_size counts when not individuals ("donors", "independent experiments", "protein domains"). */
+            sample_unit?: string | null;
+            /** @description Mathematical kind of the value. Required with a value; without one, the kind of the quantity the statistics are about, only when the source makes it plain (a range of hazard ratios is EFFECT_ESTIMATE). */
+            score_kind?: components["schemas"]["DapperClaimScoreKindEnum"];
+            /** @description Standard error of the value, on the same scale. */
+            standard_error?: number | null;
+            /** @description The test that gave the p-value, as named in the source ("two-sided Wilcoxon signed-rank test"). */
+            statistical_test?: string | null;
+            /** @description Unit or scale of value as the source gives it ("%", "fold", "Å", "mmol/l", "days"). Omit for a pure number. */
+            unit?: string | null;
+            /** @description Reported numeric value on the metric's scale. Omitted when the source reports the result without a point estimate. */
+            value?: number | null;
+            /** @description True when a bound is itself approximate: "less than around 30" is value 30, LESS_THAN, value_approximate true. Only with a bound (GREATER_THAN, AT_LEAST, LESS_THAN, AT_MOST); "around 30" alone is APPROXIMATELY. Added in 0.3.0-a1. */
+            value_approximate?: boolean | null;
+            /** @description How the score's value is computed from values read in deposited files, when no single cell holds it (a sum, a mean, a percentage of two counts). Not part of the score's identity, as value_locators. */
+            value_derivations?: string[] | null;
+            /** @description Where the score's numbers are found in deposited files: the value, or for a score with no value one of its statistics, each read by a ValueLocator (a byte span of a text file, a cell of a workbook). Not part of the score's identity: finding a number in a file says nothing new about what the paper reported, and must not give a deposited encoding new ids. Added in 0.3.0-a1. */
+            value_locators?: string[] | null;
+            /** @description Set when the source gives a bound or an approximation: "over fourfold" is value 4, unit fold, GREATER_THAN. Omission means the value is exact as reported. A bound that is itself approximate ("less than around 30") is the bound with value_approximate. */
+            value_qualifier?: components["schemas"]["DapperValueQualifierEnum"];
+        } & (unknown & unknown & unknown & unknown & ({
+            value: unknown;
+        } | {
+            p_value: unknown;
+        } | {
+            sample_size: unknown;
+        } | {
+            statistical_test: unknown;
+        } | {
+            interval_lower: unknown;
+        } | {
+            interval_upper: unknown;
+        } | {
+            standard_error: unknown;
+        }));
         /**
          * ClaimScoreKindEnum
          * @description Mathematical meaning of a reported value, independent of its magnitude.
          * @enum {string}
          */
-        DapperClaimScoreKindEnum: "PROBABILITY" | "POSTERIOR_PROBABILITY" | "EFFECT_ESTIMATE" | "LOADING" | "SCORE";
+        DapperClaimScoreKindEnum: "PROBABILITY" | "POSTERIOR_PROBABILITY" | "EFFECT_ESTIMATE" | "LOADING" | "SCORE" | "MEASUREMENT" | "COUNT";
         /**
          * ClaimStatusEnum
          * @description An assessor's review status; not a change to the proposition or a hypothesis type.
@@ -2492,7 +2668,7 @@ export interface components {
         };
         /**
          * Context
-         * @description A typed statement of the setting a record applies to, such as the ancestry group a dataset represents or the trait an analysis targets. Abstract: core says only that records can have contexts, and domain modules define the kinds (biology.yaml: AncestryContext, TraitContext, TissueContext, CellTypeContext, CellLineContext, OrganismContext). A value object without its own identifier; it is part of the owning record's identity.
+         * @description A typed statement of the setting a record applies to, such as the ancestry group a dataset represents or the trait an analysis targets. Abstract: core says only that records can have contexts, and domain modules define the kinds (biology.yaml: AncestryContext, TraitContext, TissueContext, CellTypeContext, CellLineContext, OrganismContext, DevelopmentalStageContext). A value object without its own identifier; it is part of the owning record's identity.
          */
         DapperContext: {
             /**
@@ -2506,8 +2682,8 @@ export interface components {
          * @description Lets a record state the typed Contexts it applies to.
          */
         DapperContextual: {
-            /** @description Typed settings a record applies to: what a Dataset represents or an Activity targets, where a Proposition is claimed to hold, or where an EvidenceItem's evidence was obtained. Kinds are defined in biology.yaml (ancestry, trait, tissue, cell type, cell line, organism). At most one context of each kind. Contexts are part of identity, including their order, so list them sorted by context_type. Omit when none applies. */
-            contexts?: (components["schemas"]["DapperAncestryContext"] | components["schemas"]["DapperTraitContext"] | components["schemas"]["DapperTissueContext"] | components["schemas"]["DapperCellTypeContext"] | components["schemas"]["DapperCellLineContext"] | components["schemas"]["DapperOrganismContext"])[] | null;
+            /** @description Typed settings a record applies to: what a Dataset represents or an Activity targets, where a Proposition is claimed to hold, or where an EvidenceItem's evidence was obtained. Kinds are defined in biology.yaml (ancestry, trait, tissue, cell type, cell line, organism, developmental stage). At most one context of each kind. Contexts are part of identity, including their order, so list them sorted by context_type. Omit when none applies. */
+            contexts?: (components["schemas"]["DapperAncestryContext"] | components["schemas"]["DapperTraitContext"] | components["schemas"]["DapperTissueContext"] | components["schemas"]["DapperCellTypeContext"] | components["schemas"]["DapperCellLineContext"] | components["schemas"]["DapperDevelopmentalStageContext"] | components["schemas"]["DapperOrganismContext"])[] | null;
         };
         /**
          * ContributorRoleEnum
@@ -2590,8 +2766,8 @@ export interface components {
             access_level?: components["schemas"]["DapperAccessLevelEnum"];
             /** @description Externally-assigned persistent identifiers for this resource — a DOI, an accession, a Handle, an ARK. `id` is DAPPER's own computed content address (`dapper:{ClassName}.{digest}`), which answers "what exactly is this record?". A DOI answers "what does the publisher call this, and how do I cite it?". Both are worth keeping, so neither displaces the other. `identifier_type` names the scheme. */
             alternate_identifier?: string[] | null;
-            /** @description Typed settings a record applies to: what a Dataset represents or an Activity targets, where a Proposition is claimed to hold, or where an EvidenceItem's evidence was obtained. Kinds are defined in biology.yaml (ancestry, trait, tissue, cell type, cell line, organism). At most one context of each kind. Contexts are part of identity, including their order, so list them sorted by context_type. Omit when none applies. */
-            contexts?: (components["schemas"]["DapperAncestryContext"] | components["schemas"]["DapperTraitContext"] | components["schemas"]["DapperTissueContext"] | components["schemas"]["DapperCellTypeContext"] | components["schemas"]["DapperCellLineContext"] | components["schemas"]["DapperOrganismContext"])[] | null;
+            /** @description Typed settings a record applies to: what a Dataset represents or an Activity targets, where a Proposition is claimed to hold, or where an EvidenceItem's evidence was obtained. Kinds are defined in biology.yaml (ancestry, trait, tissue, cell type, cell line, organism, developmental stage). At most one context of each kind. Contexts are part of identity, including their order, so list them sorted by context_type. Omit when none applies. */
+            contexts?: (components["schemas"]["DapperAncestryContext"] | components["schemas"]["DapperTraitContext"] | components["schemas"]["DapperTissueContext"] | components["schemas"]["DapperCellTypeContext"] | components["schemas"]["DapperCellLineContext"] | components["schemas"]["DapperDevelopmentalStageContext"] | components["schemas"]["DapperOrganismContext"])[] | null;
             /** @description Whether obtaining this resource requires a controlled-access request/review. */
             controlled_access?: boolean | null;
             /** @description Free-text description or abstract of the dataset. */
@@ -2650,6 +2826,25 @@ export interface components {
             was_generated_by?: string | null;
         };
         /**
+         * DerivationOperationEnum
+         * @description How a number is computed from values read in files, so a verifier can compute it again. Each value is a STATO statistic where STATO has one; STATO has no product or percentage. Only operations a verifier can recompute exactly from the values it reads: a fitted model or a test statistic is an Activity, not a derivation. Added in 0.3.0-a1.
+         * @enum {string}
+         */
+        DapperDerivationOperationEnum: "SUM" | "MEAN" | "MEDIAN" | "COUNT" | "MINIMUM" | "MAXIMUM" | "DIFFERENCE" | "RATIO" | "PRODUCT" | "PERCENTAGE";
+        /**
+         * DevelopmentalStageContext
+         * @description The developmental or life-cycle stage a record applies to: an embryonic day, a postnatal age, a fetal week. Developmental findings often hold at one stage only, so the stage is part of where a proposition holds.
+         */
+        DapperDevelopmentalStageContext: {
+            /**
+             * @description The concrete Context class, e.g. `AncestryContext`. Hashed with the rest of the context, so different kinds never collide.
+             * @enum {string}
+             */
+            context_type: "DevelopmentalStageContext";
+            /** @description Life-cycle stage term: Mouse Developmental Stages (MmusDv) for mouse, e.g. MmusDv:0000026 (Theiler stage 19, embryonic day 11.5); Human Developmental Stages (HsapDv) for human, e.g. HsapDv:0000054 (17th week post-fertilization); UBERON life-cycle stages for other species, e.g. UBERON:0000068 (embryo stage). The same choice as the CELLxGENE 5.3.0 schema's development stage. Use the most specific term the source supports. */
+            developmental_stage: string;
+        };
+        /**
          * DimensionValue
          * @description One Dataset's position along one of its collection's dimensions, e.g. dimension `trait` with dimension_value `KPN.TRAIT:0000505`. A value object without its own identifier; it contributes to the owning Dataset's identity.
          */
@@ -2670,8 +2865,8 @@ export interface components {
             addresses_gaps?: string[] | null;
             /** @description Externally-assigned persistent identifiers for this resource — a DOI, an accession, a Handle, an ARK. `id` is DAPPER's own computed content address (`dapper:{ClassName}.{digest}`), which answers "what exactly is this record?". A DOI answers "what does the publisher call this, and how do I cite it?". Both are worth keeping, so neither displaces the other. `identifier_type` names the scheme. */
             alternate_identifier?: string[] | null;
-            /** @description Typed settings a record applies to: what a Dataset represents or an Activity targets, where a Proposition is claimed to hold, or where an EvidenceItem's evidence was obtained. Kinds are defined in biology.yaml (ancestry, trait, tissue, cell type, cell line, organism). At most one context of each kind. Contexts are part of identity, including their order, so list them sorted by context_type. Omit when none applies. */
-            contexts?: (components["schemas"]["DapperAncestryContext"] | components["schemas"]["DapperTraitContext"] | components["schemas"]["DapperTissueContext"] | components["schemas"]["DapperCellTypeContext"] | components["schemas"]["DapperCellLineContext"] | components["schemas"]["DapperOrganismContext"])[] | null;
+            /** @description Typed settings a record applies to: what a Dataset represents or an Activity targets, where a Proposition is claimed to hold, or where an EvidenceItem's evidence was obtained. Kinds are defined in biology.yaml (ancestry, trait, tissue, cell type, cell line, organism, developmental stage). At most one context of each kind. Contexts are part of identity, including their order, so list them sorted by context_type. Omit when none applies. */
+            contexts?: (components["schemas"]["DapperAncestryContext"] | components["schemas"]["DapperTraitContext"] | components["schemas"]["DapperTissueContext"] | components["schemas"]["DapperCellTypeContext"] | components["schemas"]["DapperCellLineContext"] | components["schemas"]["DapperDevelopmentalStageContext"] | components["schemas"]["DapperOrganismContext"])[] | null;
             /** @description Whether obtaining this resource requires a controlled-access request/review. */
             controlled_access?: boolean | null;
             /** @description The experiment in words; the protocol, controls and readouts. */
@@ -2918,8 +3113,8 @@ export interface components {
             assumptions?: string[] | null;
             /** @description Analytical or biological model context needed to interpret this evidence use. */
             context?: string | null;
-            /** @description Typed settings a record applies to: what a Dataset represents or an Activity targets, where a Proposition is claimed to hold, or where an EvidenceItem's evidence was obtained. Kinds are defined in biology.yaml (ancestry, trait, tissue, cell type, cell line, organism). At most one context of each kind. Contexts are part of identity, including their order, so list them sorted by context_type. Omit when none applies. */
-            contexts?: (components["schemas"]["DapperAncestryContext"] | components["schemas"]["DapperTraitContext"] | components["schemas"]["DapperTissueContext"] | components["schemas"]["DapperCellTypeContext"] | components["schemas"]["DapperCellLineContext"] | components["schemas"]["DapperOrganismContext"])[] | null;
+            /** @description Typed settings a record applies to: what a Dataset represents or an Activity targets, where a Proposition is claimed to hold, or where an EvidenceItem's evidence was obtained. Kinds are defined in biology.yaml (ancestry, trait, tissue, cell type, cell line, organism, developmental stage). At most one context of each kind. Contexts are part of identity, including their order, so list them sorted by context_type. Omit when none applies. */
+            contexts?: (components["schemas"]["DapperAncestryContext"] | components["schemas"]["DapperTraitContext"] | components["schemas"]["DapperTissueContext"] | components["schemas"]["DapperCellTypeContext"] | components["schemas"]["DapperCellLineContext"] | components["schemas"]["DapperDevelopmentalStageContext"] | components["schemas"]["DapperOrganismContext"])[] | null;
             /** @description Whether obtaining this resource requires a controlled-access request/review. */
             controlled_access?: boolean | null;
             /** @description Direction of this evidence use relative to target_proposition. */
@@ -2954,13 +3149,13 @@ export interface components {
             is_described_by?: string[] | null;
             /** @description The variables this evidence itself set or measured: what was intervened on or varied, and what was read out. For a causal target, evidence naming the target's own cause and effect bears on it directly (in its contexts, or by analogy in others); evidence that names other variables (a sibling gene, another readout) bears on it only indirectly. Add a CausalVariable for a variable the model lacks. */
             measured_variables?: string[] | null;
-            /** @description Human-readable name/label for a node. */
+            /** @description Optional human-readable label. Excluded from the digest: renaming the record, or leaving the name off, does not change its `id`. */
             name?: string | null;
             /** @description The publication this evidence comes from — a Publication node id, or a `PMID:` CURIE. */
             reference?: string | null;
             /** @description Title of the referenced publication. */
             reference_title?: string | null;
-            /** @description Verbatim quoted passage supporting the claim. */
+            /** @description Verbatim quoted passage supporting the claim, taken from the source this item names (`reference`, or the File in `was_derived_from`). A sentence of one paper that cites another is not a passage of the cited paper: quote it only on evidence whose source is the citing paper. */
             snippet?: string | null;
             /** @description Source assessments used as evidence; not automatically accepted as true. Optional since 0.3.0-a1, so evidence read directly from a result file can ground in value_locators without a synthetic intermediate claim. */
             source_claims?: string[] | null;
@@ -2989,7 +3184,7 @@ export interface components {
         };
         /**
          * File
-         * @description A single file used or generated by an Activity, including local, intermediate, and published artifacts. Input, intermediate, and output are roles established by Used and WasGeneratedBy edges, not separate file types. No C2M2 registration or DRS service is required. C2M2File specializes this class with C2M2 identifiers and portal metadata.
+         * @description A single file used or generated by an Activity, including local, intermediate, and published artifacts. Input, intermediate, and output are roles established by Used and WasGeneratedBy edges, not separate file types. No C2M2 registration or DRS service is required. C2M2File specializes this class with C2M2 identifiers and portal metadata. A figure or table of a paper is a File; the source-data slots say where the values it shows are, or that a search found none a reader can get.
          */
         DapperFile: {
             /** @description Free-text description of the file. */
@@ -3014,6 +3209,14 @@ export interface components {
             sha256?: string | null;
             /** @description Size of the file in bytes. */
             size_in_bytes?: number | null;
+            /** @description Released files that hold the values a figure, panel or table shows (a journal's source data, a supplementary table, a released results file). Not part of the display's identity, so a trace can add it to a record the encoding wrote. */
+            source_data?: string[] | null;
+            /** @description Where the search for the display's data looked, when it found none a reader can get ("Source Data files 1-19, Supplementary Tables 1-6, GEO GSE123, github.com/x/y at 3f2a1c9: no file with Fig. 3 values"). */
+            source_data_searched?: string | null;
+            /** @description The worksheet of a source_data workbook that holds the display's values, by its name, when the workbook has a sheet per display. */
+            source_data_sheet?: string | null;
+            /** @description What a provenance trace's search for the display's data found: RELEASED with `source_data`, or why there is none a reader can get (NOT_OPEN, ON_REQUEST, NO_SOURCE_DATA). Absent when no trace looked. */
+            source_data_status?: components["schemas"]["DapperSourceDataStatusEnum"];
         };
         /**
          * FileRole
@@ -3056,7 +3259,7 @@ export interface components {
             id: string;
             /** @description Authoritative primary Publication CURIEs. */
             is_described_by?: string[] | null;
-            /** @description Human-readable name/label for a node. */
+            /** @description Optional human-readable label. Excluded from the digest: renaming the record, or leaving the name off, does not change its `id`. */
             name?: string | null;
             /** @description Biological or analytical setting that bounds this framing. */
             scope?: string | null;
@@ -3398,12 +3601,14 @@ export interface components {
          * @description A genotype co-varies with a trait or molecular phenotype, in the proposition's contexts (an ancestry for a disease association, a tissue for a QTL). An association, not a causal claim: a Claim assessing it carries the study's GeneticEffectEstimate, and a CausalLink from the genotype can cite that Claim as evidence.
          */
         DapperGeneticAssociation: {
+            /** @description Identifiers of the entities the statement names (genes, variants, diseases, cell types, compounds, datasets, software), in the order it names them. For a statement that is not written as a subject-relation-object triple, or that names more than two entities, so it can still be found and joined by what it is about. Entity context only: the list asserts no relation between its members. Omit rather than invent an identifier. */
+            about_entities?: string[] | null;
             /** @description What co-varies with the genotype: a disease's presence, a trait's level, or a gene's expression in a tissue. */
             associated_variable: string;
             /** @description What co-varies with the genotype (a disease or trait, or a QTL's molecular phenotype). */
             association_kind: components["schemas"]["DapperGeneticAssociationKindEnum"];
-            /** @description Typed settings a record applies to: what a Dataset represents or an Activity targets, where a Proposition is claimed to hold, or where an EvidenceItem's evidence was obtained. Kinds are defined in biology.yaml (ancestry, trait, tissue, cell type, cell line, organism). At most one context of each kind. Contexts are part of identity, including their order, so list them sorted by context_type. Omit when none applies. */
-            contexts?: (components["schemas"]["DapperAncestryContext"] | components["schemas"]["DapperTraitContext"] | components["schemas"]["DapperTissueContext"] | components["schemas"]["DapperCellTypeContext"] | components["schemas"]["DapperCellLineContext"] | components["schemas"]["DapperOrganismContext"])[] | null;
+            /** @description Typed settings a record applies to: what a Dataset represents or an Activity targets, where a Proposition is claimed to hold, or where an EvidenceItem's evidence was obtained. Kinds are defined in biology.yaml (ancestry, trait, tissue, cell type, cell line, organism, developmental stage). At most one context of each kind. Contexts are part of identity, including their order, so list them sorted by context_type. Omit when none applies. */
+            contexts?: (components["schemas"]["DapperAncestryContext"] | components["schemas"]["DapperTraitContext"] | components["schemas"]["DapperTissueContext"] | components["schemas"]["DapperCellTypeContext"] | components["schemas"]["DapperCellLineContext"] | components["schemas"]["DapperDevelopmentalStageContext"] | components["schemas"]["DapperOrganismContext"])[] | null;
             /** @description Optional explanatory model (a causal graph, mechanistic model or structural causal model) elaborating this proposition's content. */
             explanatory_model?: string | null;
             /** @description The variant's allele dosage. */
@@ -3412,7 +3617,7 @@ export interface components {
             has_embedding?: string[] | null;
             /** @description Exact, case-sensitive, compact DAPPER-ID-1 identifier. URL-encode path values. */
             id: string;
-            /** @description Human-readable name/label for a node. */
+            /** @description Optional human-readable label. Excluded from the digest: renaming the record, or leaving the name off, does not change its `id`. */
             name?: string | null;
             /** @description Whether the structured proposition is negated. Distinct from an assessment that disputes the unnegated proposition. */
             negated?: boolean | null;
@@ -3453,13 +3658,21 @@ export interface components {
             has_embedding?: string[] | null;
             /** @description Exact, case-sensitive, compact DAPPER-ID-1 identifier. URL-encode path values. */
             id: string;
-            /** @description What is estimated, its scale, and (for probabilities) the event and conditioning data/model. A posterior for a latent variable is not automatically a probability that a biological mechanism is true. */
+            /** @description What is estimated, its scale, and (for probabilities) the event and conditioning data/model. A posterior for a latent variable is not automatically a probability that a biological mechanism is true. Without a value, what the statistics are about ("difference in phagocytosis index between edited and unedited macrophages"). */
             interpretation: string;
+            /** @description What kind of interval it is. ESTIMATE_RANGE marks a span of several estimates, which has no value. Added in 0.3.0-a1. */
+            interval_kind?: components["schemas"]["DapperIntervalKindEnum"];
+            /** @description Lower end of the interval reported around value, on the same scale. */
+            interval_lower?: number | null;
+            /** @description What the interval is, as reported: "95% confidence interval", "interquartile range", "range". Expected with interval_lower and interval_upper. For a score with no value whose interval is the span of several estimates, say so and name them ("range of the hazard ratios for Black, South Asian and mixed ethnicity"). Set interval_kind ESTIMATE_RANGE for such a span. */
+            interval_type?: string | null;
+            /** @description Upper end of the interval reported around value, on the same scale. */
+            interval_upper?: number | null;
             /** @description True when the estimate combines several studies or cohorts (state how many in `number_of_studies`). Omission means not stated. */
             meta_analysis?: boolean | null;
-            /** @description Exact source metric or output-column name; never inferred from the value. */
+            /** @description Exact source metric or output-column name; never inferred from the value. Required with a value; without one, given only when the source names it. */
             metric: string;
-            /** @description Human-readable name/label for a node. */
+            /** @description Optional human-readable label. Excluded from the digest: renaming the record, or leaving the name off, does not change its `id`. */
             name?: string | null;
             /** @description Cases in a case-control analysis; `sample_size` is their total with controls when given. */
             number_of_cases?: number | null;
@@ -3467,22 +3680,38 @@ export interface components {
             number_of_controls?: number | null;
             /** @description Studies or cohorts combined in a meta-analysis. */
             number_of_studies?: number | null;
-            /** @description The reported p-value. */
+            /** @description The reported p-value of the test of this value. */
             p_value?: number | null;
-            /** @description Number of individuals (or samples) in the analysis. */
+            /** @description Set when the p-value is reported as a bound ("P < 0.001" is p_value 0.001, LESS_THAN). */
+            p_value_qualifier?: components["schemas"]["DapperValueQualifierEnum"];
+            /** @description Number of individuals, samples or other units the value was computed from. */
             sample_size?: number | null;
+            /** @description What sample_size counts when not individuals ("donors", "independent experiments", "protein domains"). */
+            sample_unit?: string | null;
             /**
              * @description Always EFFECT_ESTIMATE.
              * @constant
              */
             score_kind: components["schemas"]["DapperClaimScoreKindEnum"];
-            /** @description Standard error of the estimate, on the same scale. */
+            /** @description Standard error of the value, on the same scale. */
             standard_error?: number | null;
+            /** @description The test that gave the p-value, as named in the source ("two-sided Wilcoxon signed-rank test"). */
+            statistical_test?: string | null;
             /** @description Genome-wide or candidate-gene. Omission means not stated. */
             study_scope?: components["schemas"]["DapperGeneticStudyScopeEnum"];
-            /** @description Reported numeric value on the metric's scale. */
+            /** @description Unit or scale of value as the source gives it ("%", "fold", "Å", "mmol/l", "days"). Omit for a pure number. */
+            unit?: string | null;
+            /** @description The estimate; a genetic effect estimate always has one. */
             value: number;
-        } & (unknown & unknown);
+            /** @description True when a bound is itself approximate: "less than around 30" is value 30, LESS_THAN, value_approximate true. Only with a bound (GREATER_THAN, AT_LEAST, LESS_THAN, AT_MOST); "around 30" alone is APPROXIMATELY. Added in 0.3.0-a1. */
+            value_approximate?: boolean | null;
+            /** @description How the score's value is computed from values read in deposited files, when no single cell holds it (a sum, a mean, a percentage of two counts). Not part of the score's identity, as value_locators. */
+            value_derivations?: string[] | null;
+            /** @description Where the score's numbers are found in deposited files: the value, or for a score with no value one of its statistics, each read by a ValueLocator (a byte span of a text file, a cell of a workbook). Not part of the score's identity: finding a number in a file says nothing new about what the paper reported, and must not give a deposited encoding new ids. Added in 0.3.0-a1. */
+            value_locators?: string[] | null;
+            /** @description Set when the source gives a bound or an approximation: "over fourfold" is value 4, unit fold, GREATER_THAN. Omission means the value is exact as reported. A bound that is itself approximate ("less than around 30") is the bound with value_approximate. */
+            value_qualifier?: components["schemas"]["DapperValueQualifierEnum"];
+        } & (unknown & unknown & unknown & unknown);
         /**
          * GeneticStudyScopeEnum
          * @description How widely the study that produced an estimate searched the genome.
@@ -3612,7 +3841,7 @@ export interface components {
         };
         /**
          * HasFile
-         * @description Dataset -> File (including C2M2File) carrying a distribution of its data.
+         * @description Dataset -> File (including C2M2File) carrying a distribution of its data, or Publication -> File: a file that is a copy of the publication (its PDF), which schema.org calls an encoding of the work. The File's location, sha256 and media type, and the Activity that fetched it, say how to get the same bytes again.
          */
         DapperHasFile: {
             /** @description The object node of an Edge (its `id`/CURIE). */
@@ -3740,7 +3969,7 @@ export interface components {
             id: string;
             /** @description Authoritative primary Publication CURIEs. */
             is_described_by?: string[] | null;
-            /** @description Human-readable name/label for a node. */
+            /** @description Optional human-readable label. Excluded from the digest: renaming the record, or leaving the name off, does not change its `id`. */
             name?: string | null;
             /** @description The Proposition proposed for investigation. */
             proposition: string;
@@ -3761,6 +3990,12 @@ export interface components {
          * @enum {string}
          */
         DapperIdentifierTypeEnum: "doi" | "handle" | "ark" | "accession" | "url";
+        /**
+         * IntervalKindEnum
+         * @description What a score's interval is: the kinds a reader would otherwise have to guess from `interval_type`'s words, above all whether the ends bound one estimate or are the lowest and highest of several. Added in 0.3.0-a1.
+         * @enum {string}
+         */
+        DapperIntervalKindEnum: "CONFIDENCE_INTERVAL" | "CREDIBLE_INTERVAL" | "INTERQUARTILE_RANGE" | "OBSERVED_RANGE" | "ESTIMATE_RANGE";
         /**
          * Intervention
          * @description Setting one variable to a value, contrasted with a reference value (`do(X = value)` rather than `do(X = reference_value)`). An inline value.
@@ -3822,7 +4057,7 @@ export interface components {
             id: string;
             /** @description Authoritative primary Publication CURIEs. */
             is_described_by?: string[] | null;
-            /** @description Human-readable name/label for a node. */
+            /** @description Optional human-readable label. Excluded from the digest: renaming the record, or leaving the name off, does not change its `id`. */
             name?: string | null;
             /** @description Biological or analytical setting that bounds this framing. */
             scope?: string | null;
@@ -3870,6 +4105,20 @@ export interface components {
             step?: number | null;
         };
         /**
+         * LocatedSpan
+         * @description Where one span of a ValueLocator's `value_text` sits on the page: the span by Unicode code-point offsets, as a Paragraph's citations and pointers give theirs, and the regions that cover it. A span that could not be found says so with `not_located`. A value object with no identifier.
+         */
+        DapperLocatedSpan: {
+            /** @description Exclusive end offset. */
+            end: number;
+            /** @description True when the span was not found in the file; it then has no regions. */
+            not_located?: boolean | null;
+            /** @description The rectangles that cover the span, in reading order. */
+            regions?: components["schemas"]["DapperPageRegion"][] | null;
+            /** @description Zero-based inclusive start offset in `value_text`. */
+            start: number;
+        };
+        /**
          * Mechanism
          * @description A biological mechanism that carries out a causal link. Intentionally thin: a name, a description and an optional GO process. Richer pathophysiology (cell types, pathways, locations) can be linked from an external resource with a CorrespondsTo edge (e.g. CorrespondsToDismech) rather than copied here.
          */
@@ -3909,8 +4158,8 @@ export interface components {
             alternate_identifier?: string[] | null;
             /** @description Disease subtypes to which this model applies. */
             applies_to_subtypes?: string[] | null;
-            /** @description Typed settings a record applies to: what a Dataset represents or an Activity targets, where a Proposition is claimed to hold, or where an EvidenceItem's evidence was obtained. Kinds are defined in biology.yaml (ancestry, trait, tissue, cell type, cell line, organism). At most one context of each kind. Contexts are part of identity, including their order, so list them sorted by context_type. Omit when none applies. */
-            contexts?: (components["schemas"]["DapperAncestryContext"] | components["schemas"]["DapperTraitContext"] | components["schemas"]["DapperTissueContext"] | components["schemas"]["DapperCellTypeContext"] | components["schemas"]["DapperCellLineContext"] | components["schemas"]["DapperOrganismContext"])[] | null;
+            /** @description Typed settings a record applies to: what a Dataset represents or an Activity targets, where a Proposition is claimed to hold, or where an EvidenceItem's evidence was obtained. Kinds are defined in biology.yaml (ancestry, trait, tissue, cell type, cell line, organism, developmental stage). At most one context of each kind. Contexts are part of identity, including their order, so list them sorted by context_type. Omit when none applies. */
+            contexts?: (components["schemas"]["DapperAncestryContext"] | components["schemas"]["DapperTraitContext"] | components["schemas"]["DapperTissueContext"] | components["schemas"]["DapperCellTypeContext"] | components["schemas"]["DapperCellLineContext"] | components["schemas"]["DapperDevelopmentalStageContext"] | components["schemas"]["DapperOrganismContext"])[] | null;
             /** @description Whether obtaining this resource requires a controlled-access request/review. */
             controlled_access?: boolean | null;
             /** @description Description of the proposed biological structure. */
@@ -3976,6 +4225,14 @@ export interface components {
             sync_time?: string | null;
             /** @description Source system the object was synced from (e.g. nih-mcp-gateway). */
             synced_from?: string | null;
+        };
+        /**
+         * NameIsLabel
+         * @description Marks a record whose `name` is a reader's label and no part of what the record is. Such a record states its content in another required field (a Proposition's statement, a Question's text, a Paragraph's text, the Proposition a Claim assesses), so two records that say the same thing have the same `id` whatever either was called. Classes without this mixin (Activity, Publication, Person, Organization, Dataset, File, GeneSet and the rest) keep `name` in their identity, because there the name is often the only thing that tells two records apart.
+         */
+        DapperNameIsLabel: {
+            /** @description Optional human-readable label. Excluded from the digest: renaming the record, or leaving the name off, does not change its `id`. */
+            name?: string | null;
         };
         /**
          * NanopubAssertion
@@ -4165,8 +4422,54 @@ export interface components {
             subject?: string | null;
         };
         /**
+         * PageRegion
+         * @description One rectangle on one page of a paged document. Coordinates are in the PDF's own default user space: points (1/72 inch), origin at the lower-left corner the page defines, y upward, before any page rotation. Pages count from 1. A span of text that wraps a line or a column is several regions. W3C's PDF fragment selector (`page=10&viewrect=...`) holds one rectangle; GROBID's `page,x,y,width,height` lists are the same idea with a top-left origin. A value object with no identifier of its own.
+         */
+        DapperPageRegion: {
+            /** @description Page number, counted from 1 in the order the file holds its pages. */
+            page: number;
+            /** @description Left edge, in points from the page's origin. */
+            x0: number;
+            /** @description Right edge; greater than x0. */
+            x1: number;
+            /** @description Lower edge, in points from the page's origin. */
+            y0: number;
+            /** @description Upper edge; greater than y0. */
+            y1: number;
+        };
+        /**
+         * Panel
+         * @description One part of a figure, by the label the figure prints for it ("b" of Fig. 2), so a Claim can be derived from a panel and a panel generated by the Activity that made it. A paper's figure is one File; its panels are Panels that are part of it. Why not an existing class: IAO has figure (IAO:0000308) and DoCO has figure and figure label, but neither has a part of a figure, and a panel is not a File: it has no bytes of its own. Provenance edges (prov:wasGeneratedBy, prov:wasDerivedFrom) take a Panel as their subject as they take a File. Identity is the figure and the label. Added in 0.3.0-a1.
+         */
+        DapperPanel: {
+            /** @description What the panel shows, briefly, in the legend's terms. */
+            description?: string | null;
+            /** @description Embedding records computed from this node (one per embedding model or text template). Available on every Node. Unhashable: attaching, replacing, or removing an embedding leaves the node's identifier unchanged. The forward, hashable direction is Embedding.embedding_of; if both are supplied they must agree. */
+            has_embedding?: string[] | null;
+            /** @description Exact, case-sensitive, compact DAPPER-ID-1 identifier. URL-encode path values. */
+            id: string;
+            /** @description Human-readable name/label for a node. */
+            name?: string | null;
+            /** @description The panel's label as the figure prints it, without the figure's own number: "b", "c (left)", "ii". */
+            panel_label: string;
+            /** @description The figure (a File) the panel is part of. */
+            part_of: string;
+            /** @description Where the panel is drawn on a page of the paper's PDF, if measured. */
+            regions?: components["schemas"]["DapperPageRegion"][] | null;
+            /** @description Released files that hold the values a figure, panel or table shows (a journal's source data, a supplementary table, a released results file). Not part of the display's identity, so a trace can add it to a record the encoding wrote. */
+            source_data?: string[] | null;
+            /** @description Where the search for the display's data looked, when it found none a reader can get ("Source Data files 1-19, Supplementary Tables 1-6, GEO GSE123, github.com/x/y at 3f2a1c9: no file with Fig. 3 values"). */
+            source_data_searched?: string | null;
+            /** @description The worksheet of a source_data workbook that holds the display's values, by its name, when the workbook has a sheet per display. */
+            source_data_sheet?: string | null;
+            /** @description What a provenance trace's search for the display's data found: RELEASED with `source_data`, or why there is none a reader can get (NOT_OPEN, ON_REQUEST, NO_SOURCE_DATA). Absent when no trace looked. */
+            source_data_status?: components["schemas"]["DapperSourceDataStatusEnum"];
+            /** @description Cells or lines of the source data that hold the panel's values, each read by a ValueLocator. Not part of the panel's identity. */
+            value_locators?: string[] | null;
+        };
+        /**
          * Paragraph
-         * @description A saved textual expression of one ScientificAccount. Multiple renderings can express the same account. Editing text changes this record's identity, not the scientific account's identity.
+         * @description A saved textual expression of one ScientificAccount. Multiple renderings can express the same account. Editing text changes this record's identity, not the scientific account's identity. A paragraph of a published paper also records what its text points at (`pointers`) and what it describes (`describes`).
          */
         DapperParagraph: {
             /** @description Access tier for the resource (e.g. public, controlled). */
@@ -4177,6 +4480,8 @@ export interface components {
             citations?: components["schemas"]["DapperCitationOccurrence"][] | null;
             /** @description Whether obtaining this resource requires a controlled-access request/review. */
             controlled_access?: boolean | null;
+            /** @description Records the text describes as well as, or instead of, arguing about them: the Activities whose procedure a methods paragraph gives, the File of the figure or table a legend belongs to, a Dataset or model it specifies. This is what connects a methods paragraph or a legend to the Claims those Activities generated or that figure shows. */
+            describes?: string[] | null;
             /** @description Authoritative Award CURIEs supporting this resource. */
             funded_by?: string[] | null;
             /** @description Contributing agents (Person/Organization CURIEs), distinct from the authoritative creators. */
@@ -4199,14 +4504,18 @@ export interface components {
             language?: string | null;
             /** @description Section, paragraph number, or other locator within the publication. */
             location?: string | null;
-            /** @description Human-readable name/label for a node. */
+            /** @description Optional human-readable label. Excluded from the digest: renaming the record, or leaving the name off, does not change its `id`. */
             name?: string | null;
+            /** @description Ordered pointers the text makes to references, figure panels, tables, supplementary items and other sections, each anchored to its span. Distinct from `citations`, which anchor the DAPPER objects the text expresses. */
+            pointers?: components["schemas"]["DapperTextPointer"][] | null;
             /** @description Publication identifier or local Publication record containing this expression. */
             publication?: string | null;
             /** @description The version of the structured account expressed by this paragraph. */
             scientific_account: string;
             /** @description The paragraph's authored or rendered natural-language text. */
             text: string;
+            /** @description Where this paragraph is in a File of its publication: ValueLocators whose `value_text` is this paragraph's `text`, one per File the paragraph has been located in (the publisher's PDF, a preprint's). A locator's regions say where the paragraph sits on the page, and its `spans` where each citation and pointer of this paragraph sits, so a Claim, a framing or a step can be shown at its own words. Not part of the paragraph's identity: locating a paragraph in a file says nothing new about the paragraph, and must not give a deposited paper new ids. */
+            value_locators?: string[] | null;
             /** @description Agent(s) (CURIEs) this resource is attributed to. */
             was_attributed_to?: string[] | null;
             /** @description Upstream resource(s) (CURIEs) this one was derived from. */
@@ -4226,6 +4535,12 @@ export interface components {
             /** @description The parameter's value. */
             value: number;
         };
+        /**
+         * ParticipationEnum
+         * @description How a thing takes part in a step of a procedure. Every value is a relation of OBI or the Relation Ontology; DAPPER defines none of its own. Biolink's `has input`, `has output` and `has participant` map to the same relations.
+         * @enum {string}
+         */
+        DapperParticipationEnum: "HAS_INPUT" | "HAS_OUTPUT" | "HAS_PARTICIPANT";
         /**
          * Person
          * @description An individual person acting as a creator, contributor, or other responsible party.
@@ -4251,6 +4566,46 @@ export interface components {
             orcid?: string | null;
         };
         /**
+         * Pipeline
+         * @description A workflow defined in a file that a workflow engine runs: a Common Workflow Language (CWL) file, a Nextflow or Snakemake pipeline, a Galaxy workflow. Only a workflow language: a master script or build file (a shell or Stata script that runs others, a Makefile, an R targets plan) is not a Pipeline; what it runs is recorded as Activities. Its definition file says which steps run, on what, and what the intermediate files are, so DAPPER records only the ends: an Activity that ran the pipeline (`pipeline`) uses its input Files and Datasets and generates its outputs (a results file, a figure, a Panel), each edge naming the workflow's input or output (`port`). This follows Bioschemas ComputationalWorkflow and the Workflow Run RO-Crate profile, where a run is an action whose instrument is the workflow, its object the inputs and its result the outputs, and a file names the workflow parameter it fills (schema:exampleOfWork). BioComputeObject is the IEEE 2791 description of an analysis; a Pipeline is the runnable definition, and can sit beside one. Identity is the definition file (its checksum), the language and who wrote it. Added in 0.3.0-a1.
+         */
+        DapperPipeline: {
+            /** @description The commit or release of repo_url the definition was read at. */
+            code_version?: string | null;
+            /** @description The workflow's definition file (the .cwl file, main.nf, Snakefile, .ga or gxformat2 file). Its sha256 pins the version. */
+            definition: string;
+            /** @description What the pipeline computes, from what. */
+            description?: string | null;
+            /** @description Embedding records computed from this node (one per embedding model or text template). Available on every Node. Unhashable: attaching, replacing, or removing an embedding leaves the node's identifier unchanged. The forward, hashable direction is Embedding.embedding_of; if both are supplied they must agree. */
+            has_embedding?: string[] | null;
+            /** @description Exact, case-sensitive, compact DAPPER-ID-1 identifier. URL-encode path values. */
+            id: string;
+            /** @description The version of the language the file is written in ("v1.2" for CWL). */
+            language_version?: string | null;
+            /** @description The pipeline's name. */
+            name?: string | null;
+            /** @description Who wrote the definition file: the paper's authors, or a reconstruction from the paper written afterwards. */
+            origin: components["schemas"]["DapperPipelineOriginEnum"];
+            /** @description The repository the definition file is in, if any. */
+            repo_url?: string | null;
+            /** @description The static check the definition passed, as run ("cwltool 3.1 --validate"). Validation reads the file; it does not run it. */
+            validated_with?: string | null;
+            /** @description The workflow language, as an EDAM workflow format (EDAM:format_2032): EDAM:format_3857 CWL, EDAM:format_4048 Nextflow, EDAM:format_4049 Snakemake, EDAM:format_3985 gxformat2. WorkflowHub's Workflow RO-Crate names the same languages (https://w3id.org/workflowhub/workflow-ro-crate#cwl, #nextflow, #snakemake, #galaxy). */
+            workflow_language: string;
+        };
+        /**
+         * PipelineOriginEnum
+         * @description Who wrote a pipeline's definition file. A provenance trace may point at the authors' own workflow, or write one from the paper's methods and released code; the second is a reading of the paper, not the authors' record of what they ran. Added in 0.3.0-a1.
+         * @enum {string}
+         */
+        DapperPipelineOriginEnum: "AUTHORS" | "RECONSTRUCTED";
+        /**
+         * PointerKindEnum
+         * @description What a TextPointer points at.
+         * @enum {string}
+         */
+        DapperPointerKindEnum: "REFERENCE" | "FIGURE" | "TABLE" | "SUPPLEMENT" | "SECTION" | "EQUATION" | "STEP";
+        /**
          * PortalLinked
          * @description Mixin adding the two portal landing-page links (dcc_url / drc_url) that every dig.geneset (CFDE provenance graph) node carries. Applied to Set, C2M2File, and Activity.
          */
@@ -4267,6 +4622,22 @@ export interface components {
          */
         DapperPredictedChangeEnum: "INCREASES" | "DECREASES" | "NO_CHANGE" | "CHANGES";
         /**
+         * ProcessAttribute
+         * @description One setting of a step: when, how long, at what temperature, with which threshold, adjusted for which variable. The shape is Biolink's attribute: a type, and a quantitative or a qualitative value. The type is an ontology term (`has_attribute_type`) or, only where none exists, one of DAPPER's `setting` values; exactly one of the two is given. A value object with no identifier of its own.
+         */
+        DapperProcessAttribute: {
+            /** @description What the setting is, as an ontology term: EFO:0000724 timepoint (a sampling or observation time only), EUPATH:0023051 time treatment started (when something was added, "added 2 h after stimulation"), PATO:0001309 duration, PATO:0000033 concentration of, PATO:0000146 temperature, OBI:0000984 dose, IAO:0000129 version number. */
+            has_attribute_type?: string | null;
+            /** @description The value, when it is a thing: an ontology term (the kind of replicate, the normalization used) or a DAPPER record (the CausalVariable a model was adjusted for). */
+            has_qualitative_value?: string | null;
+            /** @description The value, when it is a number. */
+            has_quantitative_value?: components["schemas"]["DapperQuantityValue"] | null;
+            /** @description What the setting is, when no ontology term was found for it. */
+            setting?: components["schemas"]["DapperAnalysisSettingEnum"];
+            /** @description The value as the source writes it, only when it is neither a number nor something with an identifier. A setting whose value is only a label does not count as typed. */
+            value_label?: string | null;
+        };
+        /**
          * ProposedExperiment
          * @description An experiment that would bear on propositions, put forward rather than performed: what it tests, which gaps it would close, and the system it would run in (its `contexts`: organism, cell line, tissue). Content, not an assessment. Abstract, like ExplanatoryModel, so the reasoning layer can refer to it while scm.yaml defines the concrete kind (DiscriminatingExperiment, stated with interventions and causal estimands).
          */
@@ -4277,8 +4648,8 @@ export interface components {
             addresses_gaps?: string[] | null;
             /** @description Externally-assigned persistent identifiers for this resource — a DOI, an accession, a Handle, an ARK. `id` is DAPPER's own computed content address (`dapper:{ClassName}.{digest}`), which answers "what exactly is this record?". A DOI answers "what does the publisher call this, and how do I cite it?". Both are worth keeping, so neither displaces the other. `identifier_type` names the scheme. */
             alternate_identifier?: string[] | null;
-            /** @description Typed settings a record applies to: what a Dataset represents or an Activity targets, where a Proposition is claimed to hold, or where an EvidenceItem's evidence was obtained. Kinds are defined in biology.yaml (ancestry, trait, tissue, cell type, cell line, organism). At most one context of each kind. Contexts are part of identity, including their order, so list them sorted by context_type. Omit when none applies. */
-            contexts?: (components["schemas"]["DapperAncestryContext"] | components["schemas"]["DapperTraitContext"] | components["schemas"]["DapperTissueContext"] | components["schemas"]["DapperCellTypeContext"] | components["schemas"]["DapperCellLineContext"] | components["schemas"]["DapperOrganismContext"])[] | null;
+            /** @description Typed settings a record applies to: what a Dataset represents or an Activity targets, where a Proposition is claimed to hold, or where an EvidenceItem's evidence was obtained. Kinds are defined in biology.yaml (ancestry, trait, tissue, cell type, cell line, organism, developmental stage). At most one context of each kind. Contexts are part of identity, including their order, so list them sorted by context_type. Omit when none applies. */
+            contexts?: (components["schemas"]["DapperAncestryContext"] | components["schemas"]["DapperTraitContext"] | components["schemas"]["DapperTissueContext"] | components["schemas"]["DapperCellTypeContext"] | components["schemas"]["DapperCellLineContext"] | components["schemas"]["DapperDevelopmentalStageContext"] | components["schemas"]["DapperOrganismContext"])[] | null;
             /** @description Whether obtaining this resource requires a controlled-access request/review. */
             controlled_access?: boolean | null;
             /** @description The experiment in words; the protocol, controls and readouts. */
@@ -4319,15 +4690,17 @@ export interface components {
          * @description The content being asserted or evaluated, independent of a particular assessment, score, or execution. A text statement is required; a structured subject-predicate-object form is optional. DAPPER identifiers address the representation, not a guarantee of semantic equivalence between paraphrases.
          */
         DapperProposition: {
-            /** @description Typed settings a record applies to: what a Dataset represents or an Activity targets, where a Proposition is claimed to hold, or where an EvidenceItem's evidence was obtained. Kinds are defined in biology.yaml (ancestry, trait, tissue, cell type, cell line, organism). At most one context of each kind. Contexts are part of identity, including their order, so list them sorted by context_type. Omit when none applies. */
-            contexts?: (components["schemas"]["DapperAncestryContext"] | components["schemas"]["DapperTraitContext"] | components["schemas"]["DapperTissueContext"] | components["schemas"]["DapperCellTypeContext"] | components["schemas"]["DapperCellLineContext"] | components["schemas"]["DapperOrganismContext"])[] | null;
+            /** @description Identifiers of the entities the statement names (genes, variants, diseases, cell types, compounds, datasets, software), in the order it names them. For a statement that is not written as a subject-relation-object triple, or that names more than two entities, so it can still be found and joined by what it is about. Entity context only: the list asserts no relation between its members. Omit rather than invent an identifier. */
+            about_entities?: string[] | null;
+            /** @description Typed settings a record applies to: what a Dataset represents or an Activity targets, where a Proposition is claimed to hold, or where an EvidenceItem's evidence was obtained. Kinds are defined in biology.yaml (ancestry, trait, tissue, cell type, cell line, organism, developmental stage). At most one context of each kind. Contexts are part of identity, including their order, so list them sorted by context_type. Omit when none applies. */
+            contexts?: (components["schemas"]["DapperAncestryContext"] | components["schemas"]["DapperTraitContext"] | components["schemas"]["DapperTissueContext"] | components["schemas"]["DapperCellTypeContext"] | components["schemas"]["DapperCellLineContext"] | components["schemas"]["DapperDevelopmentalStageContext"] | components["schemas"]["DapperOrganismContext"])[] | null;
             /** @description Optional explanatory model (a causal graph, mechanistic model or structural causal model) elaborating this proposition's content. */
             explanatory_model?: string | null;
             /** @description Embedding records computed from this node (one per embedding model or text template). Available on every Node. Unhashable: attaching, replacing, or removing an embedding leaves the node's identifier unchanged. The forward, hashable direction is Embedding.embedding_of; if both are supplied they must agree. */
             has_embedding?: string[] | null;
             /** @description Exact, case-sensitive, compact DAPPER-ID-1 identifier. URL-encode path values. */
             id: string;
-            /** @description Human-readable name/label for a node. */
+            /** @description Optional human-readable label. Excluded from the digest: renaming the record, or leaving the name off, does not change its `id`. */
             name?: string | null;
             /** @description Whether the structured proposition is negated. Distinct from an assessment that disputes the unnegated proposition. */
             negated?: boolean | null;
@@ -4351,7 +4724,7 @@ export interface components {
          * @description Scope of the content, independent of paragraph role or confidence.
          * @enum {string}
          */
-        DapperPropositionKindEnum: "RESULT" | "BIOLOGICAL_INTERPRETATION" | "UNSPECIFIED";
+        DapperPropositionKindEnum: "RESULT" | "BIOLOGICAL_INTERPRETATION" | "METHOD" | "UNSPECIFIED";
         /**
          * ProvEdgeRoleEnum
          * @description Semantic role of a provenance edge, providing a home for the three dig.geneset (CFDE provenance graph) edge labels — "data input", "metadata input", "data output" — expressed as PROV-O predicates.
@@ -4419,6 +4792,30 @@ export interface components {
          */
         DapperPublicationRelationshipEnum: "is_described_by" | "is_supplement_to" | "is_cited_by" | "cites" | "is_referenced_by";
         /**
+         * QuantityValue
+         * @description A number with its unit, as Biolink's quantity value. A value object with no identifier of its own. The unit is a Units Ontology term; when UO has none, `unit_label` holds the unit as written and the value does not count as fully typed.
+         */
+        DapperQuantityValue: {
+            /** @description The upper bound of a value given as two bounds, as the source gives it. Added in 0.3.0-a1. */
+            has_maximum_numeric_value?: number | null;
+            /** @description The lower bound of a value given as two bounds ("between 18 and 65 years" is 18 and 65), as the source gives it. Added in 0.3.0-a1. */
+            has_minimum_numeric_value?: number | null;
+            /** @description The number. Omitted when only bounds are given. */
+            has_numeric_value?: number | null;
+            /** @description The unit, as a Units Ontology term (UO:0000064 micromolar, UO:0000033 day). */
+            has_unit?: string | null;
+            /** @description The unit as the source writes it, only when the Units Ontology has no term for it ("cells per well"). */
+            unit_label?: string | null;
+            /** @description A bound or approximation ("at least", "around"). Biolink's binary relation has three of the five values (less than, equal to, greater than). */
+            value_qualifier?: components["schemas"]["DapperValueQualifierEnum"];
+        } & ({
+            has_numeric_value: unknown;
+        } | {
+            has_minimum_numeric_value: unknown;
+        } | {
+            has_maximum_numeric_value: unknown;
+        });
+        /**
          * Question
          * @description An inquiry to be addressed, independent of a proposed answer or assessment. Accounts can share the same question and propose different hypotheses in response.
          */
@@ -4449,7 +4846,7 @@ export interface components {
             id: string;
             /** @description Authoritative primary Publication CURIEs. */
             is_described_by?: string[] | null;
-            /** @description Human-readable name/label for a node. */
+            /** @description Optional human-readable label. Excluded from the digest: renaming the record, or leaving the name off, does not change its `id`. */
             name?: string | null;
             /** @description Biological or analytical setting that bounds this framing. */
             scope?: string | null;
@@ -4578,29 +4975,33 @@ export interface components {
         };
         /**
          * ScientificAccount
-         * @description An attributed scientific account organized as framing, context, claims, and optional closing. It is not a Claim and has no aggregate proposition or score. Its framing is one or more Questions, KnowledgeGaps or Hypotheses, in order; a Hypothesis proposes an existing Proposition for investigation without asserting it. Membership and order do not imply causation or evidential support.
+         * @description An attributed scientific account organized as optional framing, context, claims, and optional closing. It is not a Claim and has no aggregate proposition or score. Its framing, when it has one, is one or more Questions, KnowledgeGaps or Hypotheses, in order; a Hypothesis proposes an existing Proposition for investigation without asserting it. Membership and order do not imply causation or evidential support.
          */
         DapperScientificAccount: {
             /** @description Access tier for the resource (e.g. public, controlled). */
             access_level?: components["schemas"]["DapperAccessLevelEnum"];
+            /** @description What the account is an account of. The checks require the fields that kind has and refuse the ones it must not have. */
+            account_kind: components["schemas"]["DapperAccountKindEnum"];
             /** @description Externally-assigned persistent identifiers for this resource — a DOI, an accession, a Handle, an ARK. `id` is DAPPER's own computed content address (`dapper:{ClassName}.{digest}`), which answers "what exactly is this record?". A DOI answers "what does the publisher call this, and how do I cite it?". Both are worth keeping, so neither displaces the other. `identifier_type` names the scheme. */
             alternate_identifier?: string[] | null;
             /** @description Assumptions taken as given here, not claims assessed by this work. */
             assumptions?: string[] | null;
             /** @description Optional editorial synthesis or limitations; does not create an additional claim. */
             closing_remarks?: string | null;
-            /** @description Ordered, distinct claim references. At least one claim appears before the optional closing. Accounts do not nest in the initial profile. */
-            component_claims: string[];
+            /** @description Ordered, distinct claim references. At least one claim appears before the optional closing. Accounts do not nest in the initial profile. An account that argues has at least one; an account that `describes` something has none. */
+            component_claims?: string[] | null;
             /** @description Ordered subset of component_claims expressed in the closing. New scientific conclusions must be explicit Claims, not just closing prose. */
             conclusion_claims?: string[] | null;
-            /** @description Authored description of approach, scope and analytical model. Material proposition scope must also remain on the proposition when reused. */
-            context: string;
+            /** @description Authored description of approach, scope and analytical model. Material proposition scope must also remain on the proposition when reused. Optional: a describing account, and an account whose approach is fully given by the Activities its Claims name, has none. */
+            context?: string | null;
             /** @description Whether obtaining this resource requires a controlled-access request/review. */
             controlled_access?: boolean | null;
+            /** @description What a describing account is an account of, in order: the Activities of a PROCEDURE account, the File of a DISPLAY account, the Activity (and any File) of a MODEL account. An account has component Claims or describes something, not both. */
+            describes?: string[] | null;
             /** @description Optional explanatory model being considered; distinct from the analytical method. */
             explanatory_model?: string | null;
-            /** @description Ordered, distinct Questions, KnowledgeGaps and Hypotheses this account addresses. An account may, for example, pose a question and propose a hypothesis in response. */
-            framing: string[];
+            /** @description Ordered, distinct Questions, KnowledgeGaps and Hypotheses this account addresses. An account may, for example, pose a question and propose a hypothesis in response. Optional: an account that sets out no question, gap or hypothesis of its own (a methods paragraph, a figure legend, a description) has none, and must not be given one written to fill the field. */
+            framing?: string[] | null;
             /** @description Authoritative Award CURIEs supporting this resource. */
             funded_by?: string[] | null;
             /** @description Contributing agents (Person/Organization CURIEs), distinct from the authoritative creators. */
@@ -4621,7 +5022,7 @@ export interface components {
             identified_gaps?: string[] | null;
             /** @description Authoritative primary Publication CURIEs. */
             is_described_by?: string[] | null;
-            /** @description Human-readable name/label for a node. */
+            /** @description Optional human-readable label. Excluded from the digest: renaming the record, or leaving the name off, does not change its `id`. */
             name?: string | null;
             /** @description Experiments this account proposes to test its propositions, such as one that would discriminate its hypothesis from an alternative or close an identified gap. */
             proposed_experiments?: string[] | null;
@@ -4682,6 +5083,32 @@ export interface components {
             was_generated_by?: string | null;
         };
         /**
+         * SourceDataStatusEnum
+         * @description Whether the values a figure, panel or table shows were found in a file a reader can get, as a provenance trace found it after searching the paper's supplementary files, its data and code availability statements, and the deposits and repositories it names. Where the files are and what access they need are on the Files and Datasets themselves; this says what the search found. NCIT's "Source Data Not Available" (NCIT:C67329: not present, accessible or ready for use) is broader than either value that means a reader cannot get the data, and no vocabulary has the other states. Added in 0.3.0-a1.
+         * @enum {string}
+         */
+        DapperSourceDataStatusEnum: "RELEASED" | "NOT_OPEN" | "ON_REQUEST" | "NO_SOURCE_DATA";
+        /**
+         * StepParticipant
+         * @description One thing that took part in a step, how it took part, in what role and in what amount. The shape is PROV's qualified usage (an entity and the role it had), with the relation taken from OBI and the Relation Ontology. A value object with no identifier of its own.
+         */
+        DapperStepParticipant: {
+            /** @description The supplier's catalogue number for the thing, as printed ("cat. no. 130-050-201"). */
+            catalog_number?: string | null;
+            /** @description What took part: an ontology term (a ChEBI chemical, a Cell Ontology cell type, an OBI device) or a DAPPER record (a Dataset, a File, a Publication for a published tool). */
+            entity?: string | null;
+            /** @description What took part, as the source names it, only when it has no identifier (a commercial kit, an in-house construct). A participant known only by a label does not count as typed. */
+            entity_label?: string | null;
+            /** @description How much of the thing, such as a concentration, a dose or a count. */
+            has_quantitative_value?: components["schemas"]["DapperQuantityValue"] | null;
+            /** @description Whether the step took the thing in, produced it, or involved it otherwise. */
+            participation: components["schemas"]["DapperParticipationEnum"];
+            /** @description The role the thing had, as an ontology term. OBI has OBI:0000214 negative reference substance role (a negative or vehicle control), OBI:0000064 positive reference substance role, OBI:0000086 reagent role, OBI:0000847 test substance role (the substance used as the independent variable: the nearest term for a perturbing agent, and only for substances) and OBI:0000067 evaluant role (what an assay produces data about; there is no general term for the thing a processing step acts on, so leave the role out there). EFO:0002091 and EFO:0002090 mark biological and technical replicates. */
+            role?: string | null;
+            /** @description Who supplied the thing, as the source names them ("Sigma-Aldrich", "Addgene"). A reagent with a Research Resource Identifier is better identified by it in `entity`. */
+            supplier?: string | null;
+        };
+        /**
          * StructuralCausalModel
          * @description A CausalGraph with the functional and probabilistic content of a structural causal model: a VariableSpecification per variable, a distribution for each variable with no causes, and a StructuralEquation for each other variable. The graph is the model's causal diagram. Acyclic: `has_feedback` must not be true. An unmeasured common cause is a latent variable (observed false) with ordinary links to what it causes. A model fitted to data is its own record, generated by the fitting Activity and derived (was_derived_from) from the model it fits.
          */
@@ -4690,8 +5117,8 @@ export interface components {
             access_level?: components["schemas"]["DapperAccessLevelEnum"];
             /** @description Externally-assigned persistent identifiers for this resource — a DOI, an accession, a Handle, an ARK. `id` is DAPPER's own computed content address (`dapper:{ClassName}.{digest}`), which answers "what exactly is this record?". A DOI answers "what does the publisher call this, and how do I cite it?". Both are worth keeping, so neither displaces the other. `identifier_type` names the scheme. */
             alternate_identifier?: string[] | null;
-            /** @description Typed settings a record applies to: what a Dataset represents or an Activity targets, where a Proposition is claimed to hold, or where an EvidenceItem's evidence was obtained. Kinds are defined in biology.yaml (ancestry, trait, tissue, cell type, cell line, organism). At most one context of each kind. Contexts are part of identity, including their order, so list them sorted by context_type. Omit when none applies. */
-            contexts?: (components["schemas"]["DapperAncestryContext"] | components["schemas"]["DapperTraitContext"] | components["schemas"]["DapperTissueContext"] | components["schemas"]["DapperCellTypeContext"] | components["schemas"]["DapperCellLineContext"] | components["schemas"]["DapperOrganismContext"])[] | null;
+            /** @description Typed settings a record applies to: what a Dataset represents or an Activity targets, where a Proposition is claimed to hold, or where an EvidenceItem's evidence was obtained. Kinds are defined in biology.yaml (ancestry, trait, tissue, cell type, cell line, organism, developmental stage). At most one context of each kind. Contexts are part of identity, including their order, so list them sorted by context_type. Omit when none applies. */
+            contexts?: (components["schemas"]["DapperAncestryContext"] | components["schemas"]["DapperTraitContext"] | components["schemas"]["DapperTissueContext"] | components["schemas"]["DapperCellTypeContext"] | components["schemas"]["DapperCellLineContext"] | components["schemas"]["DapperDevelopmentalStageContext"] | components["schemas"]["DapperOrganismContext"])[] | null;
             /** @description Whether obtaining this resource requires a controlled-access request/review. */
             controlled_access?: boolean | null;
             /** @description What the graph models, in words. */
@@ -4766,6 +5193,24 @@ export interface components {
             subject?: string | null;
         };
         /**
+         * TextPointer
+         * @description A pointer that a Paragraph's own text makes to something else: a work in the reference list, a figure panel, a table, a supplementary item, another section. Anchored like a CitationOccurrence, by Unicode code-point offsets into the saved text. It records that the text points there and nothing more: a pointer is not evidence and asserts no support. A Claim anchored to a span has the pointers inside that span. A value object with no identifier of its own.
+         */
+        DapperTextPointer: {
+            /** @description Exclusive end offset; greater than start and at most the text length. */
+            end: number;
+            /** @description Optional anchoring check; must exactly equal the text selected by start and end. */
+            exact_text?: string | null;
+            /** @description Place within the target, as the text gives it: a panel ("h", "a–d"), a page, a row, an algorithm number. */
+            locator?: string | null;
+            /** @description What kind of thing is pointed at. */
+            pointer_kind: components["schemas"]["DapperPointerKindEnum"];
+            /** @description Zero-based inclusive start offset in the saved Paragraph text. */
+            start: number;
+            /** @description What is pointed at, when it can be named: a Publication record or a `PMID:` or `doi:` CURIE for a reference; the File of a figure, table or supplementary item; the Paragraph of a legend or section; the Activity whose step the span states. Omit rather than invent. */
+            target?: string | null;
+        };
+        /**
          * TissueContext
          * @description The tissue or anatomical structure a record applies to: where a proposition is claimed to hold, or where evidence was obtained.
          */
@@ -4800,35 +5245,81 @@ export interface components {
             edge_role?: components["schemas"]["DapperProvEdgeRoleEnum"];
             /** @description The object node of an Edge (its `id`/CURIE). */
             object?: string | null;
+            /** @description On an edge to or from an Activity that ran a Pipeline, the pipeline's input or output the entity fills, by its id in the definition file (a CWL input or output id, a Nextflow param). Workflow Run RO-Crate links the file to the workflow's FormalParameter with schema:exampleOfWork. Added in 0.3.0-a1. */
+            port?: string | null;
             /** @description The predicate (relationship type) of an Edge. */
             predicate?: string | null;
             /** @description The subject node of an Edge (its `id`/CURIE). */
             subject?: string | null;
         };
         /**
+         * ValueDerivation
+         * @description A number computed from values read in files: an operation over located values (`operands`, ValueLocators, in order) or blocks of cells (`ranges`). A paper's "1,203 of 1,350 cells (89.1%)" or "a mean of 88.8% across four donors" is often in no single cell; the cells it is computed from are, and a verifier recomputes it from them and compares the result with the reported number. This is PROV's qualified derivation (prov:Derivation) of the number from those values, and an OBI data transformation (OBI:0200000) of the simplest kind; neither says which arithmetic was done, so the operation is a STATO statistic where STATO has one (DerivationOperationEnum). A computation a verifier cannot redo from the values alone (a fitted model, a test) is an Activity. Identity is the operation and its operands. Added in 0.3.0-a1.
+         */
+        DapperValueDerivation: {
+            /** @description Embedding records computed from this node (one per embedding model or text template). Available on every Node. Unhashable: attaching, replacing, or removing an embedding leaves the node's identifier unchanged. The forward, hashable direction is Embedding.embedding_of; if both are supplied they must agree. */
+            has_embedding?: string[] | null;
+            /** @description Exact, case-sensitive, compact DAPPER-ID-1 identifier. URL-encode path values. */
+            id: string;
+            /** @description Human-readable name/label for a node. */
+            name?: string | null;
+            /** @description The values the number is computed from, in order: located values (ValueLocators), or numbers computed in turn (ValueDerivations: a percentage of a sum names the sum's derivation). A derivation does not name itself, directly or through another. */
+            operands?: (string)[] | null;
+            /** @description What is computed. For DIFFERENCE, RATIO and PERCENTAGE the order of the operands matters. */
+            operation: components["schemas"]["DapperDerivationOperationEnum"];
+            /** @description Blocks of cells whose non-empty values are operands, after `operands`. */
+            ranges?: components["schemas"]["DapperCellRange"][] | null;
+            /** @description The number the operation gives, as computed when the derivation was written. Not part of the identity: it follows from the operands, and a verifier computes it again. */
+            result?: number | null;
+        } & ({
+            operands: unknown[];
+        } | {
+            ranges: unknown[];
+        });
+        /**
          * ValueLocator
-         * @description A verifiable pointer to one serialized value inside a referenced File: the exact byte span where the value appears, the value as read, and a structured selector. Evidence can then ground directly in the result file that provenance ends at: a verifier re-reads file[byte_start : byte_start + byte_length] and compares it with value_text, and the File's sha256 establishes which bytes those are. The selector is for people and format-aware tools; the byte span is the contract. Added in 0.3.0-a1.
+         * @description A verifiable pointer to one value inside a referenced File: the value as read, and where it is. There are three ways to say where, and a locator uses exactly one. In a file whose bytes are its text (a result table, a CSV or TSV file, a JSON line, a log), the place is a byte span: a verifier re-reads file[byte_start : byte_start + byte_length] and compares it with value_text, and the File's sha256 establishes which bytes those are. The span can be a number inside a cell or a line ("1.59" in "1.59 (1.53-1.65)"), and `selector` names the cell or line in the standard fragment syntax. In a spreadsheet workbook (.xlsx), whose bytes are zipped, the place is a cell: `sheet` and `cell`, and `text_start` and `text_end` when the value is part of the cell's text. In a paged document such as a PDF, whose bytes are compressed and cannot be read as text, the place is one or more page regions: a verifier extracts the words inside the regions and compares them with value_text. The value, the File and a byte span or cell are the locator's identity; the regions are not, because they are what an extractor measured and can be measured again. This is W3C Web Annotation's specific resource: a source with a text quote selector (`value_text`) and a data position selector (the byte span), a fragment selector (the regions, or `selector`), or a cell refined by a text position selector. Added in 0.3.0-a1; cells in 0.3.0-a1 as well.
          */
         DapperValueLocator: {
             /** @description Number of bytes in the serialized value. */
-            byte_length: number;
-            /** @description 0-based offset of the first byte of the serialized value. */
-            byte_start: number;
-            /** @description The File whose bytes the span addresses. */
+            byte_length?: number | null;
+            /** @description 0-based offset of the first byte of the serialized value. Given together with byte_length, for a file whose bytes are its text. */
+            byte_start?: number | null;
+            /** @description The cell of a spreadsheet workbook the value is in, in A1 notation: column letters, then the row counted from 1 ('C12'), as spreadsheet formulas write a cell reference. No IETF or W3C fragment syntax addresses a cell of a zipped workbook; RFC 7111, the one for cells, covers text/csv only, and a CSV file is located by a byte span. Given with `sheet`, and with neither a byte span nor regions. */
+            cell?: string | null;
+            /** @description The File the value is in. */
             file: string;
             /** @description Embedding records computed from this node (one per embedding model or text template). Available on every Node. Unhashable: attaching, replacing, or removing an embedding leaves the node's identifier unchanged. The forward, hashable direction is Embedding.embedding_of; if both are supplied they must agree. */
             has_embedding?: string[] | null;
             /** @description Exact, case-sensitive, compact DAPPER-ID-1 identifier. URL-encode path values. */
             id: string;
-            /** @description IANA media type the selector assumes, e.g. application/x-ndjson. */
+            /** @description IANA media type the selector assumes, e.g. text/csv, text/plain, application/x-ndjson. */
             media_type?: string | null;
             /** @description Human-readable name/label for a node. */
             name?: string | null;
-            /** @description Structured, human-readable address of the value within the file's format, e.g. 'line=1; gene=CXCR2; key=combined' for NDJSON or a row/column pair for TSV. Advisory; the byte span is authoritative. */
+            /** @description True when the value could not be found in a paged document. The locator then has no regions and proves nothing but the claim that the value is in the File. */
+            not_located?: boolean | null;
+            /** @description Where the value sits in a paged document, as rectangles in reading order. Not part of the locator's identity: another extractor, or another version of one, gives slightly different rectangles for the same words. */
+            regions?: components["schemas"]["DapperPageRegion"][] | null;
+            /** @description Human-readable address of the value within the file's format, in the fragment syntax Web Annotation's fragment selector names for the media type when there is one: RFC 7111 for text/csv ('cell=12,3', row and column counted from 1, the header line being row 1; used for a tab-separated file by analogy, which RFC 7111 does not cover) and RFC 5147 for text/plain ('line=119,120' is line 120: positions count the boundaries between lines from 0). Otherwise a structured address, e.g. 'line=1; gene=CXCR2; key=combined' for NDJSON. Advisory; the byte span is authoritative. */
             selector?: string | null;
-            /** @description The span's bytes decoded as UTF-8, exactly as serialized in the file (e.g. '10.5', not '10.50'). Verification is byte equality, not numeric equality. */
+            /** @description The worksheet a cell is on, by its name in the workbook. Given with `cell`. */
+            sheet?: string | null;
+            /** @description Where parts of the value sit: one entry per span of `value_text` that something points at (a Paragraph's citations and pointers), so a Claim, a framing or a step can be shown at its own words. Not part of the locator's identity. */
+            spans?: components["schemas"]["DapperLocatedSpan"][] | null;
+            /** @description Exclusive end of value_text in the cell's text. Given with text_start. */
+            text_end?: number | null;
+            /** @description When the value is part of a cell's text ('1.59' in '1.59 (1.53-1.65)'), the zero-based start of value_text in that text, in Unicode code points, as a Paragraph's spans count. Web Annotation refines the cell by a text position selector (oa:refinedBy). Given with text_end. */
+            text_start?: number | null;
+            /** @description The value as read. For a byte span, the span's bytes decoded as UTF-8, exactly as serialized in the file (e.g. '10.5', not '10.50'): verification is byte equality, not numeric equality. For a cell, the value the workbook stores, as text: a string as stored; a number in its shortest decimal form that reads back as the same number ('0.888', '42'), not as the sheet displays it ('88.8%'); for a formula, its stored result. With text_start and text_end, only that part of the cell's text. For page regions, the text as it reads; verification ignores line breaks and hyphenation, which a page introduces. */
             value_text: string;
         };
+        /**
+         * ValueQualifierEnum
+         * @description How a reported number relates to the quantity when the source gives a bound or an approximation instead of an exact value. Omission means the value is as reported, exactly.
+         * @enum {string}
+         */
+        DapperValueQualifierEnum: "GREATER_THAN" | "AT_LEAST" | "LESS_THAN" | "AT_MOST" | "APPROXIMATELY";
         /**
          * VariableDomainEnum
          * @description The values a variable can take in one model.
@@ -4867,7 +5358,7 @@ export interface components {
         };
         /**
          * WasDerivedFrom
-         * @description Entity (Dataset/Set/File) → source entity (Dataset/Set/File/DrsObject).
+         * @description Entity (Dataset/Set/File/Panel) → source entity (Dataset/Set/File/DrsObject).
          */
         DapperWasDerivedFrom: {
             /** @description The object node of an Edge (its `id`/CURIE). */
@@ -4879,11 +5370,13 @@ export interface components {
         };
         /**
          * WasGeneratedBy
-         * @description Dataset/Set/File → the Activity that produced it. File includes C2M2File; generic intermediate files use the same provenance edge.
+         * @description Dataset/Set/File/Panel → the Activity that produced it. File includes C2M2File; generic intermediate files use the same provenance edge, and a figure's panel (a Panel) the same edge as the figure.
          */
         DapperWasGeneratedBy: {
             /** @description The object node of an Edge (its `id`/CURIE). */
             object?: string | null;
+            /** @description On an edge to or from an Activity that ran a Pipeline, the pipeline's input or output the entity fills, by its id in the definition file (a CWL input or output id, a Nextflow param). Workflow Run RO-Crate links the file to the workflow's FormalParameter with schema:exampleOfWork. Added in 0.3.0-a1. */
+            port?: string | null;
             /** @description The predicate (relationship type) of an Edge. */
             predicate?: string | null;
             /** @description The subject node of an Edge (its `id`/CURIE). */
@@ -4923,7 +5416,11 @@ export interface components {
             mechanisms?: components["schemas"]["DapperMechanism"][];
             evidence_items?: components["schemas"]["DapperEvidenceItem"][];
             value_locators?: components["schemas"]["DapperValueLocator"][];
+            panels?: components["schemas"]["DapperPanel"][];
+            value_derivations?: components["schemas"]["DapperValueDerivation"][];
+            pipelines?: components["schemas"]["DapperPipeline"][];
             result_collections?: components["schemas"]["DapperResultCollection"][];
+            account_collections?: components["schemas"]["DapperAccountCollection"][];
             nanopublications?: components["schemas"]["DapperNanopublication"][];
             nanopub_assertions?: components["schemas"]["DapperNanopubAssertion"][];
             nanopub_provenances?: components["schemas"]["DapperNanopubProvenance"][];
@@ -5009,7 +5506,7 @@ export interface components {
         CitationMetadata: {
             target_id: string;
             /** @enum {unknown} */
-            target_class: "Claim" | "Question" | "KnowledgeGap";
+            target_class: "Claim" | "Question" | "KnowledgeGap" | "Hypothesis";
             /** @description Pinned schema release, commit, or content checksum; never a moving branch name. */
             dapper_schema_version: string;
             /** @constant */
@@ -5075,7 +5572,7 @@ export interface components {
                 recorded_at?: string | null;
                 source: components["schemas"]["CitationProvenance"];
             }[];
-        } & (unknown & unknown & unknown & unknown);
+        } & (unknown & unknown & unknown & unknown & unknown);
         /** @description Exact source identity/revision plus its DAPPER scientific record or source File. A source alias is not a minted DAPPER class. */
         SourceRef: {
             /** @enum {string} */
@@ -6365,10 +6862,76 @@ export interface components {
         };
         /**
          * AccessLevelEnum
-         * @description Coarse access classification for the dataset.
+         * @description Coarse access classification for the dataset: what a reader must do to obtain it. The values map to the COAR Access Rights vocabulary (open, embargoed, restricted, metadata only) and to the GA4GH tiers of Dyke et al. 2018 (doi:10.1038/s41431-018-0219-y): open, registered and controlled access. `registered`, `embargoed` and `in_place` were added in 0.3.0-a1 for data that papers deposit that way and that `public` and `controlled` misdescribe. No ontology term was found for registered access or for analysis in place: the Ontology Lookup Service (all ontologies, DUO and NCIT among them) was searched on 2026-12-03 for "registered access", "trusted research environment" and "data enclave". The conditions of use themselves are DUO terms (DataUseTerm).
          * @enum {string}
          */
-        PackageAccessLevelEnum: "public" | "controlled" | "mixed";
+        PackageAccessLevelEnum: "public" | "registered" | "controlled" | "embargoed" | "in_place" | "mixed";
+        /**
+         * AccountCollection
+         * @description One version of the ScientificAccounts that express one publication or other document, in reading order: the unit in which a paper encoded paragraph by paragraph is checked, deposited and versioned. `members` are its ScientificAccounts; each has a Paragraph that carries the text and its place in the document. Membership never changes an account's id, and an account may sit in more than one collection. collection_key and version are required; a re-extraction of the same paper is a new version (`was_revision_of`).
+         */
+        PackageAccountCollection: {
+            /** @description Access tier for the resource (e.g. public, controlled). */
+            access_level?: components["schemas"]["PackageAccessLevelEnum"];
+            /** @description Externally-assigned persistent identifiers for this resource — a DOI, an accession, a Handle, an ARK. `id` is DAPPER's own computed content address (`dapper:{ClassName}.{digest}`), which answers "what exactly is this record?". A DOI answers "what does the publisher call this, and how do I cite it?". Both are worth keeping, so neither displaces the other. `identifier_type` names the scheme. */
+            alternate_identifier?: string[] | null;
+            /** @description Stable short name of the encoded document across versions, e.g. `pmc11168933`. */
+            collection_key: string;
+            /** @description Whether obtaining this resource requires a controlled-access request/review. */
+            controlled_access?: boolean | null;
+            /** @description URL to the source DCC portal page for this resource. */
+            dcc_url?: string | null;
+            description?: string | null;
+            /** @description URL to the DRC (CFDE Workbench) entity/resource page. */
+            drc_url?: string | null;
+            /** @description Authoritative Award CURIEs supporting this resource. */
+            funded_by?: string[] | null;
+            /** @description Contributing agents (Person/Organization CURIEs), distinct from the authoritative creators. */
+            has_contributor?: string[] | null;
+            /** @description Authoritative creators (Person/Organization CURIEs). */
+            has_creator?: string[] | null;
+            /** @description Embedding records computed from this node (one per embedding model or text template). Available on every Node. Unhashable: attaching, replacing, or removing an embedding leaves the node's identifier unchanged. The forward, hashable direction is Embedding.embedding_of; if both are supplied they must agree. */
+            has_embedding?: string[] | null;
+            /** @description CURIE/URI of the License node. */
+            has_license?: string | null;
+            /** @description Mirror-appended provenance records. Append-only; mirrors add these but must not touch authoritative fields. */
+            has_mirror_provenance?: string[] | null;
+            /** @description The authoritative RecommendedCitation node. */
+            has_recommended_citation?: string | null;
+            /** @description Unique identifier for a node — a CURIE shorthand or a full URI. For a Dataset this is its persistent identifier (e.g. a DOI). */
+            id: string;
+            /** @description Authoritative primary Publication CURIEs. */
+            is_described_by?: string[] | null;
+            /**
+             * @description The kind of member the set collects (e.g. gene, protein, variant).
+             * @constant
+             */
+            member_type?: "scientific_account";
+            /** @description The ScientificAccounts, in the reading order of the text they express. Order is part of the collection's identity. */
+            members: string[];
+            /** @description Number of member accounts; when supplied agrees with members. */
+            n_members?: number | null;
+            /** @description Optional human-readable label. Excluded from the digest: renaming the record, or leaving the name off, does not change its `id`. */
+            name?: string | null;
+            /** @description The Publication whose text the member accounts express: a Publication record, or a `doi:` or `PMID:` CURIE. */
+            publication?: string | null;
+            /** @description Version label of this version of the collection, e.g. "2026.11.0" or "v2". */
+            version: string;
+            /** @description Agent(s) (CURIEs) this resource is attributed to. */
+            was_attributed_to?: string[] | null;
+            /** @description Upstream resource(s) (CURIEs) this one was derived from. */
+            was_derived_from?: string[] | null;
+            /** @description The Activity that generated/packaged this returned result. */
+            was_generated_by?: string | null;
+            /** @description The previous encoding of the same document (same collection_key). */
+            was_revision_of?: string | null;
+        };
+        /**
+         * AccountKindEnum
+         * @description What a ScientificAccount is an account of. The first three argue: they hold Claims. The last three describe a thing and hold none. The kinds come from labelling every sentence of three papers for what it does (experiments/paper-encoding/taxonomy); MODEL was added in 0.3.0-a1 for the main text of a paper that presents a model.
+         * @enum {string}
+         */
+        PackageAccountKindEnum: "PREMISE" | "REPORT" | "APPRAISAL" | "PROCEDURE" | "DISPLAY" | "MODEL";
         /**
          * Activity
          * @description A PROV activity that generated or packaged the returned result (e.g. NIH MCP Gateway dataset packaging, or a dig.geneset AnalysisType / converter step). The executable-detail attributes below map the dig.geneset `analysis{}` block; richer structured parameters/environment can be carried by a linked BioComputeObject.
@@ -6382,8 +6945,8 @@ export interface components {
             command?: string | null;
             /** @description Container image the activity ran in, if any. */
             container_image?: string | null;
-            /** @description Typed settings a record applies to: what a Dataset represents or an Activity targets, where a Proposition is claimed to hold, or where an EvidenceItem's evidence was obtained. Kinds are defined in biology.yaml (ancestry, trait, tissue, cell type, cell line, organism). At most one context of each kind. Contexts are part of identity, including their order, so list them sorted by context_type. Omit when none applies. */
-            contexts?: (components["schemas"]["PackageAncestryContext"] | components["schemas"]["PackageTraitContext"] | components["schemas"]["PackageTissueContext"] | components["schemas"]["PackageCellTypeContext"] | components["schemas"]["PackageCellLineContext"] | components["schemas"]["PackageOrganismContext"])[] | null;
+            /** @description Typed settings a record applies to: what a Dataset represents or an Activity targets, where a Proposition is claimed to hold, or where an EvidenceItem's evidence was obtained. Kinds are defined in biology.yaml (ancestry, trait, tissue, cell type, cell line, organism, developmental stage). At most one context of each kind. Contexts are part of identity, including their order, so list them sorted by context_type. Omit when none applies. */
+            contexts?: (components["schemas"]["PackageAncestryContext"] | components["schemas"]["PackageTraitContext"] | components["schemas"]["PackageTissueContext"] | components["schemas"]["PackageCellTypeContext"] | components["schemas"]["PackageCellLineContext"] | components["schemas"]["PackageDevelopmentalStageContext"] | components["schemas"]["PackageOrganismContext"])[] | null;
             /** @description URL to the source DCC portal page for this resource. */
             dcc_url?: string | null;
             description?: string | null;
@@ -6408,6 +6971,8 @@ export interface components {
             name?: string | null;
             /** @description The original runtime command captured, if different from replay. */
             observed_command?: string | null;
+            /** @description The Pipeline this activity ran. Its inputs and outputs are the activity's Used and WasGeneratedBy edges, each naming the pipeline's `port`; the intermediate files are the pipeline's business and are not recorded. Added in 0.3.0-a1. */
+            pipeline?: string | null;
             /** @description Source code repository URL. */
             repo_url?: string | null;
             /** @description URL to the script/notebook implementing this activity. */
@@ -6416,6 +6981,26 @@ export interface components {
             software_name?: string | null;
             /** @description Version of the software that performed the activity. */
             software_version?: string | null;
+            /** @description What was done, step by step, in the order done. The position in the list is the order (schema:position; BioCompute `step_number`; `pplan:isPreceededBy` between neighbours). Part of the activity's identity, including the order. */
+            steps?: components["schemas"]["PackageActivityStep"][] | null;
+            /** @description The kind of process this activity is, as an ontology term: an OBI assay, material processing or data transformation, a STATO test, an EDAM operation (OBI:0000661 for an ELISA). The term's place in its ontology says what broad kind of work it is (under OBI:0000070 assay, COB:0000110 material processing, OBI:0200000 data transformation, OBI:0001928 selection, ...), so DAPPER keeps no enumeration of activity kinds. Unlike `activity_type`, a free label. */
+            technique?: string | null;
+        };
+        /**
+         * ActivityStep
+         * @description One step of an Activity: the technique, what took part, and the settings applied. Every field is an ontology term, a reference to a record, an enumerated value or a number with a unit; the prose is the paragraph the step was read from, which points back at the step (a TextPointer of kind STEP). Why not an existing class: a LineageStep states its step as free text; a BioComputeObject points at an IEEE 2791 document outside DAPPER and covers software pipelines only (its `pipeline_steps` items are the precedent for this shape); a `prov:used` edge names a record, so it cannot say that a chemical took part or how much of it. A value object with no identifier of its own; it is part of its Activity's identity.
+         */
+        PackageActivityStep: {
+            /** @description The settings of the step. */
+            attributes?: components["schemas"]["PackageProcessAttribute"][] | null;
+            /** @description Another Activity that this step consists of running ("cells were generated as described previously", "sequenced as described"). This is how one procedure builds on another without repeating it. */
+            has_part?: string | null;
+            /** @description What took part in the step. */
+            participants?: components["schemas"]["PackageStepParticipant"][] | null;
+            /** @description What was done, as an ontology term (OBI:0001152 transfection, OBI:0000661 enzyme-linked immunosorbent assay, STATO:0000092 Wilcoxon signed rank test). */
+            technique?: string | null;
+            /** @description What was done, as the source names it, only when no ontology term fits. A step known only by a label does not count as typed. */
+            technique_label?: string | null;
         };
         /**
          * Agent
@@ -6457,6 +7042,12 @@ export interface components {
             workspace_url?: string | null;
         };
         /**
+         * AnalysisSettingEnum
+         * @description Kinds of setting for which no term was found in an established ontology. A ProcessAttribute names its kind with an ontology term in `has_attribute_type` wherever one exists (EFO:0000724 timepoint, for the time a sample or observation is taken; PATO:0001309 duration, PATO:0000033 concentration of, PATO:0000146 temperature, OBI:0000984 dose, IAO:0000129 version number) and uses one of these values only otherwise. Each value records what was searched, in the Ontology Lookup Service on 2026-12-02; the searches were two or three queries per ontology, not exhaustive. Replace a value with a term when one is found.
+         * @enum {string}
+         */
+        PackageAnalysisSettingEnum: "STRATIFIED_BY" | "ADJUSTED_FOR" | "ANALYSIS_THRESHOLD" | "MATCHED_ON" | "REPLICATE_COUNT";
+        /**
          * AncestryContext
          * @description Ancestry scope for genetic data and analyses: the source-reported population grouping a Dataset represents or an Activity targets.
          */
@@ -6493,6 +7084,12 @@ export interface components {
             /** @description The subject node of an Edge (its `id`/CURIE). */
             subject?: string | null;
         };
+        /**
+         * AssertionStrengthEnum
+         * @description How strongly the asserting agent commits to a Claim's proposition, as its own words show. It records the wording, not the evidence: direction says which way an assessment points, evidence_basis what it rests on, and status how a reviewer regards it.
+         * @enum {string}
+         */
+        PackageAssertionStrengthEnum: "ASSERTED" | "SUGGESTED" | "SPECULATED";
         /**
          * Award
          * @description A grant/award that funded the dataset. Corresponds to a DataCite kernel-4 `fundingReference`; RDF grounding is FRAPO (the Funding, Research Administration and Projects Ontology), since kernel-4 itself is an XML Schema with no RDF terms.
@@ -6588,14 +7185,24 @@ export interface components {
             sha256?: string | null;
             /** @description Size of the file in bytes. */
             size_in_bytes?: number | null;
+            /** @description Released files that hold the values a figure, panel or table shows (a journal's source data, a supplementary table, a released results file). Not part of the display's identity, so a trace can add it to a record the encoding wrote. */
+            source_data?: string[] | null;
+            /** @description Where the search for the display's data looked, when it found none a reader can get ("Source Data files 1-19, Supplementary Tables 1-6, GEO GSE123, github.com/x/y at 3f2a1c9: no file with Fig. 3 values"). */
+            source_data_searched?: string | null;
+            /** @description The worksheet of a source_data workbook that holds the display's values, by its name, when the workbook has a sheet per display. */
+            source_data_sheet?: string | null;
+            /** @description What a provenance trace's search for the display's data found: RELEASED with `source_data`, or why there is none a reader can get (NOT_OPEN, ON_REQUEST, NO_SOURCE_DATA). Absent when no trace looked. */
+            source_data_status?: components["schemas"]["PackageSourceDataStatusEnum"];
         };
         /**
          * CausalEstimand
          * @description A causal quantity defined in a model: the effect of a treatment on an outcome under stated interventions, on a stated scale. Its statement names the quantity; a Claim with an EFFECT_ESTIMATE score gives its value, so estimates from different methods or data assess the same estimand. The model is the inherited `explanatory_model`. `predicted_change` says which way the model predicts the outcome moves under the interventions, so a Claim's SUPPORTS or DISPUTES reads against that prediction rather than against prose.
          */
         PackageCausalEstimand: {
-            /** @description Typed settings a record applies to: what a Dataset represents or an Activity targets, where a Proposition is claimed to hold, or where an EvidenceItem's evidence was obtained. Kinds are defined in biology.yaml (ancestry, trait, tissue, cell type, cell line, organism). At most one context of each kind. Contexts are part of identity, including their order, so list them sorted by context_type. Omit when none applies. */
-            contexts?: (components["schemas"]["PackageAncestryContext"] | components["schemas"]["PackageTraitContext"] | components["schemas"]["PackageTissueContext"] | components["schemas"]["PackageCellTypeContext"] | components["schemas"]["PackageCellLineContext"] | components["schemas"]["PackageOrganismContext"])[] | null;
+            /** @description Identifiers of the entities the statement names (genes, variants, diseases, cell types, compounds, datasets, software), in the order it names them. For a statement that is not written as a subject-relation-object triple, or that names more than two entities, so it can still be found and joined by what it is about. Entity context only: the list asserts no relation between its members. Omit rather than invent an identifier. */
+            about_entities?: string[] | null;
+            /** @description Typed settings a record applies to: what a Dataset represents or an Activity targets, where a Proposition is claimed to hold, or where an EvidenceItem's evidence was obtained. Kinds are defined in biology.yaml (ancestry, trait, tissue, cell type, cell line, organism, developmental stage). At most one context of each kind. Contexts are part of identity, including their order, so list them sorted by context_type. Omit when none applies. */
+            contexts?: (components["schemas"]["PackageAncestryContext"] | components["schemas"]["PackageTraitContext"] | components["schemas"]["PackageTissueContext"] | components["schemas"]["PackageCellTypeContext"] | components["schemas"]["PackageCellLineContext"] | components["schemas"]["PackageDevelopmentalStageContext"] | components["schemas"]["PackageOrganismContext"])[] | null;
             /** @description The scale an effect is expressed on. */
             effect_scale?: components["schemas"]["PackageEffectScaleEnum"];
             /** @description Which causal quantity this is. */
@@ -6610,7 +7217,7 @@ export interface components {
             interventions?: components["schemas"]["PackageIntervention"][] | null;
             /** @description The mediator, for a direct or indirect effect. */
             mediator?: string | null;
-            /** @description Human-readable name/label for a node. */
+            /** @description Optional human-readable label. Excluded from the digest: renaming the record, or leaving the name off, does not change its `id`. */
             name?: string | null;
             /** @description Whether the structured proposition is negated. Distinct from an assessment that disputes the unnegated proposition. */
             negated?: boolean | null;
@@ -6647,8 +7254,8 @@ export interface components {
             access_level?: components["schemas"]["PackageAccessLevelEnum"];
             /** @description Externally-assigned persistent identifiers for this resource — a DOI, an accession, a Handle, an ARK. `id` is DAPPER's own computed content address (`dapper:{ClassName}.{digest}`), which answers "what exactly is this record?". A DOI answers "what does the publisher call this, and how do I cite it?". Both are worth keeping, so neither displaces the other. `identifier_type` names the scheme. */
             alternate_identifier?: string[] | null;
-            /** @description Typed settings a record applies to: what a Dataset represents or an Activity targets, where a Proposition is claimed to hold, or where an EvidenceItem's evidence was obtained. Kinds are defined in biology.yaml (ancestry, trait, tissue, cell type, cell line, organism). At most one context of each kind. Contexts are part of identity, including their order, so list them sorted by context_type. Omit when none applies. */
-            contexts?: (components["schemas"]["PackageAncestryContext"] | components["schemas"]["PackageTraitContext"] | components["schemas"]["PackageTissueContext"] | components["schemas"]["PackageCellTypeContext"] | components["schemas"]["PackageCellLineContext"] | components["schemas"]["PackageOrganismContext"])[] | null;
+            /** @description Typed settings a record applies to: what a Dataset represents or an Activity targets, where a Proposition is claimed to hold, or where an EvidenceItem's evidence was obtained. Kinds are defined in biology.yaml (ancestry, trait, tissue, cell type, cell line, organism, developmental stage). At most one context of each kind. Contexts are part of identity, including their order, so list them sorted by context_type. Omit when none applies. */
+            contexts?: (components["schemas"]["PackageAncestryContext"] | components["schemas"]["PackageTraitContext"] | components["schemas"]["PackageTissueContext"] | components["schemas"]["PackageCellTypeContext"] | components["schemas"]["PackageCellLineContext"] | components["schemas"]["PackageDevelopmentalStageContext"] | components["schemas"]["PackageOrganismContext"])[] | null;
             /** @description Whether obtaining this resource requires a controlled-access request/review. */
             controlled_access?: boolean | null;
             /** @description What the graph models, in words. */
@@ -6705,12 +7312,14 @@ export interface components {
          * @description A causal Proposition: in its contexts, some intervention on the cause variable would change the effect variable, in the stated direction. General (population-level) by default. Being a Proposition, a link is content only; Claims assess it and EvidenceItems target it, one link at a time. A link does not record its directness, which depends on the graph it appears in (see CausalGraphLink). The statement must not say more than the structure (no "directly" or "necessary" unless the structure and contexts support it).
          */
         PackageCausalLink: {
+            /** @description Identifiers of the entities the statement names (genes, variants, diseases, cell types, compounds, datasets, software), in the order it names them. For a statement that is not written as a subject-relation-object triple, or that names more than two entities, so it can still be found and joined by what it is about. Entity context only: the list asserts no relation between its members. Omit rather than invent an identifier. */
+            about_entities?: string[] | null;
             /** @description Which kind of causal dependence the link asserts. Omission means only that the cause makes some difference to the effect. */
             causal_relation?: components["schemas"]["PackageCausalRelationEnum"];
             /** @description The variable intervened on. */
             cause: string;
-            /** @description Typed settings a record applies to: what a Dataset represents or an Activity targets, where a Proposition is claimed to hold, or where an EvidenceItem's evidence was obtained. Kinds are defined in biology.yaml (ancestry, trait, tissue, cell type, cell line, organism). At most one context of each kind. Contexts are part of identity, including their order, so list them sorted by context_type. Omit when none applies. */
-            contexts?: (components["schemas"]["PackageAncestryContext"] | components["schemas"]["PackageTraitContext"] | components["schemas"]["PackageTissueContext"] | components["schemas"]["PackageCellTypeContext"] | components["schemas"]["PackageCellLineContext"] | components["schemas"]["PackageOrganismContext"])[] | null;
+            /** @description Typed settings a record applies to: what a Dataset represents or an Activity targets, where a Proposition is claimed to hold, or where an EvidenceItem's evidence was obtained. Kinds are defined in biology.yaml (ancestry, trait, tissue, cell type, cell line, organism, developmental stage). At most one context of each kind. Contexts are part of identity, including their order, so list them sorted by context_type. Omit when none applies. */
+            contexts?: (components["schemas"]["PackageAncestryContext"] | components["schemas"]["PackageTraitContext"] | components["schemas"]["PackageTissueContext"] | components["schemas"]["PackageCellTypeContext"] | components["schemas"]["PackageCellLineContext"] | components["schemas"]["PackageDevelopmentalStageContext"] | components["schemas"]["PackageOrganismContext"])[] | null;
             /** @description The variable whose value the intervention would change. */
             effect: string;
             /** @description How raising the cause changes the effect. Omission means the direction is not stated. */
@@ -6721,7 +7330,7 @@ export interface components {
             has_embedding?: string[] | null;
             /** @description Unique identifier for a node — a CURIE shorthand or a full URI. For a Dataset this is its persistent identifier (e.g. a DOI). */
             id: string;
-            /** @description Human-readable name/label for a node. */
+            /** @description Optional human-readable label. Excluded from the digest: renaming the record, or leaving the name off, does not change its `id`. */
             name?: string | null;
             /** @description Whether the structured proposition is negated. Distinct from an assessment that disputes the unnegated proposition. */
             negated?: boolean | null;
@@ -6785,6 +7394,24 @@ export interface components {
              * @enum {string}
              */
             context_type: "CellLineContext";
+        };
+        /**
+         * CellRange
+         * @description A rectangular block of cells in a table file, for a number computed over many cells (a mean over a column, a row count) where one locator per cell would be thousands. A value object, part of the derivation that uses it. In A1 notation for a workbook ('B2:B31' on sheet 'Fig. 2c') and for a CSV or TSV file (the header line is row 1), as spreadsheet formulas write a range; `selector` repeats a CSV range in RFC 7111 syntax ('cell=2,2-31,2'). A verifier reads every non-empty cell of the block. Added in 0.3.0-a1.
+         */
+        PackageCellRange: {
+            /** @description The block, top-left and bottom-right cells in A1 notation ('B2:B31'). */
+            cell_range: string;
+            /** @description The file the cells are in. */
+            file: string;
+            /** @description IANA media type of a text table, which says how its cells are delimited: text/csv (commas) or text/tab-separated-values (tabs), whatever the file's name ends in. Not given for a workbook. */
+            media_type?: string | null;
+            /** @description The block in RFC 7111 syntax, for text/csv ('cell=2,2-31,2'). Advisory. */
+            selector?: string | null;
+            /** @description The worksheet, for a workbook. */
+            sheet?: string | null;
+            /** @description How many non-empty cells the block held when the derivation was written; a verifier checks it. */
+            value_count?: number | null;
         };
         /**
          * CellState
@@ -6960,7 +7587,7 @@ export interface components {
             exact_text?: string | null;
             /** @description Zero-based inclusive start offset in the saved Paragraph text. */
             start: number;
-            /** @description Exact Claim, Question, or KnowledgeGap identifier. */
+            /** @description Exact Claim, Question, KnowledgeGap or Hypothesis identifier. */
             target_id: string;
         };
         /**
@@ -6974,6 +7601,8 @@ export interface components {
             alternate_identifier?: string[] | null;
             /** @description Publication back-references; excluded from claim identity to avoid cycles. */
             asserted_in?: string[] | null;
+            /** @description How strongly the asserting agent commits, as its wording shows: asserted, suggested or speculated. Keeps a paper's hedges ("may", "suggests") from being read as flat assertions. Omission means not recorded, not ASSERTED. */
+            assertion_strength?: components["schemas"]["PackageAssertionStrengthEnum"];
             /** @description Whether obtaining this resource requires a controlled-access request/review. */
             controlled_access?: boolean | null;
             /** @description Assessment direction, when reported. Omit for a simple assertion or when the method supplies no directional judgment; do not infer it by thresholding a score without a specified interpretation rule. */
@@ -7002,7 +7631,7 @@ export interface components {
             id: string;
             /** @description Authoritative primary Publication CURIEs. */
             is_described_by?: string[] | null;
-            /** @description Human-readable name/label for a node. */
+            /** @description Optional human-readable label. Excluded from the digest: renaming the record, or leaving the name off, does not change its `id`. */
             name?: string | null;
             /** @description Identifier of the proposition being asserted or assessed. */
             proposition: string;
@@ -7021,30 +7650,74 @@ export interface components {
         };
         /**
          * ClaimScore
-         * @description One explicitly typed quantitative assessment. A Claim links the score to its proposition and provenance. Values are not interchangeable across metrics, and a factor loading must not be relabeled as a probability.
+         * @description One explicitly typed quantitative assessment. A Claim links the score to its proposition and provenance. Values are not interchangeable across metrics, and a factor loading must not be relabeled as a probability. A score usually reports a value. A result reported without one ("n = 7, P < 0.05", "p = 0.83", "across 18,249 patients") is a score with no value that carries the statistics given: a p-value, a test, a sample size, an interval. A span of several estimates ("hazard ratios ranged from 1.62 to 1.88 across three groups") is a score with no value whose interval is that span. Without a value, score_kind and metric are given only when the source names them, and at least one statistic is given. STATO calls each such number a statistic (STATO:0000039); OBI:0000175 is p-value. Since 0.3.0-a1 `value` is optional.
          */
         PackageClaimScore: {
             /** @description Embedding records computed from this node (one per embedding model or text template). Available on every Node. Unhashable: attaching, replacing, or removing an embedding leaves the node's identifier unchanged. The forward, hashable direction is Embedding.embedding_of; if both are supplied they must agree. */
             has_embedding?: string[] | null;
             /** @description Unique identifier for a node — a CURIE shorthand or a full URI. For a Dataset this is its persistent identifier (e.g. a DOI). */
             id: string;
-            /** @description What is estimated, its scale, and (for probabilities) the event and conditioning data/model. A posterior for a latent variable is not automatically a probability that a biological mechanism is true. */
+            /** @description What is estimated, its scale, and (for probabilities) the event and conditioning data/model. A posterior for a latent variable is not automatically a probability that a biological mechanism is true. Without a value, what the statistics are about ("difference in phagocytosis index between edited and unedited macrophages"). */
             interpretation: string;
-            /** @description Exact source metric or output-column name; never inferred from the value. */
-            metric: string;
-            /** @description Human-readable name/label for a node. */
+            /** @description What kind of interval it is. ESTIMATE_RANGE marks a span of several estimates, which has no value. Added in 0.3.0-a1. */
+            interval_kind?: components["schemas"]["PackageIntervalKindEnum"];
+            /** @description Lower end of the interval reported around value, on the same scale. */
+            interval_lower?: number | null;
+            /** @description What the interval is, as reported: "95% confidence interval", "interquartile range", "range". Expected with interval_lower and interval_upper. For a score with no value whose interval is the span of several estimates, say so and name them ("range of the hazard ratios for Black, South Asian and mixed ethnicity"). Set interval_kind ESTIMATE_RANGE for such a span. */
+            interval_type?: string | null;
+            /** @description Upper end of the interval reported around value, on the same scale. */
+            interval_upper?: number | null;
+            /** @description Exact source metric or output-column name; never inferred from the value. Required with a value; without one, given only when the source names it. */
+            metric?: string | null;
+            /** @description Optional human-readable label. Excluded from the digest: renaming the record, or leaving the name off, does not change its `id`. */
             name?: string | null;
-            /** @description Mathematical kind of the value. */
-            score_kind: components["schemas"]["PackageClaimScoreKindEnum"];
-            /** @description Reported numeric value on the metric's scale. */
-            value: number;
-        } & (unknown & unknown);
+            /** @description The reported p-value of the test of this value. */
+            p_value?: number | null;
+            /** @description Set when the p-value is reported as a bound ("P < 0.001" is p_value 0.001, LESS_THAN). */
+            p_value_qualifier?: components["schemas"]["PackageValueQualifierEnum"];
+            /** @description Number of individuals, samples or other units the value was computed from. */
+            sample_size?: number | null;
+            /** @description What sample_size counts when not individuals ("donors", "independent experiments", "protein domains"). */
+            sample_unit?: string | null;
+            /** @description Mathematical kind of the value. Required with a value; without one, the kind of the quantity the statistics are about, only when the source makes it plain (a range of hazard ratios is EFFECT_ESTIMATE). */
+            score_kind?: components["schemas"]["PackageClaimScoreKindEnum"];
+            /** @description Standard error of the value, on the same scale. */
+            standard_error?: number | null;
+            /** @description The test that gave the p-value, as named in the source ("two-sided Wilcoxon signed-rank test"). */
+            statistical_test?: string | null;
+            /** @description Unit or scale of value as the source gives it ("%", "fold", "Å", "mmol/l", "days"). Omit for a pure number. */
+            unit?: string | null;
+            /** @description Reported numeric value on the metric's scale. Omitted when the source reports the result without a point estimate. */
+            value?: number | null;
+            /** @description True when a bound is itself approximate: "less than around 30" is value 30, LESS_THAN, value_approximate true. Only with a bound (GREATER_THAN, AT_LEAST, LESS_THAN, AT_MOST); "around 30" alone is APPROXIMATELY. Added in 0.3.0-a1. */
+            value_approximate?: boolean | null;
+            /** @description How the score's value is computed from values read in deposited files, when no single cell holds it (a sum, a mean, a percentage of two counts). Not part of the score's identity, as value_locators. */
+            value_derivations?: string[] | null;
+            /** @description Where the score's numbers are found in deposited files: the value, or for a score with no value one of its statistics, each read by a ValueLocator (a byte span of a text file, a cell of a workbook). Not part of the score's identity: finding a number in a file says nothing new about what the paper reported, and must not give a deposited encoding new ids. Added in 0.3.0-a1. */
+            value_locators?: string[] | null;
+            /** @description Set when the source gives a bound or an approximation: "over fourfold" is value 4, unit fold, GREATER_THAN. Omission means the value is exact as reported. A bound that is itself approximate ("less than around 30") is the bound with value_approximate. */
+            value_qualifier?: components["schemas"]["PackageValueQualifierEnum"];
+        } & (unknown & unknown & unknown & unknown & ({
+            value: unknown;
+        } | {
+            p_value: unknown;
+        } | {
+            sample_size: unknown;
+        } | {
+            statistical_test: unknown;
+        } | {
+            interval_lower: unknown;
+        } | {
+            interval_upper: unknown;
+        } | {
+            standard_error: unknown;
+        }));
         /**
          * ClaimScoreKindEnum
          * @description Mathematical meaning of a reported value, independent of its magnitude.
          * @enum {string}
          */
-        PackageClaimScoreKindEnum: "PROBABILITY" | "POSTERIOR_PROBABILITY" | "EFFECT_ESTIMATE" | "LOADING" | "SCORE";
+        PackageClaimScoreKindEnum: "PROBABILITY" | "POSTERIOR_PROBABILITY" | "EFFECT_ESTIMATE" | "LOADING" | "SCORE" | "MEASUREMENT" | "COUNT";
         /**
          * ClaimStatusEnum
          * @description An assessor's review status; not a change to the proposition or a hypothesis type.
@@ -7108,7 +7781,7 @@ export interface components {
         };
         /**
          * Context
-         * @description A typed statement of the setting a record applies to, such as the ancestry group a dataset represents or the trait an analysis targets. Abstract: core says only that records can have contexts, and domain modules define the kinds (biology.yaml: AncestryContext, TraitContext, TissueContext, CellTypeContext, CellLineContext, OrganismContext). A value object without its own identifier; it is part of the owning record's identity.
+         * @description A typed statement of the setting a record applies to, such as the ancestry group a dataset represents or the trait an analysis targets. Abstract: core says only that records can have contexts, and domain modules define the kinds (biology.yaml: AncestryContext, TraitContext, TissueContext, CellTypeContext, CellLineContext, OrganismContext, DevelopmentalStageContext). A value object without its own identifier; it is part of the owning record's identity.
          */
         PackageContext: {
             /**
@@ -7122,8 +7795,8 @@ export interface components {
          * @description Lets a record state the typed Contexts it applies to.
          */
         PackageContextual: {
-            /** @description Typed settings a record applies to: what a Dataset represents or an Activity targets, where a Proposition is claimed to hold, or where an EvidenceItem's evidence was obtained. Kinds are defined in biology.yaml (ancestry, trait, tissue, cell type, cell line, organism). At most one context of each kind. Contexts are part of identity, including their order, so list them sorted by context_type. Omit when none applies. */
-            contexts?: (components["schemas"]["PackageAncestryContext"] | components["schemas"]["PackageTraitContext"] | components["schemas"]["PackageTissueContext"] | components["schemas"]["PackageCellTypeContext"] | components["schemas"]["PackageCellLineContext"] | components["schemas"]["PackageOrganismContext"])[] | null;
+            /** @description Typed settings a record applies to: what a Dataset represents or an Activity targets, where a Proposition is claimed to hold, or where an EvidenceItem's evidence was obtained. Kinds are defined in biology.yaml (ancestry, trait, tissue, cell type, cell line, organism, developmental stage). At most one context of each kind. Contexts are part of identity, including their order, so list them sorted by context_type. Omit when none applies. */
+            contexts?: (components["schemas"]["PackageAncestryContext"] | components["schemas"]["PackageTraitContext"] | components["schemas"]["PackageTissueContext"] | components["schemas"]["PackageCellTypeContext"] | components["schemas"]["PackageCellLineContext"] | components["schemas"]["PackageDevelopmentalStageContext"] | components["schemas"]["PackageOrganismContext"])[] | null;
         };
         /**
          * ContributorRoleEnum
@@ -7206,8 +7879,8 @@ export interface components {
             access_level?: components["schemas"]["PackageAccessLevelEnum"];
             /** @description Externally-assigned persistent identifiers for this resource — a DOI, an accession, a Handle, an ARK. `id` is DAPPER's own computed content address (`dapper:{ClassName}.{digest}`), which answers "what exactly is this record?". A DOI answers "what does the publisher call this, and how do I cite it?". Both are worth keeping, so neither displaces the other. `identifier_type` names the scheme. */
             alternate_identifier?: string[] | null;
-            /** @description Typed settings a record applies to: what a Dataset represents or an Activity targets, where a Proposition is claimed to hold, or where an EvidenceItem's evidence was obtained. Kinds are defined in biology.yaml (ancestry, trait, tissue, cell type, cell line, organism). At most one context of each kind. Contexts are part of identity, including their order, so list them sorted by context_type. Omit when none applies. */
-            contexts?: (components["schemas"]["PackageAncestryContext"] | components["schemas"]["PackageTraitContext"] | components["schemas"]["PackageTissueContext"] | components["schemas"]["PackageCellTypeContext"] | components["schemas"]["PackageCellLineContext"] | components["schemas"]["PackageOrganismContext"])[] | null;
+            /** @description Typed settings a record applies to: what a Dataset represents or an Activity targets, where a Proposition is claimed to hold, or where an EvidenceItem's evidence was obtained. Kinds are defined in biology.yaml (ancestry, trait, tissue, cell type, cell line, organism, developmental stage). At most one context of each kind. Contexts are part of identity, including their order, so list them sorted by context_type. Omit when none applies. */
+            contexts?: (components["schemas"]["PackageAncestryContext"] | components["schemas"]["PackageTraitContext"] | components["schemas"]["PackageTissueContext"] | components["schemas"]["PackageCellTypeContext"] | components["schemas"]["PackageCellLineContext"] | components["schemas"]["PackageDevelopmentalStageContext"] | components["schemas"]["PackageOrganismContext"])[] | null;
             /** @description Whether obtaining this resource requires a controlled-access request/review. */
             controlled_access?: boolean | null;
             /** @description Free-text description or abstract of the dataset. */
@@ -7266,6 +7939,25 @@ export interface components {
             was_generated_by?: string | null;
         };
         /**
+         * DerivationOperationEnum
+         * @description How a number is computed from values read in files, so a verifier can compute it again. Each value is a STATO statistic where STATO has one; STATO has no product or percentage. Only operations a verifier can recompute exactly from the values it reads: a fitted model or a test statistic is an Activity, not a derivation. Added in 0.3.0-a1.
+         * @enum {string}
+         */
+        PackageDerivationOperationEnum: "SUM" | "MEAN" | "MEDIAN" | "COUNT" | "MINIMUM" | "MAXIMUM" | "DIFFERENCE" | "RATIO" | "PRODUCT" | "PERCENTAGE";
+        /**
+         * DevelopmentalStageContext
+         * @description The developmental or life-cycle stage a record applies to: an embryonic day, a postnatal age, a fetal week. Developmental findings often hold at one stage only, so the stage is part of where a proposition holds.
+         */
+        PackageDevelopmentalStageContext: {
+            /**
+             * @description The concrete Context class, e.g. `AncestryContext`. Hashed with the rest of the context, so different kinds never collide.
+             * @enum {string}
+             */
+            context_type: "DevelopmentalStageContext";
+            /** @description Life-cycle stage term: Mouse Developmental Stages (MmusDv) for mouse, e.g. MmusDv:0000026 (Theiler stage 19, embryonic day 11.5); Human Developmental Stages (HsapDv) for human, e.g. HsapDv:0000054 (17th week post-fertilization); UBERON life-cycle stages for other species, e.g. UBERON:0000068 (embryo stage). The same choice as the CELLxGENE 5.3.0 schema's development stage. Use the most specific term the source supports. */
+            developmental_stage: string;
+        };
+        /**
          * DimensionValue
          * @description One Dataset's position along one of its collection's dimensions, e.g. dimension `trait` with dimension_value `KPN.TRAIT:0000505`. A value object without its own identifier; it contributes to the owning Dataset's identity.
          */
@@ -7286,8 +7978,8 @@ export interface components {
             addresses_gaps?: string[] | null;
             /** @description Externally-assigned persistent identifiers for this resource — a DOI, an accession, a Handle, an ARK. `id` is DAPPER's own computed content address (`dapper:{ClassName}.{digest}`), which answers "what exactly is this record?". A DOI answers "what does the publisher call this, and how do I cite it?". Both are worth keeping, so neither displaces the other. `identifier_type` names the scheme. */
             alternate_identifier?: string[] | null;
-            /** @description Typed settings a record applies to: what a Dataset represents or an Activity targets, where a Proposition is claimed to hold, or where an EvidenceItem's evidence was obtained. Kinds are defined in biology.yaml (ancestry, trait, tissue, cell type, cell line, organism). At most one context of each kind. Contexts are part of identity, including their order, so list them sorted by context_type. Omit when none applies. */
-            contexts?: (components["schemas"]["PackageAncestryContext"] | components["schemas"]["PackageTraitContext"] | components["schemas"]["PackageTissueContext"] | components["schemas"]["PackageCellTypeContext"] | components["schemas"]["PackageCellLineContext"] | components["schemas"]["PackageOrganismContext"])[] | null;
+            /** @description Typed settings a record applies to: what a Dataset represents or an Activity targets, where a Proposition is claimed to hold, or where an EvidenceItem's evidence was obtained. Kinds are defined in biology.yaml (ancestry, trait, tissue, cell type, cell line, organism, developmental stage). At most one context of each kind. Contexts are part of identity, including their order, so list them sorted by context_type. Omit when none applies. */
+            contexts?: (components["schemas"]["PackageAncestryContext"] | components["schemas"]["PackageTraitContext"] | components["schemas"]["PackageTissueContext"] | components["schemas"]["PackageCellTypeContext"] | components["schemas"]["PackageCellLineContext"] | components["schemas"]["PackageDevelopmentalStageContext"] | components["schemas"]["PackageOrganismContext"])[] | null;
             /** @description Whether obtaining this resource requires a controlled-access request/review. */
             controlled_access?: boolean | null;
             /** @description The experiment in words; the protocol, controls and readouts. */
@@ -8424,8 +9116,8 @@ export interface components {
             assumptions?: string[] | null;
             /** @description Analytical or biological model context needed to interpret this evidence use. */
             context?: string | null;
-            /** @description Typed settings a record applies to: what a Dataset represents or an Activity targets, where a Proposition is claimed to hold, or where an EvidenceItem's evidence was obtained. Kinds are defined in biology.yaml (ancestry, trait, tissue, cell type, cell line, organism). At most one context of each kind. Contexts are part of identity, including their order, so list them sorted by context_type. Omit when none applies. */
-            contexts?: (components["schemas"]["PackageAncestryContext"] | components["schemas"]["PackageTraitContext"] | components["schemas"]["PackageTissueContext"] | components["schemas"]["PackageCellTypeContext"] | components["schemas"]["PackageCellLineContext"] | components["schemas"]["PackageOrganismContext"])[] | null;
+            /** @description Typed settings a record applies to: what a Dataset represents or an Activity targets, where a Proposition is claimed to hold, or where an EvidenceItem's evidence was obtained. Kinds are defined in biology.yaml (ancestry, trait, tissue, cell type, cell line, organism, developmental stage). At most one context of each kind. Contexts are part of identity, including their order, so list them sorted by context_type. Omit when none applies. */
+            contexts?: (components["schemas"]["PackageAncestryContext"] | components["schemas"]["PackageTraitContext"] | components["schemas"]["PackageTissueContext"] | components["schemas"]["PackageCellTypeContext"] | components["schemas"]["PackageCellLineContext"] | components["schemas"]["PackageDevelopmentalStageContext"] | components["schemas"]["PackageOrganismContext"])[] | null;
             /** @description Whether obtaining this resource requires a controlled-access request/review. */
             controlled_access?: boolean | null;
             /** @description Direction of this evidence use relative to target_proposition. */
@@ -8460,13 +9152,13 @@ export interface components {
             is_described_by?: string[] | null;
             /** @description The variables this evidence itself set or measured: what was intervened on or varied, and what was read out. For a causal target, evidence naming the target's own cause and effect bears on it directly (in its contexts, or by analogy in others); evidence that names other variables (a sibling gene, another readout) bears on it only indirectly. Add a CausalVariable for a variable the model lacks. */
             measured_variables?: string[] | null;
-            /** @description Human-readable name/label for a node. */
+            /** @description Optional human-readable label. Excluded from the digest: renaming the record, or leaving the name off, does not change its `id`. */
             name?: string | null;
             /** @description The publication this evidence comes from — a Publication node id, or a `PMID:` CURIE. */
             reference?: string | null;
             /** @description Title of the referenced publication. */
             reference_title?: string | null;
-            /** @description Verbatim quoted passage supporting the claim. */
+            /** @description Verbatim quoted passage supporting the claim, taken from the source this item names (`reference`, or the File in `was_derived_from`). A sentence of one paper that cites another is not a passage of the cited paper: quote it only on evidence whose source is the citing paper. */
             snippet?: string | null;
             /** @description Source assessments used as evidence; not automatically accepted as true. Optional since 0.3.0-a1, so evidence read directly from a result file can ground in value_locators without a synthetic intermediate claim. */
             source_claims?: string[] | null;
@@ -8523,7 +9215,7 @@ export interface components {
         };
         /**
          * File
-         * @description A single file used or generated by an Activity, including local, intermediate, and published artifacts. Input, intermediate, and output are roles established by Used and WasGeneratedBy edges, not separate file types. No C2M2 registration or DRS service is required. C2M2File specializes this class with C2M2 identifiers and portal metadata.
+         * @description A single file used or generated by an Activity, including local, intermediate, and published artifacts. Input, intermediate, and output are roles established by Used and WasGeneratedBy edges, not separate file types. No C2M2 registration or DRS service is required. C2M2File specializes this class with C2M2 identifiers and portal metadata. A figure or table of a paper is a File; the source-data slots say where the values it shows are, or that a search found none a reader can get.
          */
         PackageFile: {
             /** @description Free-text description of the file. */
@@ -8548,6 +9240,14 @@ export interface components {
             sha256?: string | null;
             /** @description Size of the file in bytes. */
             size_in_bytes?: number | null;
+            /** @description Released files that hold the values a figure, panel or table shows (a journal's source data, a supplementary table, a released results file). Not part of the display's identity, so a trace can add it to a record the encoding wrote. */
+            source_data?: string[] | null;
+            /** @description Where the search for the display's data looked, when it found none a reader can get ("Source Data files 1-19, Supplementary Tables 1-6, GEO GSE123, github.com/x/y at 3f2a1c9: no file with Fig. 3 values"). */
+            source_data_searched?: string | null;
+            /** @description The worksheet of a source_data workbook that holds the display's values, by its name, when the workbook has a sheet per display. */
+            source_data_sheet?: string | null;
+            /** @description What a provenance trace's search for the display's data found: RELEASED with `source_data`, or why there is none a reader can get (NOT_OPEN, ON_REQUEST, NO_SOURCE_DATA). Absent when no trace looked. */
+            source_data_status?: components["schemas"]["PackageSourceDataStatusEnum"];
         };
         /**
          * FileRole
@@ -8590,7 +9290,7 @@ export interface components {
             id: string;
             /** @description Authoritative primary Publication CURIEs. */
             is_described_by?: string[] | null;
-            /** @description Human-readable name/label for a node. */
+            /** @description Optional human-readable label. Excluded from the digest: renaming the record, or leaving the name off, does not change its `id`. */
             name?: string | null;
             /** @description Biological or analytical setting that bounds this framing. */
             scope?: string | null;
@@ -8932,12 +9632,14 @@ export interface components {
          * @description A genotype co-varies with a trait or molecular phenotype, in the proposition's contexts (an ancestry for a disease association, a tissue for a QTL). An association, not a causal claim: a Claim assessing it carries the study's GeneticEffectEstimate, and a CausalLink from the genotype can cite that Claim as evidence.
          */
         PackageGeneticAssociation: {
+            /** @description Identifiers of the entities the statement names (genes, variants, diseases, cell types, compounds, datasets, software), in the order it names them. For a statement that is not written as a subject-relation-object triple, or that names more than two entities, so it can still be found and joined by what it is about. Entity context only: the list asserts no relation between its members. Omit rather than invent an identifier. */
+            about_entities?: string[] | null;
             /** @description What co-varies with the genotype: a disease's presence, a trait's level, or a gene's expression in a tissue. */
             associated_variable: string;
             /** @description What co-varies with the genotype (a disease or trait, or a QTL's molecular phenotype). */
             association_kind: components["schemas"]["PackageGeneticAssociationKindEnum"];
-            /** @description Typed settings a record applies to: what a Dataset represents or an Activity targets, where a Proposition is claimed to hold, or where an EvidenceItem's evidence was obtained. Kinds are defined in biology.yaml (ancestry, trait, tissue, cell type, cell line, organism). At most one context of each kind. Contexts are part of identity, including their order, so list them sorted by context_type. Omit when none applies. */
-            contexts?: (components["schemas"]["PackageAncestryContext"] | components["schemas"]["PackageTraitContext"] | components["schemas"]["PackageTissueContext"] | components["schemas"]["PackageCellTypeContext"] | components["schemas"]["PackageCellLineContext"] | components["schemas"]["PackageOrganismContext"])[] | null;
+            /** @description Typed settings a record applies to: what a Dataset represents or an Activity targets, where a Proposition is claimed to hold, or where an EvidenceItem's evidence was obtained. Kinds are defined in biology.yaml (ancestry, trait, tissue, cell type, cell line, organism, developmental stage). At most one context of each kind. Contexts are part of identity, including their order, so list them sorted by context_type. Omit when none applies. */
+            contexts?: (components["schemas"]["PackageAncestryContext"] | components["schemas"]["PackageTraitContext"] | components["schemas"]["PackageTissueContext"] | components["schemas"]["PackageCellTypeContext"] | components["schemas"]["PackageCellLineContext"] | components["schemas"]["PackageDevelopmentalStageContext"] | components["schemas"]["PackageOrganismContext"])[] | null;
             /** @description Optional explanatory model (a causal graph, mechanistic model or structural causal model) elaborating this proposition's content. */
             explanatory_model?: string | null;
             /** @description The variant's allele dosage. */
@@ -8946,7 +9648,7 @@ export interface components {
             has_embedding?: string[] | null;
             /** @description Unique identifier for a node — a CURIE shorthand or a full URI. For a Dataset this is its persistent identifier (e.g. a DOI). */
             id: string;
-            /** @description Human-readable name/label for a node. */
+            /** @description Optional human-readable label. Excluded from the digest: renaming the record, or leaving the name off, does not change its `id`. */
             name?: string | null;
             /** @description Whether the structured proposition is negated. Distinct from an assessment that disputes the unnegated proposition. */
             negated?: boolean | null;
@@ -8987,13 +9689,21 @@ export interface components {
             has_embedding?: string[] | null;
             /** @description Unique identifier for a node — a CURIE shorthand or a full URI. For a Dataset this is its persistent identifier (e.g. a DOI). */
             id: string;
-            /** @description What is estimated, its scale, and (for probabilities) the event and conditioning data/model. A posterior for a latent variable is not automatically a probability that a biological mechanism is true. */
+            /** @description What is estimated, its scale, and (for probabilities) the event and conditioning data/model. A posterior for a latent variable is not automatically a probability that a biological mechanism is true. Without a value, what the statistics are about ("difference in phagocytosis index between edited and unedited macrophages"). */
             interpretation: string;
+            /** @description What kind of interval it is. ESTIMATE_RANGE marks a span of several estimates, which has no value. Added in 0.3.0-a1. */
+            interval_kind?: components["schemas"]["PackageIntervalKindEnum"];
+            /** @description Lower end of the interval reported around value, on the same scale. */
+            interval_lower?: number | null;
+            /** @description What the interval is, as reported: "95% confidence interval", "interquartile range", "range". Expected with interval_lower and interval_upper. For a score with no value whose interval is the span of several estimates, say so and name them ("range of the hazard ratios for Black, South Asian and mixed ethnicity"). Set interval_kind ESTIMATE_RANGE for such a span. */
+            interval_type?: string | null;
+            /** @description Upper end of the interval reported around value, on the same scale. */
+            interval_upper?: number | null;
             /** @description True when the estimate combines several studies or cohorts (state how many in `number_of_studies`). Omission means not stated. */
             meta_analysis?: boolean | null;
-            /** @description Exact source metric or output-column name; never inferred from the value. */
+            /** @description Exact source metric or output-column name; never inferred from the value. Required with a value; without one, given only when the source names it. */
             metric: string;
-            /** @description Human-readable name/label for a node. */
+            /** @description Optional human-readable label. Excluded from the digest: renaming the record, or leaving the name off, does not change its `id`. */
             name?: string | null;
             /** @description Cases in a case-control analysis; `sample_size` is their total with controls when given. */
             number_of_cases?: number | null;
@@ -9001,22 +9711,38 @@ export interface components {
             number_of_controls?: number | null;
             /** @description Studies or cohorts combined in a meta-analysis. */
             number_of_studies?: number | null;
-            /** @description The reported p-value. */
+            /** @description The reported p-value of the test of this value. */
             p_value?: number | null;
-            /** @description Number of individuals (or samples) in the analysis. */
+            /** @description Set when the p-value is reported as a bound ("P < 0.001" is p_value 0.001, LESS_THAN). */
+            p_value_qualifier?: components["schemas"]["PackageValueQualifierEnum"];
+            /** @description Number of individuals, samples or other units the value was computed from. */
             sample_size?: number | null;
+            /** @description What sample_size counts when not individuals ("donors", "independent experiments", "protein domains"). */
+            sample_unit?: string | null;
             /**
              * @description Always EFFECT_ESTIMATE.
              * @constant
              */
             score_kind: components["schemas"]["PackageClaimScoreKindEnum"];
-            /** @description Standard error of the estimate, on the same scale. */
+            /** @description Standard error of the value, on the same scale. */
             standard_error?: number | null;
+            /** @description The test that gave the p-value, as named in the source ("two-sided Wilcoxon signed-rank test"). */
+            statistical_test?: string | null;
             /** @description Genome-wide or candidate-gene. Omission means not stated. */
             study_scope?: components["schemas"]["PackageGeneticStudyScopeEnum"];
-            /** @description Reported numeric value on the metric's scale. */
+            /** @description Unit or scale of value as the source gives it ("%", "fold", "Å", "mmol/l", "days"). Omit for a pure number. */
+            unit?: string | null;
+            /** @description The estimate; a genetic effect estimate always has one. */
             value: number;
-        } & (unknown & unknown);
+            /** @description True when a bound is itself approximate: "less than around 30" is value 30, LESS_THAN, value_approximate true. Only with a bound (GREATER_THAN, AT_LEAST, LESS_THAN, AT_MOST); "around 30" alone is APPROXIMATELY. Added in 0.3.0-a1. */
+            value_approximate?: boolean | null;
+            /** @description How the score's value is computed from values read in deposited files, when no single cell holds it (a sum, a mean, a percentage of two counts). Not part of the score's identity, as value_locators. */
+            value_derivations?: string[] | null;
+            /** @description Where the score's numbers are found in deposited files: the value, or for a score with no value one of its statistics, each read by a ValueLocator (a byte span of a text file, a cell of a workbook). Not part of the score's identity: finding a number in a file says nothing new about what the paper reported, and must not give a deposited encoding new ids. Added in 0.3.0-a1. */
+            value_locators?: string[] | null;
+            /** @description Set when the source gives a bound or an approximation: "over fourfold" is value 4, unit fold, GREATER_THAN. Omission means the value is exact as reported. A bound that is itself approximate ("less than around 30") is the bound with value_approximate. */
+            value_qualifier?: components["schemas"]["PackageValueQualifierEnum"];
+        } & (unknown & unknown & unknown & unknown);
         /**
          * GeneticStudyScopeEnum
          * @description How widely the study that produced an estimate searched the genome.
@@ -9146,7 +9872,7 @@ export interface components {
         };
         /**
          * HasFile
-         * @description Dataset -> File (including C2M2File) carrying a distribution of its data.
+         * @description Dataset -> File (including C2M2File) carrying a distribution of its data, or Publication -> File: a file that is a copy of the publication (its PDF), which schema.org calls an encoding of the work. The File's location, sha256 and media type, and the Activity that fetched it, say how to get the same bytes again.
          */
         PackageHasFile: {
             /** @description The object node of an Edge (its `id`/CURIE). */
@@ -9274,7 +10000,7 @@ export interface components {
             id: string;
             /** @description Authoritative primary Publication CURIEs. */
             is_described_by?: string[] | null;
-            /** @description Human-readable name/label for a node. */
+            /** @description Optional human-readable label. Excluded from the digest: renaming the record, or leaving the name off, does not change its `id`. */
             name?: string | null;
             /** @description The Proposition proposed for investigation. */
             proposition: string;
@@ -9295,6 +10021,12 @@ export interface components {
          * @enum {string}
          */
         PackageIdentifierTypeEnum: "doi" | "handle" | "ark" | "accession" | "url";
+        /**
+         * IntervalKindEnum
+         * @description What a score's interval is: the kinds a reader would otherwise have to guess from `interval_type`'s words, above all whether the ends bound one estimate or are the lowest and highest of several. Added in 0.3.0-a1.
+         * @enum {string}
+         */
+        PackageIntervalKindEnum: "CONFIDENCE_INTERVAL" | "CREDIBLE_INTERVAL" | "INTERQUARTILE_RANGE" | "OBSERVED_RANGE" | "ESTIMATE_RANGE";
         /**
          * Intervention
          * @description Setting one variable to a value, contrasted with a reference value (`do(X = value)` rather than `do(X = reference_value)`). An inline value.
@@ -9356,7 +10088,7 @@ export interface components {
             id: string;
             /** @description Authoritative primary Publication CURIEs. */
             is_described_by?: string[] | null;
-            /** @description Human-readable name/label for a node. */
+            /** @description Optional human-readable label. Excluded from the digest: renaming the record, or leaving the name off, does not change its `id`. */
             name?: string | null;
             /** @description Biological or analytical setting that bounds this framing. */
             scope?: string | null;
@@ -9404,6 +10136,20 @@ export interface components {
             step?: number | null;
         };
         /**
+         * LocatedSpan
+         * @description Where one span of a ValueLocator's `value_text` sits on the page: the span by Unicode code-point offsets, as a Paragraph's citations and pointers give theirs, and the regions that cover it. A span that could not be found says so with `not_located`. A value object with no identifier.
+         */
+        PackageLocatedSpan: {
+            /** @description Exclusive end offset. */
+            end: number;
+            /** @description True when the span was not found in the file; it then has no regions. */
+            not_located?: boolean | null;
+            /** @description The rectangles that cover the span, in reading order. */
+            regions?: components["schemas"]["PackagePageRegion"][] | null;
+            /** @description Zero-based inclusive start offset in `value_text`. */
+            start: number;
+        };
+        /**
          * Mechanism
          * @description A biological mechanism that carries out a causal link. Intentionally thin: a name, a description and an optional GO process. Richer pathophysiology (cell types, pathways, locations) can be linked from an external resource with a CorrespondsTo edge (e.g. CorrespondsToDismech) rather than copied here.
          */
@@ -9443,8 +10189,8 @@ export interface components {
             alternate_identifier?: string[] | null;
             /** @description Disease subtypes to which this model applies. */
             applies_to_subtypes?: string[] | null;
-            /** @description Typed settings a record applies to: what a Dataset represents or an Activity targets, where a Proposition is claimed to hold, or where an EvidenceItem's evidence was obtained. Kinds are defined in biology.yaml (ancestry, trait, tissue, cell type, cell line, organism). At most one context of each kind. Contexts are part of identity, including their order, so list them sorted by context_type. Omit when none applies. */
-            contexts?: (components["schemas"]["PackageAncestryContext"] | components["schemas"]["PackageTraitContext"] | components["schemas"]["PackageTissueContext"] | components["schemas"]["PackageCellTypeContext"] | components["schemas"]["PackageCellLineContext"] | components["schemas"]["PackageOrganismContext"])[] | null;
+            /** @description Typed settings a record applies to: what a Dataset represents or an Activity targets, where a Proposition is claimed to hold, or where an EvidenceItem's evidence was obtained. Kinds are defined in biology.yaml (ancestry, trait, tissue, cell type, cell line, organism, developmental stage). At most one context of each kind. Contexts are part of identity, including their order, so list them sorted by context_type. Omit when none applies. */
+            contexts?: (components["schemas"]["PackageAncestryContext"] | components["schemas"]["PackageTraitContext"] | components["schemas"]["PackageTissueContext"] | components["schemas"]["PackageCellTypeContext"] | components["schemas"]["PackageCellLineContext"] | components["schemas"]["PackageDevelopmentalStageContext"] | components["schemas"]["PackageOrganismContext"])[] | null;
             /** @description Whether obtaining this resource requires a controlled-access request/review. */
             controlled_access?: boolean | null;
             /** @description Description of the proposed biological structure. */
@@ -9510,6 +10256,14 @@ export interface components {
             sync_time?: string | null;
             /** @description Source system the object was synced from (e.g. nih-mcp-gateway). */
             synced_from?: string | null;
+        };
+        /**
+         * NameIsLabel
+         * @description Marks a record whose `name` is a reader's label and no part of what the record is. Such a record states its content in another required field (a Proposition's statement, a Question's text, a Paragraph's text, the Proposition a Claim assesses), so two records that say the same thing have the same `id` whatever either was called. Classes without this mixin (Activity, Publication, Person, Organization, Dataset, File, GeneSet and the rest) keep `name` in their identity, because there the name is often the only thing that tells two records apart.
+         */
+        PackageNameIsLabel: {
+            /** @description Optional human-readable label. Excluded from the digest: renaming the record, or leaving the name off, does not change its `id`. */
+            name?: string | null;
         };
         /**
          * NanopubAssertion
@@ -9699,8 +10453,54 @@ export interface components {
             subject?: string | null;
         };
         /**
+         * PageRegion
+         * @description One rectangle on one page of a paged document. Coordinates are in the PDF's own default user space: points (1/72 inch), origin at the lower-left corner the page defines, y upward, before any page rotation. Pages count from 1. A span of text that wraps a line or a column is several regions. W3C's PDF fragment selector (`page=10&viewrect=...`) holds one rectangle; GROBID's `page,x,y,width,height` lists are the same idea with a top-left origin. A value object with no identifier of its own.
+         */
+        PackagePageRegion: {
+            /** @description Page number, counted from 1 in the order the file holds its pages. */
+            page: number;
+            /** @description Left edge, in points from the page's origin. */
+            x0: number;
+            /** @description Right edge; greater than x0. */
+            x1: number;
+            /** @description Lower edge, in points from the page's origin. */
+            y0: number;
+            /** @description Upper edge; greater than y0. */
+            y1: number;
+        };
+        /**
+         * Panel
+         * @description One part of a figure, by the label the figure prints for it ("b" of Fig. 2), so a Claim can be derived from a panel and a panel generated by the Activity that made it. A paper's figure is one File; its panels are Panels that are part of it. Why not an existing class: IAO has figure (IAO:0000308) and DoCO has figure and figure label, but neither has a part of a figure, and a panel is not a File: it has no bytes of its own. Provenance edges (prov:wasGeneratedBy, prov:wasDerivedFrom) take a Panel as their subject as they take a File. Identity is the figure and the label. Added in 0.3.0-a1.
+         */
+        PackagePanel: {
+            /** @description What the panel shows, briefly, in the legend's terms. */
+            description?: string | null;
+            /** @description Embedding records computed from this node (one per embedding model or text template). Available on every Node. Unhashable: attaching, replacing, or removing an embedding leaves the node's identifier unchanged. The forward, hashable direction is Embedding.embedding_of; if both are supplied they must agree. */
+            has_embedding?: string[] | null;
+            /** @description Unique identifier for a node — a CURIE shorthand or a full URI. For a Dataset this is its persistent identifier (e.g. a DOI). */
+            id: string;
+            /** @description Human-readable name/label for a node. */
+            name?: string | null;
+            /** @description The panel's label as the figure prints it, without the figure's own number: "b", "c (left)", "ii". */
+            panel_label: string;
+            /** @description The figure (a File) the panel is part of. */
+            part_of: string;
+            /** @description Where the panel is drawn on a page of the paper's PDF, if measured. */
+            regions?: components["schemas"]["PackagePageRegion"][] | null;
+            /** @description Released files that hold the values a figure, panel or table shows (a journal's source data, a supplementary table, a released results file). Not part of the display's identity, so a trace can add it to a record the encoding wrote. */
+            source_data?: string[] | null;
+            /** @description Where the search for the display's data looked, when it found none a reader can get ("Source Data files 1-19, Supplementary Tables 1-6, GEO GSE123, github.com/x/y at 3f2a1c9: no file with Fig. 3 values"). */
+            source_data_searched?: string | null;
+            /** @description The worksheet of a source_data workbook that holds the display's values, by its name, when the workbook has a sheet per display. */
+            source_data_sheet?: string | null;
+            /** @description What a provenance trace's search for the display's data found: RELEASED with `source_data`, or why there is none a reader can get (NOT_OPEN, ON_REQUEST, NO_SOURCE_DATA). Absent when no trace looked. */
+            source_data_status?: components["schemas"]["PackageSourceDataStatusEnum"];
+            /** @description Cells or lines of the source data that hold the panel's values, each read by a ValueLocator. Not part of the panel's identity. */
+            value_locators?: string[] | null;
+        };
+        /**
          * Paragraph
-         * @description A saved textual expression of one ScientificAccount. Multiple renderings can express the same account. Editing text changes this record's identity, not the scientific account's identity.
+         * @description A saved textual expression of one ScientificAccount. Multiple renderings can express the same account. Editing text changes this record's identity, not the scientific account's identity. A paragraph of a published paper also records what its text points at (`pointers`) and what it describes (`describes`).
          */
         PackageParagraph: {
             /** @description Access tier for the resource (e.g. public, controlled). */
@@ -9711,6 +10511,8 @@ export interface components {
             citations?: components["schemas"]["PackageCitationOccurrence"][] | null;
             /** @description Whether obtaining this resource requires a controlled-access request/review. */
             controlled_access?: boolean | null;
+            /** @description Records the text describes as well as, or instead of, arguing about them: the Activities whose procedure a methods paragraph gives, the File of the figure or table a legend belongs to, a Dataset or model it specifies. This is what connects a methods paragraph or a legend to the Claims those Activities generated or that figure shows. */
+            describes?: string[] | null;
             /** @description Authoritative Award CURIEs supporting this resource. */
             funded_by?: string[] | null;
             /** @description Contributing agents (Person/Organization CURIEs), distinct from the authoritative creators. */
@@ -9733,14 +10535,18 @@ export interface components {
             language?: string | null;
             /** @description Section, paragraph number, or other locator within the publication. */
             location?: string | null;
-            /** @description Human-readable name/label for a node. */
+            /** @description Optional human-readable label. Excluded from the digest: renaming the record, or leaving the name off, does not change its `id`. */
             name?: string | null;
+            /** @description Ordered pointers the text makes to references, figure panels, tables, supplementary items and other sections, each anchored to its span. Distinct from `citations`, which anchor the DAPPER objects the text expresses. */
+            pointers?: components["schemas"]["PackageTextPointer"][] | null;
             /** @description Publication identifier or local Publication record containing this expression. */
             publication?: string | null;
             /** @description The version of the structured account expressed by this paragraph. */
             scientific_account: string;
             /** @description The paragraph's authored or rendered natural-language text. */
             text: string;
+            /** @description Where this paragraph is in a File of its publication: ValueLocators whose `value_text` is this paragraph's `text`, one per File the paragraph has been located in (the publisher's PDF, a preprint's). A locator's regions say where the paragraph sits on the page, and its `spans` where each citation and pointer of this paragraph sits, so a Claim, a framing or a step can be shown at its own words. Not part of the paragraph's identity: locating a paragraph in a file says nothing new about the paragraph, and must not give a deposited paper new ids. */
+            value_locators?: string[] | null;
             /** @description Agent(s) (CURIEs) this resource is attributed to. */
             was_attributed_to?: string[] | null;
             /** @description Upstream resource(s) (CURIEs) this one was derived from. */
@@ -9760,6 +10566,12 @@ export interface components {
             /** @description The parameter's value. */
             value: number;
         };
+        /**
+         * ParticipationEnum
+         * @description How a thing takes part in a step of a procedure. Every value is a relation of OBI or the Relation Ontology; DAPPER defines none of its own. Biolink's `has input`, `has output` and `has participant` map to the same relations.
+         * @enum {string}
+         */
+        PackageParticipationEnum: "HAS_INPUT" | "HAS_OUTPUT" | "HAS_PARTICIPANT";
         /**
          * Person
          * @description An individual person acting as a creator, contributor, or other responsible party.
@@ -9785,6 +10597,46 @@ export interface components {
             orcid?: string | null;
         };
         /**
+         * Pipeline
+         * @description A workflow defined in a file that a workflow engine runs: a Common Workflow Language (CWL) file, a Nextflow or Snakemake pipeline, a Galaxy workflow. Only a workflow language: a master script or build file (a shell or Stata script that runs others, a Makefile, an R targets plan) is not a Pipeline; what it runs is recorded as Activities. Its definition file says which steps run, on what, and what the intermediate files are, so DAPPER records only the ends: an Activity that ran the pipeline (`pipeline`) uses its input Files and Datasets and generates its outputs (a results file, a figure, a Panel), each edge naming the workflow's input or output (`port`). This follows Bioschemas ComputationalWorkflow and the Workflow Run RO-Crate profile, where a run is an action whose instrument is the workflow, its object the inputs and its result the outputs, and a file names the workflow parameter it fills (schema:exampleOfWork). BioComputeObject is the IEEE 2791 description of an analysis; a Pipeline is the runnable definition, and can sit beside one. Identity is the definition file (its checksum), the language and who wrote it. Added in 0.3.0-a1.
+         */
+        PackagePipeline: {
+            /** @description The commit or release of repo_url the definition was read at. */
+            code_version?: string | null;
+            /** @description The workflow's definition file (the .cwl file, main.nf, Snakefile, .ga or gxformat2 file). Its sha256 pins the version. */
+            definition: string;
+            /** @description What the pipeline computes, from what. */
+            description?: string | null;
+            /** @description Embedding records computed from this node (one per embedding model or text template). Available on every Node. Unhashable: attaching, replacing, or removing an embedding leaves the node's identifier unchanged. The forward, hashable direction is Embedding.embedding_of; if both are supplied they must agree. */
+            has_embedding?: string[] | null;
+            /** @description Unique identifier for a node — a CURIE shorthand or a full URI. For a Dataset this is its persistent identifier (e.g. a DOI). */
+            id: string;
+            /** @description The version of the language the file is written in ("v1.2" for CWL). */
+            language_version?: string | null;
+            /** @description The pipeline's name. */
+            name?: string | null;
+            /** @description Who wrote the definition file: the paper's authors, or a reconstruction from the paper written afterwards. */
+            origin: components["schemas"]["PackagePipelineOriginEnum"];
+            /** @description The repository the definition file is in, if any. */
+            repo_url?: string | null;
+            /** @description The static check the definition passed, as run ("cwltool 3.1 --validate"). Validation reads the file; it does not run it. */
+            validated_with?: string | null;
+            /** @description The workflow language, as an EDAM workflow format (EDAM:format_2032): EDAM:format_3857 CWL, EDAM:format_4048 Nextflow, EDAM:format_4049 Snakemake, EDAM:format_3985 gxformat2. WorkflowHub's Workflow RO-Crate names the same languages (https://w3id.org/workflowhub/workflow-ro-crate#cwl, #nextflow, #snakemake, #galaxy). */
+            workflow_language: string;
+        };
+        /**
+         * PipelineOriginEnum
+         * @description Who wrote a pipeline's definition file. A provenance trace may point at the authors' own workflow, or write one from the paper's methods and released code; the second is a reading of the paper, not the authors' record of what they ran. Added in 0.3.0-a1.
+         * @enum {string}
+         */
+        PackagePipelineOriginEnum: "AUTHORS" | "RECONSTRUCTED";
+        /**
+         * PointerKindEnum
+         * @description What a TextPointer points at.
+         * @enum {string}
+         */
+        PackagePointerKindEnum: "REFERENCE" | "FIGURE" | "TABLE" | "SUPPLEMENT" | "SECTION" | "EQUATION" | "STEP";
+        /**
          * PortalLinked
          * @description Mixin adding the two portal landing-page links (dcc_url / drc_url) that every dig.geneset (CFDE provenance graph) node carries. Applied to Set, C2M2File, and Activity.
          */
@@ -9801,6 +10653,22 @@ export interface components {
          */
         PackagePredictedChangeEnum: "INCREASES" | "DECREASES" | "NO_CHANGE" | "CHANGES";
         /**
+         * ProcessAttribute
+         * @description One setting of a step: when, how long, at what temperature, with which threshold, adjusted for which variable. The shape is Biolink's attribute: a type, and a quantitative or a qualitative value. The type is an ontology term (`has_attribute_type`) or, only where none exists, one of DAPPER's `setting` values; exactly one of the two is given. A value object with no identifier of its own.
+         */
+        PackageProcessAttribute: {
+            /** @description What the setting is, as an ontology term: EFO:0000724 timepoint (a sampling or observation time only), EUPATH:0023051 time treatment started (when something was added, "added 2 h after stimulation"), PATO:0001309 duration, PATO:0000033 concentration of, PATO:0000146 temperature, OBI:0000984 dose, IAO:0000129 version number. */
+            has_attribute_type?: string | null;
+            /** @description The value, when it is a thing: an ontology term (the kind of replicate, the normalization used) or a DAPPER record (the CausalVariable a model was adjusted for). */
+            has_qualitative_value?: string | null;
+            /** @description The value, when it is a number. */
+            has_quantitative_value?: components["schemas"]["PackageQuantityValue"] | null;
+            /** @description What the setting is, when no ontology term was found for it. */
+            setting?: components["schemas"]["PackageAnalysisSettingEnum"];
+            /** @description The value as the source writes it, only when it is neither a number nor something with an identifier. A setting whose value is only a label does not count as typed. */
+            value_label?: string | null;
+        };
+        /**
          * ProposedExperiment
          * @description An experiment that would bear on propositions, put forward rather than performed: what it tests, which gaps it would close, and the system it would run in (its `contexts`: organism, cell line, tissue). Content, not an assessment. Abstract, like ExplanatoryModel, so the reasoning layer can refer to it while scm.yaml defines the concrete kind (DiscriminatingExperiment, stated with interventions and causal estimands).
          */
@@ -9811,8 +10679,8 @@ export interface components {
             addresses_gaps?: string[] | null;
             /** @description Externally-assigned persistent identifiers for this resource — a DOI, an accession, a Handle, an ARK. `id` is DAPPER's own computed content address (`dapper:{ClassName}.{digest}`), which answers "what exactly is this record?". A DOI answers "what does the publisher call this, and how do I cite it?". Both are worth keeping, so neither displaces the other. `identifier_type` names the scheme. */
             alternate_identifier?: string[] | null;
-            /** @description Typed settings a record applies to: what a Dataset represents or an Activity targets, where a Proposition is claimed to hold, or where an EvidenceItem's evidence was obtained. Kinds are defined in biology.yaml (ancestry, trait, tissue, cell type, cell line, organism). At most one context of each kind. Contexts are part of identity, including their order, so list them sorted by context_type. Omit when none applies. */
-            contexts?: (components["schemas"]["PackageAncestryContext"] | components["schemas"]["PackageTraitContext"] | components["schemas"]["PackageTissueContext"] | components["schemas"]["PackageCellTypeContext"] | components["schemas"]["PackageCellLineContext"] | components["schemas"]["PackageOrganismContext"])[] | null;
+            /** @description Typed settings a record applies to: what a Dataset represents or an Activity targets, where a Proposition is claimed to hold, or where an EvidenceItem's evidence was obtained. Kinds are defined in biology.yaml (ancestry, trait, tissue, cell type, cell line, organism, developmental stage). At most one context of each kind. Contexts are part of identity, including their order, so list them sorted by context_type. Omit when none applies. */
+            contexts?: (components["schemas"]["PackageAncestryContext"] | components["schemas"]["PackageTraitContext"] | components["schemas"]["PackageTissueContext"] | components["schemas"]["PackageCellTypeContext"] | components["schemas"]["PackageCellLineContext"] | components["schemas"]["PackageDevelopmentalStageContext"] | components["schemas"]["PackageOrganismContext"])[] | null;
             /** @description Whether obtaining this resource requires a controlled-access request/review. */
             controlled_access?: boolean | null;
             /** @description The experiment in words; the protocol, controls and readouts. */
@@ -9853,15 +10721,17 @@ export interface components {
          * @description The content being asserted or evaluated, independent of a particular assessment, score, or execution. A text statement is required; a structured subject-predicate-object form is optional. DAPPER identifiers address the representation, not a guarantee of semantic equivalence between paraphrases.
          */
         PackageProposition: {
-            /** @description Typed settings a record applies to: what a Dataset represents or an Activity targets, where a Proposition is claimed to hold, or where an EvidenceItem's evidence was obtained. Kinds are defined in biology.yaml (ancestry, trait, tissue, cell type, cell line, organism). At most one context of each kind. Contexts are part of identity, including their order, so list them sorted by context_type. Omit when none applies. */
-            contexts?: (components["schemas"]["PackageAncestryContext"] | components["schemas"]["PackageTraitContext"] | components["schemas"]["PackageTissueContext"] | components["schemas"]["PackageCellTypeContext"] | components["schemas"]["PackageCellLineContext"] | components["schemas"]["PackageOrganismContext"])[] | null;
+            /** @description Identifiers of the entities the statement names (genes, variants, diseases, cell types, compounds, datasets, software), in the order it names them. For a statement that is not written as a subject-relation-object triple, or that names more than two entities, so it can still be found and joined by what it is about. Entity context only: the list asserts no relation between its members. Omit rather than invent an identifier. */
+            about_entities?: string[] | null;
+            /** @description Typed settings a record applies to: what a Dataset represents or an Activity targets, where a Proposition is claimed to hold, or where an EvidenceItem's evidence was obtained. Kinds are defined in biology.yaml (ancestry, trait, tissue, cell type, cell line, organism, developmental stage). At most one context of each kind. Contexts are part of identity, including their order, so list them sorted by context_type. Omit when none applies. */
+            contexts?: (components["schemas"]["PackageAncestryContext"] | components["schemas"]["PackageTraitContext"] | components["schemas"]["PackageTissueContext"] | components["schemas"]["PackageCellTypeContext"] | components["schemas"]["PackageCellLineContext"] | components["schemas"]["PackageDevelopmentalStageContext"] | components["schemas"]["PackageOrganismContext"])[] | null;
             /** @description Optional explanatory model (a causal graph, mechanistic model or structural causal model) elaborating this proposition's content. */
             explanatory_model?: string | null;
             /** @description Embedding records computed from this node (one per embedding model or text template). Available on every Node. Unhashable: attaching, replacing, or removing an embedding leaves the node's identifier unchanged. The forward, hashable direction is Embedding.embedding_of; if both are supplied they must agree. */
             has_embedding?: string[] | null;
             /** @description Unique identifier for a node — a CURIE shorthand or a full URI. For a Dataset this is its persistent identifier (e.g. a DOI). */
             id: string;
-            /** @description Human-readable name/label for a node. */
+            /** @description Optional human-readable label. Excluded from the digest: renaming the record, or leaving the name off, does not change its `id`. */
             name?: string | null;
             /** @description Whether the structured proposition is negated. Distinct from an assessment that disputes the unnegated proposition. */
             negated?: boolean | null;
@@ -9885,7 +10755,7 @@ export interface components {
          * @description Scope of the content, independent of paragraph role or confidence.
          * @enum {string}
          */
-        PackagePropositionKindEnum: "RESULT" | "BIOLOGICAL_INTERPRETATION" | "UNSPECIFIED";
+        PackagePropositionKindEnum: "RESULT" | "BIOLOGICAL_INTERPRETATION" | "METHOD" | "UNSPECIFIED";
         /**
          * ProvEdgeRoleEnum
          * @description Semantic role of a provenance edge, providing a home for the three dig.geneset (CFDE provenance graph) edge labels — "data input", "metadata input", "data output" — expressed as PROV-O predicates.
@@ -9953,6 +10823,30 @@ export interface components {
          */
         PackagePublicationRelationshipEnum: "is_described_by" | "is_supplement_to" | "is_cited_by" | "cites" | "is_referenced_by";
         /**
+         * QuantityValue
+         * @description A number with its unit, as Biolink's quantity value. A value object with no identifier of its own. The unit is a Units Ontology term; when UO has none, `unit_label` holds the unit as written and the value does not count as fully typed.
+         */
+        PackageQuantityValue: {
+            /** @description The upper bound of a value given as two bounds, as the source gives it. Added in 0.3.0-a1. */
+            has_maximum_numeric_value?: number | null;
+            /** @description The lower bound of a value given as two bounds ("between 18 and 65 years" is 18 and 65), as the source gives it. Added in 0.3.0-a1. */
+            has_minimum_numeric_value?: number | null;
+            /** @description The number. Omitted when only bounds are given. */
+            has_numeric_value?: number | null;
+            /** @description The unit, as a Units Ontology term (UO:0000064 micromolar, UO:0000033 day). */
+            has_unit?: string | null;
+            /** @description The unit as the source writes it, only when the Units Ontology has no term for it ("cells per well"). */
+            unit_label?: string | null;
+            /** @description A bound or approximation ("at least", "around"). Biolink's binary relation has three of the five values (less than, equal to, greater than). */
+            value_qualifier?: components["schemas"]["PackageValueQualifierEnum"];
+        } & ({
+            has_numeric_value: unknown;
+        } | {
+            has_minimum_numeric_value: unknown;
+        } | {
+            has_maximum_numeric_value: unknown;
+        });
+        /**
          * Question
          * @description An inquiry to be addressed, independent of a proposed answer or assessment. Accounts can share the same question and propose different hypotheses in response.
          */
@@ -9983,7 +10877,7 @@ export interface components {
             id: string;
             /** @description Authoritative primary Publication CURIEs. */
             is_described_by?: string[] | null;
-            /** @description Human-readable name/label for a node. */
+            /** @description Optional human-readable label. Excluded from the digest: renaming the record, or leaving the name off, does not change its `id`. */
             name?: string | null;
             /** @description Biological or analytical setting that bounds this framing. */
             scope?: string | null;
@@ -10112,29 +11006,33 @@ export interface components {
         };
         /**
          * ScientificAccount
-         * @description An attributed scientific account organized as framing, context, claims, and optional closing. It is not a Claim and has no aggregate proposition or score. Its framing is one or more Questions, KnowledgeGaps or Hypotheses, in order; a Hypothesis proposes an existing Proposition for investigation without asserting it. Membership and order do not imply causation or evidential support.
+         * @description An attributed scientific account organized as optional framing, context, claims, and optional closing. It is not a Claim and has no aggregate proposition or score. Its framing, when it has one, is one or more Questions, KnowledgeGaps or Hypotheses, in order; a Hypothesis proposes an existing Proposition for investigation without asserting it. Membership and order do not imply causation or evidential support.
          */
         PackageScientificAccount: {
             /** @description Access tier for the resource (e.g. public, controlled). */
             access_level?: components["schemas"]["PackageAccessLevelEnum"];
+            /** @description What the account is an account of. The checks require the fields that kind has and refuse the ones it must not have. */
+            account_kind: components["schemas"]["PackageAccountKindEnum"];
             /** @description Externally-assigned persistent identifiers for this resource — a DOI, an accession, a Handle, an ARK. `id` is DAPPER's own computed content address (`dapper:{ClassName}.{digest}`), which answers "what exactly is this record?". A DOI answers "what does the publisher call this, and how do I cite it?". Both are worth keeping, so neither displaces the other. `identifier_type` names the scheme. */
             alternate_identifier?: string[] | null;
             /** @description Assumptions taken as given here, not claims assessed by this work. */
             assumptions?: string[] | null;
             /** @description Optional editorial synthesis or limitations; does not create an additional claim. */
             closing_remarks?: string | null;
-            /** @description Ordered, distinct claim references. At least one claim appears before the optional closing. Accounts do not nest in the initial profile. */
-            component_claims: string[];
+            /** @description Ordered, distinct claim references. At least one claim appears before the optional closing. Accounts do not nest in the initial profile. An account that argues has at least one; an account that `describes` something has none. */
+            component_claims?: string[] | null;
             /** @description Ordered subset of component_claims expressed in the closing. New scientific conclusions must be explicit Claims, not just closing prose. */
             conclusion_claims?: string[] | null;
-            /** @description Authored description of approach, scope and analytical model. Material proposition scope must also remain on the proposition when reused. */
-            context: string;
+            /** @description Authored description of approach, scope and analytical model. Material proposition scope must also remain on the proposition when reused. Optional: a describing account, and an account whose approach is fully given by the Activities its Claims name, has none. */
+            context?: string | null;
             /** @description Whether obtaining this resource requires a controlled-access request/review. */
             controlled_access?: boolean | null;
+            /** @description What a describing account is an account of, in order: the Activities of a PROCEDURE account, the File of a DISPLAY account, the Activity (and any File) of a MODEL account. An account has component Claims or describes something, not both. */
+            describes?: string[] | null;
             /** @description Optional explanatory model being considered; distinct from the analytical method. */
             explanatory_model?: string | null;
-            /** @description Ordered, distinct Questions, KnowledgeGaps and Hypotheses this account addresses. An account may, for example, pose a question and propose a hypothesis in response. */
-            framing: string[];
+            /** @description Ordered, distinct Questions, KnowledgeGaps and Hypotheses this account addresses. An account may, for example, pose a question and propose a hypothesis in response. Optional: an account that sets out no question, gap or hypothesis of its own (a methods paragraph, a figure legend, a description) has none, and must not be given one written to fill the field. */
+            framing?: string[] | null;
             /** @description Authoritative Award CURIEs supporting this resource. */
             funded_by?: string[] | null;
             /** @description Contributing agents (Person/Organization CURIEs), distinct from the authoritative creators. */
@@ -10155,7 +11053,7 @@ export interface components {
             identified_gaps?: string[] | null;
             /** @description Authoritative primary Publication CURIEs. */
             is_described_by?: string[] | null;
-            /** @description Human-readable name/label for a node. */
+            /** @description Optional human-readable label. Excluded from the digest: renaming the record, or leaving the name off, does not change its `id`. */
             name?: string | null;
             /** @description Experiments this account proposes to test its propositions, such as one that would discriminate its hypothesis from an alternative or close an identified gap. */
             proposed_experiments?: string[] | null;
@@ -10216,6 +11114,32 @@ export interface components {
             was_generated_by?: string | null;
         };
         /**
+         * SourceDataStatusEnum
+         * @description Whether the values a figure, panel or table shows were found in a file a reader can get, as a provenance trace found it after searching the paper's supplementary files, its data and code availability statements, and the deposits and repositories it names. Where the files are and what access they need are on the Files and Datasets themselves; this says what the search found. NCIT's "Source Data Not Available" (NCIT:C67329: not present, accessible or ready for use) is broader than either value that means a reader cannot get the data, and no vocabulary has the other states. Added in 0.3.0-a1.
+         * @enum {string}
+         */
+        PackageSourceDataStatusEnum: "RELEASED" | "NOT_OPEN" | "ON_REQUEST" | "NO_SOURCE_DATA";
+        /**
+         * StepParticipant
+         * @description One thing that took part in a step, how it took part, in what role and in what amount. The shape is PROV's qualified usage (an entity and the role it had), with the relation taken from OBI and the Relation Ontology. A value object with no identifier of its own.
+         */
+        PackageStepParticipant: {
+            /** @description The supplier's catalogue number for the thing, as printed ("cat. no. 130-050-201"). */
+            catalog_number?: string | null;
+            /** @description What took part: an ontology term (a ChEBI chemical, a Cell Ontology cell type, an OBI device) or a DAPPER record (a Dataset, a File, a Publication for a published tool). */
+            entity?: string | null;
+            /** @description What took part, as the source names it, only when it has no identifier (a commercial kit, an in-house construct). A participant known only by a label does not count as typed. */
+            entity_label?: string | null;
+            /** @description How much of the thing, such as a concentration, a dose or a count. */
+            has_quantitative_value?: components["schemas"]["PackageQuantityValue"] | null;
+            /** @description Whether the step took the thing in, produced it, or involved it otherwise. */
+            participation: components["schemas"]["PackageParticipationEnum"];
+            /** @description The role the thing had, as an ontology term. OBI has OBI:0000214 negative reference substance role (a negative or vehicle control), OBI:0000064 positive reference substance role, OBI:0000086 reagent role, OBI:0000847 test substance role (the substance used as the independent variable: the nearest term for a perturbing agent, and only for substances) and OBI:0000067 evaluant role (what an assay produces data about; there is no general term for the thing a processing step acts on, so leave the role out there). EFO:0002091 and EFO:0002090 mark biological and technical replicates. */
+            role?: string | null;
+            /** @description Who supplied the thing, as the source names them ("Sigma-Aldrich", "Addgene"). A reagent with a Research Resource Identifier is better identified by it in `entity`. */
+            supplier?: string | null;
+        };
+        /**
          * StructuralCausalModel
          * @description A CausalGraph with the functional and probabilistic content of a structural causal model: a VariableSpecification per variable, a distribution for each variable with no causes, and a StructuralEquation for each other variable. The graph is the model's causal diagram. Acyclic: `has_feedback` must not be true. An unmeasured common cause is a latent variable (observed false) with ordinary links to what it causes. A model fitted to data is its own record, generated by the fitting Activity and derived (was_derived_from) from the model it fits.
          */
@@ -10224,8 +11148,8 @@ export interface components {
             access_level?: components["schemas"]["PackageAccessLevelEnum"];
             /** @description Externally-assigned persistent identifiers for this resource — a DOI, an accession, a Handle, an ARK. `id` is DAPPER's own computed content address (`dapper:{ClassName}.{digest}`), which answers "what exactly is this record?". A DOI answers "what does the publisher call this, and how do I cite it?". Both are worth keeping, so neither displaces the other. `identifier_type` names the scheme. */
             alternate_identifier?: string[] | null;
-            /** @description Typed settings a record applies to: what a Dataset represents or an Activity targets, where a Proposition is claimed to hold, or where an EvidenceItem's evidence was obtained. Kinds are defined in biology.yaml (ancestry, trait, tissue, cell type, cell line, organism). At most one context of each kind. Contexts are part of identity, including their order, so list them sorted by context_type. Omit when none applies. */
-            contexts?: (components["schemas"]["PackageAncestryContext"] | components["schemas"]["PackageTraitContext"] | components["schemas"]["PackageTissueContext"] | components["schemas"]["PackageCellTypeContext"] | components["schemas"]["PackageCellLineContext"] | components["schemas"]["PackageOrganismContext"])[] | null;
+            /** @description Typed settings a record applies to: what a Dataset represents or an Activity targets, where a Proposition is claimed to hold, or where an EvidenceItem's evidence was obtained. Kinds are defined in biology.yaml (ancestry, trait, tissue, cell type, cell line, organism, developmental stage). At most one context of each kind. Contexts are part of identity, including their order, so list them sorted by context_type. Omit when none applies. */
+            contexts?: (components["schemas"]["PackageAncestryContext"] | components["schemas"]["PackageTraitContext"] | components["schemas"]["PackageTissueContext"] | components["schemas"]["PackageCellTypeContext"] | components["schemas"]["PackageCellLineContext"] | components["schemas"]["PackageDevelopmentalStageContext"] | components["schemas"]["PackageOrganismContext"])[] | null;
             /** @description Whether obtaining this resource requires a controlled-access request/review. */
             controlled_access?: boolean | null;
             /** @description What the graph models, in words. */
@@ -10300,6 +11224,24 @@ export interface components {
             subject?: string | null;
         };
         /**
+         * TextPointer
+         * @description A pointer that a Paragraph's own text makes to something else: a work in the reference list, a figure panel, a table, a supplementary item, another section. Anchored like a CitationOccurrence, by Unicode code-point offsets into the saved text. It records that the text points there and nothing more: a pointer is not evidence and asserts no support. A Claim anchored to a span has the pointers inside that span. A value object with no identifier of its own.
+         */
+        PackageTextPointer: {
+            /** @description Exclusive end offset; greater than start and at most the text length. */
+            end: number;
+            /** @description Optional anchoring check; must exactly equal the text selected by start and end. */
+            exact_text?: string | null;
+            /** @description Place within the target, as the text gives it: a panel ("h", "a–d"), a page, a row, an algorithm number. */
+            locator?: string | null;
+            /** @description What kind of thing is pointed at. */
+            pointer_kind: components["schemas"]["PackagePointerKindEnum"];
+            /** @description Zero-based inclusive start offset in the saved Paragraph text. */
+            start: number;
+            /** @description What is pointed at, when it can be named: a Publication record or a `PMID:` or `doi:` CURIE for a reference; the File of a figure, table or supplementary item; the Paragraph of a legend or section; the Activity whose step the span states. Omit rather than invent. */
+            target?: string | null;
+        };
+        /**
          * TissueContext
          * @description The tissue or anatomical structure a record applies to: where a proposition is claimed to hold, or where evidence was obtained.
          */
@@ -10334,35 +11276,81 @@ export interface components {
             edge_role?: components["schemas"]["PackageProvEdgeRoleEnum"];
             /** @description The object node of an Edge (its `id`/CURIE). */
             object?: string | null;
+            /** @description On an edge to or from an Activity that ran a Pipeline, the pipeline's input or output the entity fills, by its id in the definition file (a CWL input or output id, a Nextflow param). Workflow Run RO-Crate links the file to the workflow's FormalParameter with schema:exampleOfWork. Added in 0.3.0-a1. */
+            port?: string | null;
             /** @description The predicate (relationship type) of an Edge. */
             predicate?: string | null;
             /** @description The subject node of an Edge (its `id`/CURIE). */
             subject?: string | null;
         };
         /**
+         * ValueDerivation
+         * @description A number computed from values read in files: an operation over located values (`operands`, ValueLocators, in order) or blocks of cells (`ranges`). A paper's "1,203 of 1,350 cells (89.1%)" or "a mean of 88.8% across four donors" is often in no single cell; the cells it is computed from are, and a verifier recomputes it from them and compares the result with the reported number. This is PROV's qualified derivation (prov:Derivation) of the number from those values, and an OBI data transformation (OBI:0200000) of the simplest kind; neither says which arithmetic was done, so the operation is a STATO statistic where STATO has one (DerivationOperationEnum). A computation a verifier cannot redo from the values alone (a fitted model, a test) is an Activity. Identity is the operation and its operands. Added in 0.3.0-a1.
+         */
+        PackageValueDerivation: {
+            /** @description Embedding records computed from this node (one per embedding model or text template). Available on every Node. Unhashable: attaching, replacing, or removing an embedding leaves the node's identifier unchanged. The forward, hashable direction is Embedding.embedding_of; if both are supplied they must agree. */
+            has_embedding?: string[] | null;
+            /** @description Unique identifier for a node — a CURIE shorthand or a full URI. For a Dataset this is its persistent identifier (e.g. a DOI). */
+            id: string;
+            /** @description Human-readable name/label for a node. */
+            name?: string | null;
+            /** @description The values the number is computed from, in order: located values (ValueLocators), or numbers computed in turn (ValueDerivations: a percentage of a sum names the sum's derivation). A derivation does not name itself, directly or through another. */
+            operands?: (string)[] | null;
+            /** @description What is computed. For DIFFERENCE, RATIO and PERCENTAGE the order of the operands matters. */
+            operation: components["schemas"]["PackageDerivationOperationEnum"];
+            /** @description Blocks of cells whose non-empty values are operands, after `operands`. */
+            ranges?: components["schemas"]["PackageCellRange"][] | null;
+            /** @description The number the operation gives, as computed when the derivation was written. Not part of the identity: it follows from the operands, and a verifier computes it again. */
+            result?: number | null;
+        } & ({
+            operands: unknown[];
+        } | {
+            ranges: unknown[];
+        });
+        /**
          * ValueLocator
-         * @description A verifiable pointer to one serialized value inside a referenced File: the exact byte span where the value appears, the value as read, and a structured selector. Evidence can then ground directly in the result file that provenance ends at: a verifier re-reads file[byte_start : byte_start + byte_length] and compares it with value_text, and the File's sha256 establishes which bytes those are. The selector is for people and format-aware tools; the byte span is the contract. Added in 0.3.0-a1.
+         * @description A verifiable pointer to one value inside a referenced File: the value as read, and where it is. There are three ways to say where, and a locator uses exactly one. In a file whose bytes are its text (a result table, a CSV or TSV file, a JSON line, a log), the place is a byte span: a verifier re-reads file[byte_start : byte_start + byte_length] and compares it with value_text, and the File's sha256 establishes which bytes those are. The span can be a number inside a cell or a line ("1.59" in "1.59 (1.53-1.65)"), and `selector` names the cell or line in the standard fragment syntax. In a spreadsheet workbook (.xlsx), whose bytes are zipped, the place is a cell: `sheet` and `cell`, and `text_start` and `text_end` when the value is part of the cell's text. In a paged document such as a PDF, whose bytes are compressed and cannot be read as text, the place is one or more page regions: a verifier extracts the words inside the regions and compares them with value_text. The value, the File and a byte span or cell are the locator's identity; the regions are not, because they are what an extractor measured and can be measured again. This is W3C Web Annotation's specific resource: a source with a text quote selector (`value_text`) and a data position selector (the byte span), a fragment selector (the regions, or `selector`), or a cell refined by a text position selector. Added in 0.3.0-a1; cells in 0.3.0-a1 as well.
          */
         PackageValueLocator: {
             /** @description Number of bytes in the serialized value. */
-            byte_length: number;
-            /** @description 0-based offset of the first byte of the serialized value. */
-            byte_start: number;
-            /** @description The File whose bytes the span addresses. */
+            byte_length?: number | null;
+            /** @description 0-based offset of the first byte of the serialized value. Given together with byte_length, for a file whose bytes are its text. */
+            byte_start?: number | null;
+            /** @description The cell of a spreadsheet workbook the value is in, in A1 notation: column letters, then the row counted from 1 ('C12'), as spreadsheet formulas write a cell reference. No IETF or W3C fragment syntax addresses a cell of a zipped workbook; RFC 7111, the one for cells, covers text/csv only, and a CSV file is located by a byte span. Given with `sheet`, and with neither a byte span nor regions. */
+            cell?: string | null;
+            /** @description The File the value is in. */
             file: string;
             /** @description Embedding records computed from this node (one per embedding model or text template). Available on every Node. Unhashable: attaching, replacing, or removing an embedding leaves the node's identifier unchanged. The forward, hashable direction is Embedding.embedding_of; if both are supplied they must agree. */
             has_embedding?: string[] | null;
             /** @description Unique identifier for a node — a CURIE shorthand or a full URI. For a Dataset this is its persistent identifier (e.g. a DOI). */
             id: string;
-            /** @description IANA media type the selector assumes, e.g. application/x-ndjson. */
+            /** @description IANA media type the selector assumes, e.g. text/csv, text/plain, application/x-ndjson. */
             media_type?: string | null;
             /** @description Human-readable name/label for a node. */
             name?: string | null;
-            /** @description Structured, human-readable address of the value within the file's format, e.g. 'line=1; gene=CXCR2; key=combined' for NDJSON or a row/column pair for TSV. Advisory; the byte span is authoritative. */
+            /** @description True when the value could not be found in a paged document. The locator then has no regions and proves nothing but the claim that the value is in the File. */
+            not_located?: boolean | null;
+            /** @description Where the value sits in a paged document, as rectangles in reading order. Not part of the locator's identity: another extractor, or another version of one, gives slightly different rectangles for the same words. */
+            regions?: components["schemas"]["PackagePageRegion"][] | null;
+            /** @description Human-readable address of the value within the file's format, in the fragment syntax Web Annotation's fragment selector names for the media type when there is one: RFC 7111 for text/csv ('cell=12,3', row and column counted from 1, the header line being row 1; used for a tab-separated file by analogy, which RFC 7111 does not cover) and RFC 5147 for text/plain ('line=119,120' is line 120: positions count the boundaries between lines from 0). Otherwise a structured address, e.g. 'line=1; gene=CXCR2; key=combined' for NDJSON. Advisory; the byte span is authoritative. */
             selector?: string | null;
-            /** @description The span's bytes decoded as UTF-8, exactly as serialized in the file (e.g. '10.5', not '10.50'). Verification is byte equality, not numeric equality. */
+            /** @description The worksheet a cell is on, by its name in the workbook. Given with `cell`. */
+            sheet?: string | null;
+            /** @description Where parts of the value sit: one entry per span of `value_text` that something points at (a Paragraph's citations and pointers), so a Claim, a framing or a step can be shown at its own words. Not part of the locator's identity. */
+            spans?: components["schemas"]["PackageLocatedSpan"][] | null;
+            /** @description Exclusive end of value_text in the cell's text. Given with text_start. */
+            text_end?: number | null;
+            /** @description When the value is part of a cell's text ('1.59' in '1.59 (1.53-1.65)'), the zero-based start of value_text in that text, in Unicode code points, as a Paragraph's spans count. Web Annotation refines the cell by a text position selector (oa:refinedBy). Given with text_end. */
+            text_start?: number | null;
+            /** @description The value as read. For a byte span, the span's bytes decoded as UTF-8, exactly as serialized in the file (e.g. '10.5', not '10.50'): verification is byte equality, not numeric equality. For a cell, the value the workbook stores, as text: a string as stored; a number in its shortest decimal form that reads back as the same number ('0.888', '42'), not as the sheet displays it ('88.8%'); for a formula, its stored result. With text_start and text_end, only that part of the cell's text. For page regions, the text as it reads; verification ignores line breaks and hyphenation, which a page introduces. */
             value_text: string;
         };
+        /**
+         * ValueQualifierEnum
+         * @description How a reported number relates to the quantity when the source gives a bound or an approximation instead of an exact value. Omission means the value is as reported, exactly.
+         * @enum {string}
+         */
+        PackageValueQualifierEnum: "GREATER_THAN" | "AT_LEAST" | "LESS_THAN" | "AT_MOST" | "APPROXIMATELY";
         /**
          * VariableDomainEnum
          * @description The values a variable can take in one model.
@@ -10401,7 +11389,7 @@ export interface components {
         };
         /**
          * WasDerivedFrom
-         * @description Entity (Dataset/Set/File) → source entity (Dataset/Set/File/DrsObject).
+         * @description Entity (Dataset/Set/File/Panel) → source entity (Dataset/Set/File/DrsObject).
          */
         PackageWasDerivedFrom: {
             /** @description The object node of an Edge (its `id`/CURIE). */
@@ -10413,11 +11401,13 @@ export interface components {
         };
         /**
          * WasGeneratedBy
-         * @description Dataset/Set/File → the Activity that produced it. File includes C2M2File; generic intermediate files use the same provenance edge.
+         * @description Dataset/Set/File/Panel → the Activity that produced it. File includes C2M2File; generic intermediate files use the same provenance edge, and a figure's panel (a Panel) the same edge as the figure.
          */
         PackageWasGeneratedBy: {
             /** @description The object node of an Edge (its `id`/CURIE). */
             object?: string | null;
+            /** @description On an edge to or from an Activity that ran a Pipeline, the pipeline's input or output the entity fills, by its id in the definition file (a CWL input or output id, a Nextflow param). Workflow Run RO-Crate links the file to the workflow's FormalParameter with schema:exampleOfWork. Added in 0.3.0-a1. */
+            port?: string | null;
             /** @description The predicate (relationship type) of an Edge. */
             predicate?: string | null;
             /** @description The subject node of an Edge (its `id`/CURIE). */
@@ -13272,7 +14262,7 @@ export interface operations {
     getAccount: {
         parameters: {
             query?: {
-                /** @example d336f08da447dc02d18474361faf7b4efab4606f40ee7247c501be3a6c3ae4a5 */
+                /** @example 5397866f430c3a301c1fcdb122a326f14a4d694a2ce7b4dc17a0b8554fc91e2f */
                 payload_sha256?: string;
                 /** @example 5 */
                 max_depth?: number;
@@ -13285,7 +14275,7 @@ export interface operations {
             path: {
                 /**
                  * @description Exact, case-sensitive, compact DAPPER-ID-1 identifier. URL-encode path values.
-                 * @example dapper:ScientificAccount.2NHiPvUfp0IFaE-8HIfyML9C7lwbuoCI
+                 * @example dapper:ScientificAccount.bl3pJukUqDP68mU25H_eKfcgbvgHBpa0
                  */
                 dapper_id: string;
             };
@@ -13491,14 +14481,14 @@ export interface operations {
     getParagraph: {
         parameters: {
             query?: {
-                /** @example c25c51505a9fc814b7b9d4a6974f6a6d6e670faefcffdbfa380ab9b0a87e0580 */
+                /** @example d8b3fb8d2657de16484a1441853f2d968e3c7be1dfd609614049b6aec3c7fe83 */
                 payload_sha256?: string;
             };
             header?: never;
             path: {
                 /**
                  * @description Exact, case-sensitive, compact DAPPER-ID-1 identifier. URL-encode path values.
-                 * @example dapper:Paragraph.5KiFpEQVwr0xBSc44XxurEQsHe7Ot0j-
+                 * @example dapper:Paragraph.GX38d1NHjRNVFWRfkOzAO1Py7Cq0DHMn
                  */
                 dapper_id: string;
             };
@@ -14628,7 +15618,7 @@ export interface operations {
             path: {
                 /** @example accounts */
                 view: components["schemas"]["LeaderboardView"];
-                /** @example dapper:ScientificAccount.2NHiPvUfp0IFaE-8HIfyML9C7lwbuoCI */
+                /** @example dapper:ScientificAccount.bl3pJukUqDP68mU25H_eKfcgbvgHBpa0 */
                 entry_id: string;
             };
             cookie?: never;
@@ -14803,7 +15793,7 @@ export interface operations {
             path: {
                 /**
                  * @description Exact, case-sensitive, compact DAPPER-ID-1 identifier. URL-encode path values.
-                 * @example dapper:ScientificAccount.2NHiPvUfp0IFaE-8HIfyML9C7lwbuoCI
+                 * @example dapper:ScientificAccount.bl3pJukUqDP68mU25H_eKfcgbvgHBpa0
                  */
                 dapper_id: string;
             };
@@ -14866,7 +15856,7 @@ export interface operations {
             path: {
                 /**
                  * @description Exact, case-sensitive, compact DAPPER-ID-1 identifier. URL-encode path values.
-                 * @example dapper:ScientificAccount.2NHiPvUfp0IFaE-8HIfyML9C7lwbuoCI
+                 * @example dapper:ScientificAccount.bl3pJukUqDP68mU25H_eKfcgbvgHBpa0
                  */
                 dapper_id: string;
             };
@@ -15123,7 +16113,7 @@ export interface operations {
             path: {
                 /**
                  * @description Exact, case-sensitive, compact DAPPER-ID-1 identifier. URL-encode path values.
-                 * @example dapper:ScientificAccount.2NHiPvUfp0IFaE-8HIfyML9C7lwbuoCI
+                 * @example dapper:ScientificAccount.bl3pJukUqDP68mU25H_eKfcgbvgHBpa0
                  */
                 account_id: string;
             };
@@ -15186,7 +16176,7 @@ export interface operations {
             path: {
                 /**
                  * @description Exact, case-sensitive, compact DAPPER-ID-1 identifier. URL-encode path values.
-                 * @example dapper:ScientificAccount.2NHiPvUfp0IFaE-8HIfyML9C7lwbuoCI
+                 * @example dapper:ScientificAccount.bl3pJukUqDP68mU25H_eKfcgbvgHBpa0
                  */
                 account_id: string;
             };
@@ -15971,7 +16961,7 @@ export interface operations {
             path: {
                 /**
                  * @description Exact, case-sensitive, compact DAPPER-ID-1 identifier. URL-encode path values.
-                 * @example dapper:Paragraph.5KiFpEQVwr0xBSc44XxurEQsHe7Ot0j-
+                 * @example dapper:Paragraph.GX38d1NHjRNVFWRfkOzAO1Py7Cq0DHMn
                  */
                 dapper_id: string;
             };
@@ -17836,7 +18826,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @example dcbc35fb41332b94aa2e5a2d4dca7304016ce7561fc0797009d504f4ae9648e4 */
+                /** @example 291912e8a356f2af9c48e4c1b5649c7e16aabaf1685d0dad15db8a6dcbf9922b */
                 record_id: string;
             };
             cookie?: never;
@@ -18884,7 +19874,7 @@ export interface operations {
             query?: {
                 /**
                  * @description Optional exact account payload observation; a mismatch returns 404.
-                 * @example a4dcfe8743a1ca02495e47e8e77919ee8e2bd525a466ce964ea897cf79669800
+                 * @example f16f6f876bd296aa49dec3fe113bad56fa562037ea6b8b611fbd3df2505126eb
                  */
                 payload_sha256?: string;
                 /** @example 100 */
@@ -18899,7 +19889,7 @@ export interface operations {
             path: {
                 /**
                  * @description Exact, case-sensitive, compact DAPPER-ID-1 identifier. URL-encode path values.
-                 * @example dapper:ScientificAccount.2NHiPvUfp0IFaE-8HIfyML9C7lwbuoCI
+                 * @example dapper:ScientificAccount.bl3pJukUqDP68mU25H_eKfcgbvgHBpa0
                  */
                 account_id: string;
             };

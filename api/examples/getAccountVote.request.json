@@ -4,9 +4,9 @@
   "method": "GET",
   "path_template": "/v1/accounts/{account_id}/vote",
   "request": {
-    "url": "https://api.reveal.example.org/v1/accounts/dapper%3AScientificAccount.2NHiPvUfp0IFaE-8HIfyML9C7lwbuoCI/vote",
+    "url": "https://api.reveal.example.org/v1/accounts/dapper%3AScientificAccount.bl3pJukUqDP68mU25H_eKfcgbvgHBpa0/vote",
     "path": {
-      "account_id": "dapper:ScientificAccount.2NHiPvUfp0IFaE-8HIfyML9C7lwbuoCI"
+      "account_id": "dapper:ScientificAccount.bl3pJukUqDP68mU25H_eKfcgbvgHBpa0"
     },
     "query": {},
     "headers": {
@@ -33,5 +33,5 @@
       }
     }
   },
-  "curl": "curl -X GET https://api.reveal.example.org/v1/accounts/dapper%3AScientificAccount.2NHiPvUfp0IFaE-8HIfyML9C7lwbuoCI/vote -H 'Accept: application/json'"
+  "curl": "curl -X GET https://api.reveal.example.org/v1/accounts/dapper%3AScientificAccount.bl3pJukUqDP68mU25H_eKfcgbvgHBpa0/vote -H 'Accept: application/json'"
 }

@@ -1,9 +1,9 @@
 {
   "openapi": "3.1.1",
-  "openapi_sha256": "d49cc9d21eb8b15a7ea41cf768dcac385606bfe09c6073822c76cf85f1b3ac5a",
+  "openapi_sha256": "13f68b6f7bbb01ca3f0fb0f4e1839ce8460a66c69a50de99b942594f8e94c94b",
   "paths": 84,
   "operations": 98,
-  "local_refs_resolved": 1145,
+  "local_refs_resolved": 1494,
   "request_body_examples_validated": 41,
   "response_examples_validated": 589,
   "parameter_examples_validated": 224,
@@ -64,10 +64,8 @@
   "existing_geneset_payload_and_identity_preserved": "dapper:GeneSet.I1UZhVhKU-YDerPLIxtnZOGlTXNAlrgD",
   "historical_evidence_package": {
     "package": "examples/evidence-package/evidence-package.json",
-    "package_version": "reveal.evidence-package/0.2-draft",
-    "schema_valid": true,
-    "checked_dapper_objects": 45,
-    "original_snapshot_sha256": "801fb347c54c036c15345d132d302171fc6cd74c1f75a03a5c59c937f5ed7d11"
+    "original_snapshot_sha256": "801fb347c54c036c15345d132d302171fc6cd74c1f75a03a5c59c937f5ed7d11",
+    "identity_replay": "not run: snapshot retired"
   },
   "no_live_backend_or_agent_executed": true,
   "passed": true

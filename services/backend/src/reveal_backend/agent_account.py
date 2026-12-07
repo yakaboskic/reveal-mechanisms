@@ -42,16 +42,16 @@ GAP_DESCRIPTION = ('Question supplied by the requester of a REVEAL literature ac
 
 def account_release(account):
     """(release root, lock) of the DAPPER release an account job authored in: the pinned 0.2.0 checkout, or a vendored
-    release (vendor/dapper-0.3.0-a1). The gate hydrates, mints and lints the account with it."""
+    release (vendor/dapper-0.3.1). The gate hydrates, mints and lints the account with it."""
     from .acceptance import LOCK, release_root
     return release_root(), LOCK
 
 
 def authoring_version():
-    """The DAPPER release new scientific_account jobs author in (REVEAL_ACCOUNT_DAPPER_VERSION; 0.3.0-a1)."""
+    """The DAPPER release new scientific_account jobs author in (REVEAL_ACCOUNT_DAPPER_VERSION; 0.3.1)."""
     from .box_agent import ACCOUNT_DAPPER_LOCKS
     from .runtime_config import setting
-    version = setting('REVEAL_ACCOUNT_DAPPER_VERSION', '0.3.0-a1')
+    version = setting('REVEAL_ACCOUNT_DAPPER_VERSION', '0.3.1')
     # Every account is authored in the one pinned release (agent-runtime/dapper-release.json).
     if version not in ACCOUNT_DAPPER_LOCKS:
         raise AgentInputError(f'REVEAL_ACCOUNT_DAPPER_VERSION {version!r} is not one of ' + ', '.join(ACCOUNT_DAPPER_LOCKS))
@@ -88,7 +88,7 @@ def build(question, claims, dapper=None):
                'dapper_pin': {'name': 'configured-snapshot', 'snapshot_sha256': dapper.manifest['snapshot_sha256'],
                               'snapshot_manifest_sha256': dapper.manifest_sha256},
                'selection': {'knowledge_gap_id': gap['id']}, 'dapper_context': context, 'source_artifacts': {}}
-    # The KnowledgeGap and Propositions mint to the same ids in 0.2.0 and 0.3.0-a1, so the package is the same for both.
+    # The KnowledgeGap and Propositions carry no name, so they mint to the same ids in 0.2.0, 0.3.0-a1 and 0.3.1.
     version = authoring_version()
     return {'question': question,
             'claims': [{'statement': node['statement'], 'proposition_id': node['id'], **{slot: node[slot] for slot in TRIPLE_SLOTS if slot in node}}

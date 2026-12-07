@@ -15,11 +15,12 @@ its text, the File, and optionally the lines it sits on.
     (deposit_screen.quoted_command): text that prints the command and runs nothing if pasted into a shell;
   - everything is minted once, with DAPPER 0.2.1-a1 (the release that has ValueLocator), vendored at
     services/backend/vendor/dapper-0.2.1-a1. DAPPER ids are the same in 0.2.0 and 0.2.1-a1;
-  - that document is then converted to DAPPER 0.3.0-a1, the release the claims repository accepts, by 0.3.0-a1's own
-    converter (converter/migrate.py, vendored at services/backend/vendor/dapper-0.3.0-a1). DAPPER owns the
+  - that document is then converted to DAPPER 0.3.1, the release the claims repository accepts, by 0.3.1's own
+    converter (converter/migrate.py, vendored at services/backend/vendor/dapper-0.3.1). DAPPER owns the
     conversion: it reshapes what 0.3 changed (CausalSteps into CausalLinks between CausalVariables, question and
-    hypothesis into framing, DISMECH fields into a CorrespondsToDismech edge), re-mints the whole document and
-    verifies it, or refuses, listing why. Nodes neither step touches keep the ids the pinned release gave them;
+    hypothesis into framing, DISMECH fields into a CorrespondsToDismech edge, an account_kind set by rule), re-mints
+    the whole document and verifies it, or refuses, listing why. Nodes neither step touches keep the ids the pinned
+    release gave them;
   - it is laid out one way (`layout`: nodes by id, edges in order), the way claims_read rebuilds it from the claims
     repository, so the account served back hashes to the account that was sent.
 
@@ -43,8 +44,8 @@ from . import source_evidence
 VENDOR = Path(__file__).resolve().parents[2] / 'vendor/dapper-0.2.1-a1'
 MINT_VERSION = '0.2.1-a1'
 # ...and the release it is deposited in, converted by that release's converter. Deposits name it (dapper_version).
-DEPOSIT_VENDOR = Path(__file__).resolve().parents[2] / 'vendor/dapper-0.3.0-a1'
-DAPPER_VERSION = '0.3.0-a1'
+DEPOSIT_VENDOR = Path(__file__).resolve().parents[2] / 'vendor/dapper-0.3.1'
+DAPPER_VERSION = '0.3.1'
 # Where each disease's DISMECH page is listed: the DisMech export REVEAL ships (data/dismech-gaps).
 DISMECH_GAPS = Path(__file__).resolve().parents[4] / 'data/dismech-gaps/2026-09-24/knowledge-gaps.jsonl.gz'
 DISMECH_PAGES = 'https://dismech.monarchinitiative.org/pages/'
@@ -64,7 +65,7 @@ def verify_vendor():
         if recorded['version'] != version:
             raise RuntimeError(f'Vendored DAPPER {recorded["version"]} is not the {version} this module uses')
         found[version] = recorded
-    # The release a 0.3.0-a1 account job authors in is this copy too, pinned by its release lock: they must agree.
+    # The release an account job authors in is this copy too, pinned by its release lock: they must agree.
     from .dapper_release import verify_release
     lock = Path(__file__).resolve().parents[2] / 'agent-runtime/dapper-release.json'
     if verify_release(DEPOSIT_VENDOR, lock)['commit'] != found[DAPPER_VERSION]['commit']:
@@ -104,7 +105,7 @@ print(json.dumps({'document': document, 'mapping': mapping, 'unresolved': unreso
 
 
 # The release each authoring version is minted with: (identity code directory, schema). A 0.2.0 account is minted
-# with 0.2.1-a1 (the same ids) and converted; a 0.3.0-a1 account is minted with the release it was written in.
+# with 0.2.1-a1 (the same ids) and converted; a 0.3.1 account is minted with the release it was written in.
 MINT_RELEASES = {MINT_VERSION: (VENDOR / 'schema/identity', VENDOR / 'schema/dapper.yaml'),
                  DAPPER_VERSION: (DEPOSIT_VENDOR / 'identity', DEPOSIT_VENDOR / 'schema/dapper.yaml')}
 
@@ -149,7 +150,7 @@ def _collapse(document):
 
 
 def mint(document, repository_claims=(), version=MINT_VERSION):
-    """(document minted with the vendored DAPPER `version` (0.2.1-a1 or 0.3.0-a1), {old id: new id}). Every id is
+    """(document minted with the vendored DAPPER `version` (0.2.1-a1 or 0.3.1), {old id: new id}). Every id is
     verified after minting, each object appears once, and every dapper reference must resolve inside the document,
     except the `repository_claims`: Claims the claims repository holds, which the account names without containing."""
     mapping = None
@@ -167,7 +168,7 @@ def mint(document, repository_claims=(), version=MINT_VERSION):
     return document, mapping
 
 
-# Runs in its own interpreter, like _MINT: the converter imports the 0.3.0-a1 identity code and checks. The checks
+# Runs in its own interpreter, like _MINT: the converter imports the 0.3.1 identity code and checks. The checks
 # see one document, so a Claim of the claims repository that an EvidenceItem names in source_claims (resolved there by
 # the gate, box_claims.verify_references) is not a local record; that one finding is set aside for exactly those ids,
 # as mint() allows them. Every other finding refuses.
@@ -192,7 +193,7 @@ print(json.dumps({'document': document, 'ids': ids, 'notes': notes, 'version': m
 '''
 
 
-# A document written in 0.3.0-a1 is not converted; its content is checked as the converter checks what it converts:
+# A document written in 0.3.1 is not converted; its content is checked as the converter checks what it converts:
 # every id verifies and the scientific checks pass (a repository Claim named in source_claims excepted).
 _CHECK = r'''
 import json, sys
@@ -213,7 +214,7 @@ print(json.dumps({'problems': problems}))
 
 
 def check(document, repository_claims=()):
-    """Raise DepositError listing every problem DAPPER 0.3.0-a1 finds in a document written and minted in it."""
+    """Raise DepositError listing every problem DAPPER 0.3.1 finds in a document written and minted in it."""
     with tempfile.TemporaryDirectory(prefix='reveal-check-') as directory:
         path = Path(directory) / 'request.json'
         path.write_text(json.dumps({'document': document, 'repository_claims': sorted(repository_claims)}, ensure_ascii=False))
@@ -249,8 +250,8 @@ def dismech_pages():
 
 
 def convert(document, repository_claims=()):
-    """(document in DAPPER 0.3.0-a1, {0.2.1-a1 id: 0.3.0-a1 id}, notes) from a document minted with 0.2.1-a1, by the
-    vendored 0.3.0-a1 release's converter. `repository_claims` are the claims repository's Claims the account may
+    """(document in DAPPER 0.3.1, {0.2.1-a1 id: 0.3.1 id}, notes) from a document minted with 0.2.1-a1, by the
+    vendored 0.3.1 release's converter. `repository_claims` are the claims repository's Claims the account may
     name without containing (as for mint). Raises DepositError listing every problem when it refuses."""
     with tempfile.TemporaryDirectory(prefix='reveal-convert-') as directory:
         path = Path(directory) / 'request.json'
@@ -445,8 +446,8 @@ def _doc_groups(path, version):
 def node_groups():
     """{class name: document group} of the vendored DAPPER releases (their dapper_identity.DOC_GROUPS), read from the
     source without importing it: the pinned release owns this process's DAPPER runtime. Accounts are deposited in
-    0.3.0-a1; earlier deposits are 0.2.1-a1, so its classes (CausalStep) are read back too. No class sits in
-    different groups in the two."""
+    0.3.1; earlier deposits are 0.3.0-a1, whose classes 0.3.1 keeps in the same groups, and 0.2.1-a1, so its classes
+    (CausalStep) are read back too. No class sits in different groups in the two."""
     earlier = _doc_groups(VENDOR / 'schema/identity/dapper_identity.py', MINT_VERSION)
     return {**earlier, **_doc_groups(DEPOSIT_VENDOR / 'identity/dapper_identity.py', DAPPER_VERSION)}
 

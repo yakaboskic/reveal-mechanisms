@@ -116,8 +116,8 @@ def test_a_deposited_account_is_rebuilt_byte_for_byte_and_no_key_is_sent(claims)
 
 
 def test_a_causal_graph_account_and_an_earlier_causal_step_account_are_both_rebuilt(claims):
-    """Accounts are deposited in DAPPER 0.3.0-a1 (CausalLinks between CausalVariables); those deposited before the move
-    are 0.2.1-a1 (CausalSteps). Both read back byte for byte."""
+    """Accounts are deposited in DAPPER 0.3.1 (CausalLinks between CausalVariables); those deposited before the move
+    to 0.3 are 0.2.1-a1 (CausalSteps). Both read back byte for byte."""
     import test_account_deposit
     case = test_account_deposit.AccountDepositTests('test_two_quotes_of_one_span_are_one_locator'); case.setUp()
     try:
